@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.23.1"
+@version "Hangar 0.24.0"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -16,7 +16,7 @@ import "instalador.dash"
 import "elegir.dash"
 import "comunidad.dash"
 
-const VERSION = "0.23.1"
+const VERSION = "0.24.0"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -79,6 +79,12 @@ const ID_COM_CERRAR = 75
 const ID_COM_LEER = 76        # doble clic en la lista: el comentario entero (pantallas bajas)
 const ID_COM_VALORAR = 77
 const ID_COM_CAPTURA = 78
+# Actualizar en tanda
+const ID_MARCAR = 80          # doble clic en la lista de Actualizar (o el menú del botón derecho): marca o desmarca
+const ID_TANDA = 81           # el botón "Actualizar (N)..."
+const ID_TD_CAMBIAR = 82      # la ventana de antes de empezar: cambiar la decisión elegida (o doble clic)
+const ID_TD_EMPEZAR = 83
+const ID_TD_CANCELAR = 84
 
 # Lo que se baja: aquí se queda cada versión (para volver a ella) y aquí se descomprime antes de ponerla en su sitio
 const CACHE = "PROGDIR:Cache"
@@ -110,6 +116,7 @@ var w_ejecutar: Int = 0
 var w_web: Int = 0
 var w_mas: Int = 0
 var w_progreso: Int = 0
+var w_tanda: Int = 0          # "Actualizar (N)...", solo en la lista de Actualizar
 var w_destino: Int = 0
 var w_sin_captura: Int = 0
 var w_act: Int = 0
@@ -160,13 +167,22 @@ func estado(t: String)
         mui_set_text(w_ventana, "Hangar " + VERSION)
     else
         mui_set_text(w_ventana, "Hangar " + VERSION + " - " + t)
+        # con la ventana de progreso abierta, el paso va también en ella (con "(2 de 5)" en una tanda)
+        if pv_ventana != 0
+            pv_paso(t + paso_de)
+        end
     end
 end
+
+var paso_de: String = ""     # en la ventana de progreso, tras el paso: " (2 de 5)"
 
 # Una pregunta con botones ("_Seguir|_Cancelar"): el número del botón (1 el primero, 0 el último). Desde el Shell
 # se escribe y vale el primero solo con SI (si no, el último: no se hace)
 func preguntar(texto: String, botones: String) -> Int
     if not cli
+        if pv_ventana != 0
+            return mui_request(pv_ventana, "Hangar", texto, botones)
+        end
         return mui_request(w_ventana, "Hangar", texto, botones)
     end
     Print str_replace(str_replace(texto, "\33c", ""), "\33b", "")
@@ -239,7 +255,8 @@ func marcar_lista()
     if k >= 0
         mui_set_value(botones_lista[k], 1)
     end
-    lista_hundida = k
+    lista_hundida = k    # "Actualizar (N)..." en su sitio, solo en la lista de Actualizar
+    poner_boton_tanda()
 end
 
 func _boton_lista(b: Int, que: String)
@@ -539,8 +556,18 @@ func bajar(url: String, fichero: String) -> String
             t = http_total(c)
             if t > 0
                 progreso(http_recibidos(c) * 100 / t)
+                pv_parte(http_recibidos(c), t)
+                pv_detalle(tamano_texto(http_recibidos(c)) + tr(1624, " de ") + tamano_texto(t))
+            elif http_recibidos(c) > 0
+                pv_detalle(tamano_texto(http_recibidos(c)))
             end
-            if not cli
+            if pv_ventana != 0
+                latido()
+                if pv_cancelado
+                    http_cancelar(c)
+                    return "cancelado"
+                end
+            elif not cli
                 ev = mui_poll_event()
                 if ev == -1
                     http_cancelar(c)
@@ -580,9 +607,8 @@ func instalar()
         end
         instalar_pkg(f.pkg2 + "@" + f.repo)
         # en la lista de actualizaciones, lo ya actualizado sale de ella (sin nada elegido: el título sigue con lo hecho)
-        if instalado_bien and consulta == "u:" and i >= 0 and i < actuales.length and actuales[i].id == f.id
-            actuales.remove(i)
-            mui_list_remove(w_lista, i)
+        if instalado_bien and consulta == "u:" and i >= 0 and i < actuales.length and actuales[i].id == f.id and not cli
+            act_quitar_linea(i)
             mui_set_value(w_lista, -1)
         end
         return
@@ -611,6 +637,25 @@ func recibo_de_ficha(f: Ficha) -> Recibo
 end
 
 func instalar_pkg(pedido: String)
+    abierta = pv_ventana != 0
+    if not abierta
+        pv_abrir(tr(1625, "Instalar ") + pedido, ventana_o_nada())
+    end
+    _instalar_pkg(pedido)
+    if not abierta
+        pv_cerrar()
+        despues_de_progreso()
+    end
+end
+
+# Lo que pidió MUI mientras la ventana de progreso estaba abierta (salir): se hace ahora
+func despues_de_progreso()
+    if pv_salir
+        cerrar_pedido = true
+    end
+end
+
+func _instalar_pkg(pedido: String)
     instalado_bien = false
     # un volumen que no existe (DESTINO=Work: en un Amiga sin Work:): el sistema pediría el disco y Hangar se quedaría
     # esperando; path_free_kb no lo pide. RAM: siempre vale
@@ -625,6 +670,7 @@ func instalar_pkg(pedido: String)
         estado(tr(1388, "No se instala nada."))
         return
     end
+    pv_tramo(0, 100)
     estado(tr(1061, "Mirando lo que necesita ") + pedido + tr(1062, " (comprobando firmas)..."))
     if not plan2_instalar(pedido)
         estado_texto = tr(1063, "No se puede instalar ") + pedido + ": " + plan2_error
@@ -870,23 +916,17 @@ func hacer_plan2(titulo: String)
         end
     end
     hecho = true
+    k = 0
     for p in resolutor_pasos
+        pv_unidad(k, resolutor_pasos.length)
+        pv_cancelable(true)
+        if hecho and pv_cancelado
+            hecho = false
+            estado_texto = tr(1626, "Cancelado.")
+        end
+        k = k + 1
         if hecho
-            if p.tipo == "-"
-                r = recibo_de(p.nombre)
-                if r.id != 0
-                    hecho = quitar_paquete(r)
-                end
-            elif p.tipo == "="
-                estado(plan2_texto(p))     # retenido: se dice y no se toca
-            else
-                g = ficha_de_entrada(p.entrada)
-                estado(plan2_texto(p) + "...")
-                hecho = instalar_ficha(g, destino_elegido(), motivo_de(p.motivo))
-                if hecho and str_lower(p.nombre) == "hangar"
-                    hangar_puesto = true
-                end
-            end
+            hecho = hacer_paso(p)
         end
     end
     instalado_bien = hecho
@@ -916,6 +956,7 @@ func hacer_plan2(titulo: String)
         fallos = tr_deshacer(tr_diario())
         if fallos == 0
             estado(tr(1080, "No se hizo: todo está como antes. ") + estado_texto)
+            resultado = tr(1627, "No se hizo: todo está como antes. ") + estado_texto
         else
             estado(tr(1081, "No se hizo y ") + cuantos(fallos, tr(1082, "fichero no volvió"), tr(1083, "ficheros no volvieron")) + tr(1084, " a su sitio"))
         end
@@ -927,7 +968,30 @@ func hacer_plan2(titulo: String)
         nuevo_dir = NUEVO
     end
     progreso(0)
+    pv_lleno()
     refrescar()
+end
+
+# Un paso del plan: quitar lo sustituido, decir lo que se queda o instalar (o actualizar). false si falló
+# (estado_texto dice por qué)
+func hacer_paso(p: PkgPaso) -> Bool
+    if p.tipo == "-"
+        r = recibo_de(p.nombre)
+        if r.id != 0
+            return quitar_paquete(r)
+        end
+        return true
+    elif p.tipo == "="
+        estado(plan2_texto(p))     # retenido: se dice y no se toca
+        return true
+    end
+    g = ficha_de_entrada(p.entrada)
+    estado(plan2_texto(p) + "...")
+    hecho = instalar_ficha(g, destino_elegido(), motivo_de(p.motivo))
+    if hecho and str_lower(p.nombre) == "hangar"
+        hangar_puesto = true
+    end
+    return hecho
 end
 
 # La ficha de un paquete con su firma comprobada (unos segundos): nil si no viene de Hangar o la cambió alguien por
@@ -1026,6 +1090,7 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
                     estado(mal + tr(1094, ". Probando otro sitio..."))
                 end
                 sitios = sitios + 1
+                pv_tramo(0, 50)
                 estado(tr(1095, "Bajando ") + f.nombre + "...")
                 e = bajar(api_url_descarga(f, u), temporal)
                 if e != ""
@@ -1033,6 +1098,7 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
                 elif f.tamano_fichero > 0 and file_size(temporal) != f.tamano_fichero
                     mal = tr(1097, "Lo bajado no tiene el tamaño que dice Hangar")
                 else
+                    pv_tramo(50, 60)
                     estado(tr(1098, "Comprobando ") + f.nombre + tr(1099, " (SHA-256)..."))
                     if api_sha256_fichero(temporal) != f.sha256
                         mal = tr(1100, "Lo bajado no es lo que firmó Hangar (SHA-256 distinto)")
@@ -1042,7 +1108,8 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
                 end
                 if mal != ""
                     file_delete(temporal)
-                    if e == "cancelado"
+                    if e == "cancelado" or pv_cancelado
+                        mal = tr(1628, "Cancelado.")
                         break
                     end
                 end
@@ -1058,13 +1125,29 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
     end
     # su nota en la caché: el SHA-256 comprobado, el release y el epoch (para volver a esta versión sin red)
     file_write_text(temporal[:temporal.length - 4] + ".sha", f.sha256 + "\n" + str_from_int(f.release, 10) + "\n" + str_from_int(f.epoch, 10) + "\n" + f.version + "\n")
-    estado("Descomprimiendo...")
+    if pv_cancelado
+        estado_texto = tr(1629, "Cancelado.")
+        return false
+    end
+    pv_tramo(60, 75)
+    estado(tr(1630, "Descomprimiendo ") + f.nombre + "...")
     borrar_arbol(nuevo_dir[:nuevo_dir.length - 1])
     e = lha_extraer(temporal, nuevo_dir)
     if e != ""
         estado_texto = tr(1101, "Error al descomprimir: ") + e
+        if pv_cancelado
+            estado_texto = tr(1631, "Cancelado.")
+        end
         return false
     end
+    # lo último que se puede parar sin tocar nada: de aquí en adelante se escribe en el disco (en la transacción)
+    if pv_cancelado
+        estado_texto = tr(1632, "Cancelado.")
+        return false
+    end
+    pv_cancelable(false)
+    pv_tramo(75, 100)
+    estado(tr(1102, "Instalando ") + f.nombre + "...")
     var puestos: [String] = []
     if f.variantes != nil and f.variantes.length > 0
         # Variant: el fichero que vale para este Amiga pasa a ser el de su nombre; los demás no se instalan
@@ -1107,7 +1190,6 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
         end
     end
     puestos = sin_manifiesto
-    estado(tr(1102, "Instalando ") + f.nombre + "...")
     var escritos: [String] = []
     var configs: [String] = []
     # de los ajustes del usuario que se quedan: su ruta y el CRC del que trae el paquete (el de la base es ese: si no,
@@ -1125,7 +1207,13 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
         # su guion de Installer, se ofrece (como lo haría el usuario; el guion sabe renombrar una librería por CPU) y
         # Hangar apunta todo lo que copie, para quitarlo entero y saber dónde está
         g = guion_del_paquete(nuevo_dir, puestos)
-        if g != ""
+        if g != "" and tanda
+            # en una tanda ya está decidido (ventana de antes de empezar)
+            if tanda_guion
+                con_guion = true
+                guion = g
+            end
+        elif g != ""
             if preguntar(f.nombre + tr(1103, " trae su propio instalador (") + g + tr(1104, ").\n¿Lo uso? Hangar apunta todo lo que copie,\npara poder actualizarlo y quitarlo entero."), tr(1105, "_Usar su instalador|_Copiarlo sin él")) == 1
                 con_guion = true
                 guion = g
@@ -1234,7 +1322,13 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
                     end
                     i = i + 1
                 end
-                if cambiado
+                if cambiado and tanda and (str_lower(d) in tanda_config_nuevo)
+                    # en una tanda, el usuario eligió el nuevo: el suyo queda al lado como .old
+                    if not tr_poner(d, d + ".old")
+                        estado_texto = tr(1641, "No se pudo escribir ") + d + ".old"
+                        return false
+                    end
+                elif cambiado
                     poner_en = d + ".new"
                     nuevos_config = nuevos_config + 1
                     guardados.push(d)
@@ -1242,6 +1336,9 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
                 end
             end
         end
+        pv_parte(escritos.length, puestos.length)
+        pv_detalle(tr(1633, "Copiando a ") + corta(cajon_de(poner_en), 50))
+        latido()
         if not tr_poner(x, poner_en)
             estado_texto = tr(1110, "No se pudo escribir ") + poner_en
             return false
@@ -1374,7 +1471,9 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
         estado_texto = tr(1112, "No se pudo guardar en la base")
         return false
     end
+    tanda_config_nuevos = tanda_config_nuevos + nuevos_config
     if a_medias != ""
+        tanda_a_medias.push(f.nombre + ": " + a_medias)
         estado_texto = a_medias + tr(1411, " no se copió: ") + f.nombre + tr(1412, " sigue apuntado como ") + version_ver(r.version) + tr(1413, " (se volverá a ofrecer)")
         estado(estado_texto)
     elif nuevos_config > 0
@@ -1448,7 +1547,11 @@ func copiar_al_sistema(f: Ficha, escritos: [String], raiz: String, anterior: Rec
         k = elegir_variante(f, e, fs)
         if k >= 0
             sistema_elegidas.push(e.destino + " = " + e.opciones[k])
-            if mismo_fichero(e.destino, fs[k])
+            igual = mismo_fichero(e.destino, fs[k])
+            if not igual
+                estado(tr(1635, "Copiando a ") + e.destino)
+            end
+            if igual
                 estado(e.destino + tr(1414, " ya es esa: se queda"))
             elif poner_en_sistema(fs[k], e.destino)
                 hechos.push(e.destino)
@@ -1483,7 +1586,12 @@ func copiar_al_sistema(f: Ficha, escritos: [String], raiz: String, anterior: Rec
     if lista.length == 0
         return hechos
     end
-    copiar_si = preguntar(f.nombre + tr(1116, " quiere copiar a tu sistema:") + texto + tr(1117, "\nLo que haya ahí se guarda como .old. Al quitarlo, esto se deja\n(otros programas pueden usarlo), salvo que digas quitarlo."), tr(1118, "_Copiar|_No copiar")) == 1
+    var copiar_si: Bool = false
+    if tanda
+        copiar_si = not (f.paquete in tanda_sistema_no)
+    else
+        copiar_si = preguntar(f.nombre + tr(1116, " quiere copiar a tu sistema:") + texto + tr(1117, "\nLo que haya ahí se guarda como .old. Al quitarlo, esto se deja\n(otros programas pueden usarlo), salvo que digas quitarlo."), tr(1118, "_Copiar|_No copiar")) == 1
+    end
     j = 0
     while j < lista.length
         d = lista[j]
@@ -1516,6 +1624,7 @@ func copiar_al_sistema(f: Ficha, escritos: [String], raiz: String, anterior: Rec
                 end
             end
             if copiar
+                estado(tr(1634, "Copiando a ") + cajon_de(d) + " " + nombre_de_ruta(d))
                 if poner_en_sistema(origen, d)
                     hechos.push(d)
                 else
@@ -1548,6 +1657,18 @@ func elegir_variante(f: Ficha, e: Eleccion, fs: [String]) -> Int
         end
     end
     nombre = nombre_de_ruta(e.destino)
+    # en una tanda ya está decidido: la propuesta, o nada (y una más vieja que la que hay no se pone)
+    if tanda
+        if f.paquete in tanda_variante_no
+            return -1
+        end
+        ya = version_de_libreria(e.destino, nombre)
+        nueva = version_de_libreria(fs[e.propuesta], nombre)
+        if ya != "" and nueva != "" and version_mayor(ya, nueva)
+            return -3
+        end
+        return e.propuesta
+    end
     hay = ""
     if file_exists(e.destino)
         for c in id_cadenas(e.destino, nombre)
@@ -1721,6 +1842,9 @@ func desinstalar()
         end
     end
     quitar_dejar = dejar_de(r, quitar_sis)
+    pv_abrir(tr(1636, "Quitar ") + r.nombre, ventana_o_nada())
+    pv_cancelable(false)
+    estado(tr(1637, "Quitando ") + r.nombre + "...")
     if not tr_empezar(tr(1131, "Quitar ") + r.nombre + " " + r.version)
         tr_recuperar()
         tr_empezar(tr(1132, "Quitar ") + r.nombre + " " + r.version)
@@ -1762,6 +1886,8 @@ func desinstalar()
         fallos = tr_deshacer(tr_diario())
         estado(tr(1137, "No se pudo quitar ") + r.nombre + tr(1138, ": está como antes"))
     end
+    pv_cerrar()
+    despues_de_progreso()
     var nada: [String] = []
     quitar_dejar = nada
     refrescar()
@@ -1771,6 +1897,27 @@ end
 # sola transacción (como pacman -Syu): si una falla, todo vuelve a como estaba
 # true si quedó todo al día (o ya lo estaba)
 func actualizar_todo() -> Bool
+    abierta = pv_ventana != 0
+    if not abierta
+        pv_abrir(tr(1640, "Actualizar todo"), ventana_o_nada())
+    end
+    bien = _actualizar_todo()
+    if not abierta
+        pv_cerrar()
+        despues_de_progreso()
+    end
+    return bien
+end
+
+# La ventana principal, o 0 desde el Shell y ARexx (sin ventana de progreso)
+func ventana_o_nada() -> Int
+    if cli
+        return 0
+    end
+    return w_ventana
+end
+
+func _actualizar_todo() -> Bool
     mv = movidos_al_dia()
     # el formato 2: una pregunta firmada por repositorio y el plan del resolutor
     estado(tr(1139, "Mirando versiones (comprobando firmas)..."))
@@ -2615,7 +2762,12 @@ func deshacer_ultima()
     if preguntar(tr(1214, "¿Deshacer \"") + que + tr(1215, "\"?\nTodo vuelve a como estaba antes."), tr(1379, "_Deshacer|_Cancelar")) != 1
         return
     end
+    pv_abrir(tr(1638, "Deshacer"), ventana_o_nada())
+    pv_cancelable(false)
+    estado(tr(1639, "Deshaciendo ") + que + "...")
     fallos = tr_deshacer(tr_copias() + "/Diario")
+    pv_cerrar()
+    despues_de_progreso()
     if fallos == 0
         estado(tr(1216, "Deshecho: ") + que)
     else
@@ -2849,28 +3001,804 @@ func ejecutar()
     estado(tr(1225, "Abriendo ") + p)
 end
 
-# Lo instalado con Hangar que tiene versión nueva en el catálogo
+# ---------------------------------------------------------------------------------------------------------------
+# Actualizar en tanda (lo pidió el usuario, 2026-11-28). La lista de Actualizar sale del mismo plan firmado que
+# Actualizar (N), con todo marcado; doble clic marca o desmarca, y "Actualizar (N)..." planea sin lo
+# desmarcado, junta en una ventana todo lo que habría que decidir (lo que va a LIBS: y C:, los ajustes que cambió
+# el usuario, los Installer, lo nuevo que hace falta) y luego corre sin preguntar, con la ventana de progreso. Todo
+# va en una transacción: cada programa empieza en una marca y, si falla, se deshace solo lo suyo (y se sigue o se
+# para, según se eligió); al final, un resumen con "Deshacer toda la tanda" (y "Deshacer la última" la deshace
+# entera).
+
+var act_unidad: [Int] = []       # por línea de la lista de Actualizar: su programa en act_nombres (-1: solo informa)
+var act_nombres: [String] = []   # por programa: su nombre del formato 2
+var act_marcados: [Bool] = []
+var act_textos: [String] = []    # su línea, sin la marca
+
+# Lo que la ventana de antes de empezar dejó decidido (instalar_ficha y los suyos lo miran con tanda = true)
+var tanda: Bool = false
+var tanda_sistema_no: [String] = []    # paquetes que no copian a LIBS:, C:... (Install: system)
+var tanda_variante_no: [String] = []   # paquetes que no ponen su versión elegida (Choice)
+var tanda_config_nuevo: [String] = []  # ajustes cambiados por el usuario que se cambian por los nuevos (minúsculas)
+var tanda_guion: Bool = true           # lo de Aminet que trae su propio instalador: usarlo
+var tanda_config_nuevos: Int = 0       # ajustes del usuario que se quedaron (el nuevo, al lado como .new)
+var tanda_a_medias: [String] = []      # lo que debía ir al sistema y no fue
+
+func _marca(b: Bool) -> String
+    if b
+        return "[x] "
+    end
+    return "[ ] "
+end
+
+# Las cosas que se actualizan en el plan: el primer paso de cada una (con lo que necesita delante, de resolutor_cortes)
+func tanda_unidades() -> [Int]
+    var r: [Int] = []
+    desde = 0
+    for c in resolutor_cortes
+        if c > desde and c <= resolutor_pasos.length
+            r.push(desde)
+            desde = c
+        end
+    end
+    if desde < resolutor_pasos.length
+        r.push(desde)
+    end
+    return r
+end
+
+func _fin_unidad(us: [Int], k: Int) -> Int
+    if k + 1 < us.length
+        return us[k + 1]
+    end
+    return resolutor_pasos.length
+end
+
+# El nombre de un paso como se ve (con las mayúsculas de su recibo en la ventana)
+func _nombre_paso(n: String) -> String
+    rec = recibo_de(n)
+    if rec.id != 0 and not cli
+        return nombre_ver(rec)
+    end
+    return n
+end
+
+# Lo instalado con Hangar que tiene versión nueva: el plan firmado de Actualizar todo, una línea por programa
 func actualizaciones()
-    estado(tr(1226, "Mirando versiones..."))
     rs = recibos_todos()
     var lista: [Paquete] = []
     lista_quieta(true)
     lista_vaciar()
     limpiar_ficha()
     actuales = lista
+    var a: [Int] = []
+    var b: [String] = []
+    var c: [Bool] = []
+    var d: [String] = []
+    act_unidad = a
+    act_nombres = b
+    act_marcados = c
+    act_textos = d
+    pv_abrir(tr(1642, "Mirando versiones"), ventana_o_nada())
+    estado(tr(1139, "Mirando versiones (comprobando firmas)..."))
+    bien = plan2_actualizar()
+    pv_cerrar()
+    despues_de_progreso()
+    if not bien
+        lista_quieta(false)
+        mas_apagado()
+        poner_boton_tanda()
+        estado(tr(1140, "No se puede actualizar: ") + plan2_error)
+        return
+    end
+    us = tanda_unidades()
     hay = 0
-    for r in rs
-        f = api_ficha(r.id)
-        v = version_instalada(r)
-        if f.error == "" and not r.retenido and version_mayor(f.version, v)      # solo más nuevas; lo retenido, no
-            actuales.push(Paquete(f.id, f.nombre, f.version, f.cajon, f.tamano, f.fecha, f.corto))
-            lista_poner(r.nombre + " " + v + " -> " + f.version + "  -  " + f.corto)
+    k = 0
+    while k < us.length
+        fin = _fin_unidad(us, k)
+        p = resolutor_pasos[fin - 1]
+        rec = recibo_de(p.nombre)
+        nom = _nombre_paso(p.nombre)
+        if p.tipo == "=" or p.entrada == nil
+            act_unidad.push(-1)
+            actuales.push(Paquete(rec.id, nom, rec.version, "", 0, "", ""))
+            lista_poner("    " + nom + tr(1643, ": se queda como está (") + p.motivo + ")")
+        else
+            e = p.entrada.e
+            t = nom + " "
+            if p.tipo == "^"
+                t = t + version_ver(p.vieja) + " -> "
+            end
+            t = t + version_ver(formato_version_texto(e))
+            otros = fin - 1 - us[k]
+            if otros > 0
+                t = t + tr(1644, " (y ") + cuantos(otros, tr(1645, "cosa más"), tr(1646, "cosas más")) + ")"
+            end
+            if e.corto != ""
+                t = t + "  -  " + e.corto
+            end
+            act_unidad.push(act_nombres.length)
+            act_nombres.push(p.nombre)
+            act_marcados.push(true)
+            act_textos.push(t)
+            id = rec.id
+            if id == 0
+                id = e.id
+            end
+            actuales.push(Paquete(id, nom, e.version, "", e.tamano, "", e.corto))
+            if cli
+                lista_poner(t)
+            else
+                lista_poner(_marca(true) + t)
+            end
             hay = hay + 1
         end
+        k = k + 1
     end
     lista_quieta(false)
     mas_apagado()
-    estado(cuantos(hay, "actualización", "actualizaciones") + " de " + cuantos(rs.length, tr(1227, "programa instalado"), tr(1228, "programas instalados")) + tr(1229, " con Hangar"))
+    poner_boton_tanda()
+    texto = cuantos(hay, tr(1647, "actualización"), tr(1648, "actualizaciones")) + tr(1649, " de ") + cuantos(rs.length, tr(1227, "programa instalado"), tr(1228, "programas instalados")) + tr(1229, " con Hangar")
+    if hay > 0 and not cli
+        texto = texto + tr(1650, ". Doble clic: marcar o no")
+    end
+    estado(texto)
+end
+
+var tanda_a_la_vista: Bool = false
+
+# "Actualizar (N)...": a la vista solo en la lista de Actualizar, y activo si hay algo marcado
+func poner_boton_tanda()
+    if cli or w_tanda == 0
+        return
+    end
+    n = 0
+    for m in act_marcados
+        if m
+            n = n + 1
+        end
+    end
+    ver = consulta == "u:" and act_nombres.length > 0
+    # (solo si cambia: enseñar u ocultar recoloca la ventana)
+    if ver != tanda_a_la_vista
+        mui_set_visible(w_mas, not ver)
+        mui_set_visible(w_tanda, ver)
+        tanda_a_la_vista = ver
+    end
+    if ver
+        mui_set_text(w_tanda, tr(1651, "Actualizar (") + str_from_int(n, 10) + ")...")
+        mui_set_enabled(w_tanda, n > 0)
+    end
+end
+
+# Doble clic en una línea de Actualizar: la marca o la desmarca
+func marcar_linea()
+    if consulta != "u:"
+        return
+    end
+    i = mui_get_value(w_lista)
+    if i < 0 or i >= act_unidad.length or act_unidad[i] < 0
+        return
+    end
+    u = act_unidad[i]
+    act_marcados[u] = not act_marcados[u]
+    mui_list_remove(w_lista, i)
+    mui_list_insert(w_lista, i, _marca(act_marcados[u]) + act_textos[u])
+    mui_set_value(w_lista, i)
+    poner_boton_tanda()
+end
+
+# Una línea de la lista de Actualizar que ya está hecha (Instalar sobre ella, o tras una tanda): fuera
+func act_quitar_linea(i: Int)
+    if i < 0 or i >= actuales.length
+        return
+    end
+    actuales.remove(i)
+    mui_list_remove(w_lista, i)
+    if i < act_unidad.length
+        u = act_unidad[i]
+        act_unidad.remove(i)
+        if u >= 0
+            act_marcados[u] = false
+            act_nombres[u] = ""
+        end
+    end
+    poner_boton_tanda()
+end
+
+# El botón: lo marcado, en tanda
+func actualizar_marcados()
+    var dejar: [String] = []
+    n = 0
+    k = 0
+    while k < act_nombres.length
+        if act_nombres[k] != ""
+            if act_marcados[k]
+                n = n + 1
+            else
+                dejar.push(act_nombres[k])
+            end
+        end
+        k = k + 1
+    end
+    if n == 0
+        estado(tr(1652, "No hay nada marcado"))
+        return
+    end
+    mv = movidos_al_dia()
+    pv_abrir(tr(1653, "Actualizar en tanda"), ventana_o_nada())
+    estado(tr(1654, "Preparando la tanda..."))
+    bien = plan2_tanda(dejar)
+    pv_cerrar()
+    despues_de_progreso()
+    if not bien
+        estado(tr(1655, "No se puede actualizar: ") + plan2_error)
+        return
+    end
+    tanda_preparar_y_hacer()
+end
+
+# Actualizar todo (el menú): la misma tanda, con todo
+func actualizar_todo_ventana()
+    mv = movidos_al_dia()
+    pv_abrir(tr(1656, "Actualizar todo"), ventana_o_nada())
+    estado(tr(1657, "Mirando versiones (comprobando firmas)..."))
+    bien = plan2_actualizar()
+    pv_cerrar()
+    despues_de_progreso()
+    if not bien
+        estado(tr(1658, "No se puede actualizar: ") + plan2_error)
+        return
+    end
+    tanda_preparar_y_hacer()
+end
+
+# ---------------------------------------------------------------------------------------------------------------
+# Antes de empezar: lo que habría que decidir, todo junto
+
+struct Decision
+    tipo: String        # "sis" (copiar al sistema), "var" (Choice), "conf" (un ajuste del usuario), "guion"
+    paquete: String     # su nombre del formato 2 ("" en "guion": vale para todos)
+    ruta: String        # el ajuste (en "conf")
+    si: String          # su texto marcada
+    no: String          # y sin marcar
+    marcada: Bool
+end
+
+# La versión de una librería que dice traer un paquete (Provides: "x.library 39.3"); "" si no lo dice
+func _version_que_trae(e: Entrada, fichero: String) -> String
+    for it in str_split(e.provides, ",")
+        w = str_split(str_trim(it), " ")
+        if w.length >= 2 and str_lower(w[0]) == str_lower(fichero)
+            return w[w.length - 1]
+        end
+    end
+    return ""
+end
+
+func tanda_decisiones() -> [Decision]
+    var ds: [Decision] = []
+    aminet_guion = false
+    for p in resolutor_pasos
+        if (p.tipo == "+" or p.tipo == "^") and p.entrada != nil
+            e = p.entrada.e
+            nom = _nombre_paso(p.nombre)
+            ins = str_lower(e.install)
+            # lo que copia a LIBS:, C:...: lo que hay y lo que trae
+            if str_starts(ins, "system ")
+                t = ""
+                dos_requesters(false)
+                for it in str_split(str_trim(e.install[7:]), ",")
+                    d = str_trim(it)
+                    pf = str_find(d, "->")
+                    if pf > 0
+                        d = str_trim(d[pf + 2:])
+                    end
+                    if d != "" and str_find(d, ":") > 0
+                        if t != ""
+                            t = t + ", "
+                        end
+                        t = t + d
+                        ya = ""
+                        if file_exists(d)
+                            ya = inventario_version(d).version
+                            if ya == ""
+                                ya = "?"
+                            end
+                        end
+                        nueva = _version_que_trae(e, nombre_de_ruta(d))
+                        if ya == "" and nueva != ""
+                            t = t + tr(1659, " (no la tienes; trae la ") + nueva + ")"
+                        elif ya == ""
+                            t = t + tr(1660, " (no la tienes)")
+                        elif nueva != ""
+                            t = t + tr(1661, " (tienes la ") + ya + tr(1662, ", y trae la ") + nueva + ")"
+                        else
+                            t = t + tr(1663, " (tienes la ") + ya + ")"
+                        end
+                    end
+                end
+                dos_requesters(true)
+                if t != ""
+                    ds.push(Decision("sis", p.nombre, "", nom + tr(1664, ": copiar a ") + t, nom + tr(1665, ": no copiar a ") + t, true))
+                end
+            end
+            # Choice: la versión que propone Hangar (la que ya tienes, o la de serie)
+            for el in elecciones_de(e.elecciones)
+                ds.push(Decision("var", p.nombre, "", nom + tr(1666, ": poner en ") + el.destino + tr(1667, " la versión que propone Hangar (la que tienes, o la de serie)"), nom + tr(1668, ": no tocar ") + el.destino, true))
+            end
+            # los ajustes que cambió el usuario: se quedan (el nuevo, al lado) o se cambian por los nuevos
+            rec = recibo_de(p.nombre)
+            if rec.id != 0 and rec.config != nil and e.config != ""
+                dos_requesters(false)
+                for cf in rec.config
+                    i = 0
+                    while i < rec.ficheros.length
+                        if str_lower(rec.ficheros[i]) == str_lower(cf) and i < rec.crcs.length and file_exists(cf) and recibo_crc(cf) != rec.crcs[i]
+                            ds.push(Decision("conf", p.nombre, cf, cf + tr(1669, ": guardar tus cambios (el nuevo, al lado como .new)"), cf + tr(1670, ": poner el nuevo (el tuyo, al lado como .old)"), true))
+                        end
+                        i = i + 1
+                    end
+                end
+                dos_requesters(true)
+            end
+            if str_starts(ins, "installer ")
+                ds.push(Decision("info", p.nombre, "", nom + tr(1671, ": se instala con su Installer, que abre su ventana y puede preguntar"), "", true))
+            elif ins == "" or str_starts(ins, "system")
+                aminet_guion = true
+            end
+        end
+    end
+    if aminet_guion
+        ds.push(Decision("guion", "", "", tr(1672, "Si un programa trae su propio instalador: usarlo (abre su ventana y puede preguntar)"), tr(1673, "Si un programa trae su propio instalador: copiarlo sin él"), true))
+    end
+    return ds
+end
+
+# Las líneas de la ventana: lo que se hace y lo que hay que decidir. linea_dec: por línea, su decisión (-1: texto)
+func _tanda_seccion(ls: [String], linea_dec: [Int], titulo: String, grupo: [String])
+    if grupo.length == 0
+        return
+    end
+    ls.push("\33b" + titulo)
+    linea_dec.push(-1)
+    for t in grupo
+        ls.push("    " + t)
+        linea_dec.push(-1)
+    end
+end
+
+func _tanda_lineas(ds: [Decision], linea_dec: [Int]) -> [String]
+    var ls: [String] = []
+    var nuevos: [String] = []
+    var fuera: [String] = []
+    var quedan: [String] = []
+    var suben: [String] = []
+    for p in resolutor_pasos
+        if p.tipo == "^"
+            suben.push(_nombre_paso(p.nombre) + " " + version_ver(p.vieja) + " -> " + version_ver(formato_version_texto(p.entrada.e)))
+        elif p.tipo == "+"
+            por = ""
+            if p.motivo == "dependency"
+                por = tr(1674, " (hace falta)")
+            elif p.motivo == "recommended"
+                por = tr(1675, " (recomendado)")
+            end
+            nuevos.push(p.nombre + " " + version_ver(formato_version_texto(p.entrada.e)) + por)
+        elif p.tipo == "-"
+            fuera.push(_nombre_paso(p.nombre) + tr(1676, " (lo sustituye otro)"))
+        elif p.tipo == "="
+            quedan.push(_nombre_paso(p.nombre) + ": " + p.motivo)
+        end
+    end
+    var vistos: [String] = []
+    for a in resolutor_avisos
+        if not (a in vistos)
+            vistos.push(a)
+            dp = str_find(a, ": ")
+            quedan.push(a[:dp] + tr(1677, ": puede faltarle ") + aviso_legible(a[dp + 2:]) + tr(1678, " (lo dice su readme)"))
+        end
+    end
+    _tanda_seccion(ls, linea_dec, tr(1679, "Se actualiza:"), suben)
+    _tanda_seccion(ls, linea_dec, tr(1680, "Nuevo:"), nuevos)
+    _tanda_seccion(ls, linea_dec, tr(1681, "Se quita:"), fuera)
+    _tanda_seccion(ls, linea_dec, tr(1682, "Ojo:"), quedan)
+    if ds.length > 0
+        ls.push("\33b" + tr(1683, "Decide ahora (doble clic cambia):"))
+        linea_dec.push(-1)
+        i = 0
+        while i < ds.length
+            ls.push("    " + _decision_texto(ds[i]))
+            linea_dec.push(i)
+            i = i + 1
+        end
+    end
+    return ls
+end
+
+func _decision_texto(d: Decision) -> String
+    if d.tipo == "info"
+        return "    " + d.si
+    end
+    if d.marcada
+        return "[x] " + d.si
+    end
+    return "[ ] " + d.no
+end
+
+# La ventana de antes de empezar: qué hacer si uno falla (0 deshacer ese y seguir, 1 parar ahí, 2 deshacer toda la
+# tanda), o -1 si se cancela. Las decisiones quedan en ds.
+func ventana_tanda(ds: [Decision], n: Int) -> Int
+    var linea_dec: [Int] = []
+    ls = _tanda_lineas(ds, linea_dec)
+    w = mui_window_begin("Hangar: " + tr(1684, "actualizar ") + cuantos(n, tr(1685, "programa"), tr(1686, "programas")), 0)
+        mui_text(tr(1687, "Esto es lo que se va a hacer. Revisa lo de abajo:\nluego no se pregunta nada."))
+        l = mui_list()
+        mui_hgroup_begin()
+            bc = mui_button(tr(1688, "Cam_biar la elegida"))
+            mui_space()
+            mui_label(tr(1689, "Si uno falla:"))
+            cy = mui_cycle(tr(1690, "deshacer ese y seguir|parar ahí|deshacer toda la tanda"))
+        mui_group_end()
+        mui_hgroup_begin()
+            be = mui_button(tr(1691, "_Empezar"))
+            mui_space()
+            bn = mui_button(tr(1692, "_Cancelar"))
+        mui_group_end()
+    mui_window_end()
+    for t in ls
+        mui_list_add(l, t)
+    end
+    mui_on_double(l, ID_TD_CAMBIAR)
+    mui_on_press(bc, ID_TD_CAMBIAR)
+    mui_on_press(be, ID_TD_EMPEZAR)
+    mui_on_press(bn, ID_TD_CANCELAR)
+    mui_on_close(w, ID_TD_CANCELAR)
+    mui_set_enabled(bc, ds.length > 0)
+    # casi toda la pantalla: en 640 x 256 la lista, si no, enseña dos líneas
+    mui_window_size(w, 90, 90)
+    mui_window_modal(w)
+    mui_window_open(w)
+    var otros: [Int] = []
+    r = -2
+    while r == -2
+        ev = mui_wait_event()
+        if ev == ID_TD_CAMBIAR
+            i = mui_get_value(l)
+            if i >= 0 and i < linea_dec.length and linea_dec[i] >= 0
+                d = ds[linea_dec[i]]
+                if d.tipo != "info"
+                    d.marcada = not d.marcada
+                    mui_list_remove(l, i)
+                    mui_list_insert(l, i, "    " + _decision_texto(d))
+                    mui_set_value(l, i)
+                end
+            end
+        elif ev == ID_TD_EMPEZAR
+            r = mui_get_value(cy)
+        elif ev == ID_TD_CANCELAR or ev == -1
+            r = -1
+        elif ev > 0
+            otros.push(ev)
+        end
+    end
+    mui_window_dispose(w)
+    for x in otros
+        mui_post_event(x)
+    end
+    return r
+end
+
+# Lo planeado (resolutor_pasos): la ventana de antes de empezar y, si se acepta, la tanda
+func tanda_preparar_y_hacer()
+    us = tanda_unidades()
+    n = tanda_cuantas(us)
+    if us.length == 0 or n == 0
+        estado(tr(1693, "Todo está al día"))
+        return
+    end
+    ds = tanda_decisiones()
+    politica = ventana_tanda(ds, n)
+    if politica < 0
+        estado(tr(1694, "No se hizo"))
+        return
+    end
+    var a: [String] = []
+    var b: [String] = []
+    var c: [String] = []
+    tanda_sistema_no = a
+    tanda_variante_no = b
+    tanda_config_nuevo = c
+    tanda_guion = true
+    for d in ds
+        if not d.marcada
+            if d.tipo == "sis"
+                tanda_sistema_no.push(d.paquete)
+            elif d.tipo == "var"
+                tanda_variante_no.push(d.paquete)
+            elif d.tipo == "conf"
+                tanda_config_nuevo.push(str_lower(d.ruta))
+            elif d.tipo == "guion"
+                tanda_guion = false
+            end
+        end
+    end
+    tanda_hacer(politica)
+end
+
+# Cuántas cosas se actualizan de verdad (sin las que se quedan como están)
+func tanda_cuantas(us: [Int]) -> Int
+    n = 0
+    k = 0
+    while k < us.length
+        p = resolutor_pasos[_fin_unidad(us, k) - 1]
+        if p.tipo != "=" and p.entrada != nil
+            n = n + 1
+        end
+        k = k + 1
+    end
+    return n
+end
+
+# Si una cosa de la tanda necesita algo de lo que falló (y se deshizo): el nombre de eso, o ""
+func _necesita_de(us: [Int], k: Int, fallados: [String]) -> String
+    j = us[k]
+    fin = _fin_unidad(us, k)
+    while j < fin
+        p = resolutor_pasos[j]
+        if p.entrada != nil
+            t = str_lower(p.entrada.e.requires + " " + p.entrada.e.recommends)
+            for c in [",", "|", ":", "(", ")", "<", ">", "="]
+                t = str_replace(t, c, " ")
+            end
+            for w in str_split(t, " ")
+                if w != "" and (w in fallados)
+                    return w
+                end
+            end
+        end
+        j = j + 1
+    end
+    return ""
+end
+
+# La tanda: cada cosa desde su marca en la transacción; si falla, se deshace lo suyo y se sigue, o se para (o se
+# deshace todo, según politica). Al final, el resumen.
+func tanda_hacer(politica: Int)
+    us = tanda_unidades()
+    pv_abrir(tr(1695, "Actualizar en tanda"), ventana_o_nada())
+    bajadas = CACHE
+    nuevo_dir = NUEVO
+    falta = plan2_falta_espacio()
+    if falta != ""
+        pv_cerrar()
+        preguntar(falta, tr(1696, "_Vale"))
+        estado(falta)
+        return
+    end
+    total = tanda_cuantas(us)
+    if not tr_empezar(tr(1697, "Actualizar en tanda (") + cuantos(total, tr(1698, "programa"), tr(1699, "programas")) + ")")
+        pv_cerrar()
+        preguntar(tr(1078, "Hay una instalación a medias de antes.\nSe deshace ahora; luego vuelve a intentarlo."), tr(1365, "_Vale"))
+        tr_recuperar()
+        return
+    end
+    tanda = true
+    tanda_config_nuevos = 0
+    var nada: [String] = []
+    tanda_a_medias = nada
+    var hechos: [String] = []         # "nombre 1.0 -> 1.1"
+    var hechos_n: [String] = []       # sus nombres
+    var fallos: [String] = []         # "nombre: por qué"
+    var sin_tocar: [String] = []
+    var fallados: [String] = []       # los nombres de todo lo deshecho (para lo que los necesita)
+    parar = false
+    deshacer_todo = false
+    no_volvieron = 0
+    hecho_k = 0
+    k = 0
+    while k < us.length
+        fin = _fin_unidad(us, k)
+        p = resolutor_pasos[fin - 1]
+        if p.tipo == "=" or p.entrada == nil
+            k = k + 1
+            continue
+        end
+        nom = _nombre_paso(p.nombre)
+        if parar or pv_cancelado
+            sin_tocar.push(nom)
+            k = k + 1
+            continue
+        end
+        falla = _necesita_de(us, k, fallados)
+        if falla != ""
+            sin_tocar.push(nom + tr(1700, ": necesita ") + falla + tr(1701, ", que falló"))
+            j = us[k]
+            while j < fin
+                fallados.push(str_lower(resolutor_pasos[j].nombre))
+                j = j + 1
+            end
+            k = k + 1
+            continue
+        end
+        hecho_k = hecho_k + 1
+        paso_de = " (" + str_from_int(hecho_k, 10) + tr(1702, " de ") + str_from_int(total, 10) + ")"
+        pv_unidad(hecho_k - 1, total)
+        marca = tr_marca()
+        bien = true
+        estado_texto = ""
+        j = us[k]
+        while j < fin and bien
+            pv_cancelable(true)
+            if pv_cancelado
+                bien = false
+                estado_texto = tr(1703, "Cancelado.")
+            else
+                bien = hacer_paso(resolutor_pasos[j])
+            end
+            j = j + 1
+        end
+        if bien
+            t = nom + " "
+            if p.tipo == "^"
+                t = t + version_ver(p.vieja) + " -> "
+            end
+            hechos.push(t + version_ver(formato_version_texto(p.entrada.e)))
+            hechos_n.push(p.nombre)
+        else
+            motivo = estado_texto
+            if motivo == ""
+                motivo = tr(1704, "no se pudo")
+            end
+            if pv_cancelado
+                no_volvieron = no_volvieron + tr_deshacer_desde(marca)
+                sin_tocar.push(nom + tr(1705, ": cancelado"))
+                parar = true
+            elif politica == 2
+                fallos.push(nom + ": " + motivo)
+                parar = true
+                deshacer_todo = true
+            else
+                no_volvieron = no_volvieron + tr_deshacer_desde(marca)
+                fallos.push(nom + ": " + motivo)
+                if politica == 1
+                    parar = true
+                end
+            end
+            j = us[k]
+            while j < fin
+                fallados.push(str_lower(resolutor_pasos[j].nombre))
+                j = j + 1
+            end
+        end
+        k = k + 1
+    end
+    paso_de = ""
+    tanda = false
+    pv_cancelable(false)
+    deshecha = false
+    if deshacer_todo or hechos.length == 0
+        estado(tr(1706, "Deshaciendo la tanda..."))
+        no_volvieron = no_volvieron + tr_deshacer(tr_diario())
+        deshecha = hechos.length > 0
+        hangar_puesto = false
+    else
+        tr_cerrar()
+    end
+    if bajadas != CACHE
+        borrar_arbol(bajadas)
+        bajadas = CACHE
+        nuevo_dir = NUEVO
+    end
+    pv_lleno()
+    pv_cerrar()
+    despues_de_progreso()
+    progreso(0)
+    if not deshecha and hechos.length > 0
+        if hechos.length >= n_nuevas
+            poner_nuevas(0)
+        else
+            poner_nuevas(n_nuevas - hechos.length)
+        end
+        # fuera de la lista de Actualizar lo que ya está
+        if consulta == "u:" and not cli
+            i = act_unidad.length - 1
+            while i >= 0
+                u = act_unidad[i]
+                if u >= 0 and (act_nombres[u] in hechos_n)
+                    act_quitar_linea(i)
+                end
+                i = i - 1
+            end
+            mui_set_value(w_lista, -1)
+        end
+    end
+    # el resumen
+    t = ""
+    if deshecha
+        t = tr(1707, "Algo falló y se deshizo toda la tanda: todo está como antes.\n")
+    elif hechos.length > 0
+        t = "\33b" + tr(1708, "Actualizados") + " (" + str_from_int(hechos.length, 10) + "):\33n"
+        for x in _hasta(hechos, 8)
+            t = t + "\n  " + x
+        end
+        t = t + "\n"
+    end
+    if fallos.length > 0
+        t = t + "\n\33b" + tr(1709, "Fallaron, y se deshizo lo suyo") + " (" + str_from_int(fallos.length, 10) + "):\33n"
+        for x in _hasta(fallos, 5)
+            t = t + "\n  " + corta(x, 70)
+        end
+        t = t + "\n"
+    end
+    if sin_tocar.length > 0
+        t = t + "\n\33b" + tr(1710, "Sin tocar") + " (" + str_from_int(sin_tocar.length, 10) + "):\33n"
+        for x in _hasta(sin_tocar, 4)
+            t = t + "\n  " + corta(x, 70)
+        end
+        t = t + "\n"
+    end
+    if not deshecha and tanda_config_nuevos > 0
+        t = t + "\n" + str_from_int(tanda_config_nuevos, 10) + tr(1711, " ajustes tuyos se quedan; los nuevos están al lado (.new).")
+    end
+    if not deshecha
+        for x in tanda_a_medias
+            t = t + "\n" + corta(x, 60) + tr(1712, " no se copió al sistema (se volverá a ofrecer).")
+        end
+    end
+    if no_volvieron > 0
+        t = t + "\n" + cuantos(no_volvieron, tr(1713, "fichero no volvió"), tr(1714, "ficheros no volvieron")) + tr(1715, " a su sitio al deshacer.")
+    end
+    if hechos.length > 0 and not deshecha
+        resultado = tr(1716, "Tanda hecha: ") + cuantos(hechos.length, tr(1717, "actualizado"), tr(1718, "actualizados"))
+        if fallos.length > 0
+            resultado = resultado + ", " + cuantos(fallos.length, tr(1719, "falló"), tr(1720, "fallaron"))
+        end
+        # Vale, el último: con Esc no se deshace nada
+        if preguntar(t, tr(1721, "_Deshacer toda la tanda|_Vale")) == 1
+            pv_abrir(tr(1722, "Deshacer la tanda"), ventana_o_nada())
+            pv_cancelable(false)
+            estado(tr(1723, "Deshaciendo la tanda..."))
+            mal = tr_deshacer(tr_copias() + "/Diario")
+            pv_cerrar()
+            despues_de_progreso()
+            hangar_puesto = false
+            resultado = tr(1724, "Tanda deshecha: todo está como antes")
+            if mal > 0
+                resultado = tr(1725, "Tanda deshecha, pero ") + cuantos(mal, tr(1726, "fichero no volvió"), tr(1727, "ficheros no volvieron")) + tr(1728, " a su sitio")
+            end
+            mui_timer(400, ID_CONTAR)
+            if consulta == "u:" and not cli
+                consulta = "u:"
+                actualizaciones()
+            end
+        end
+    else
+        resultado = tr(1729, "No se actualizó nada")
+        preguntar(t, tr(1730, "_Vale"))
+    end
+    estado(resultado)
+    if hangar_puesto and not cli
+        estado("Hangar" + tr(1387, " instalado: se abre de nuevo..."))
+        program_relaunch()
+        cerrar_pedido = true
+    end
+    hangar_puesto = false
+    refrescar()
+end
+
+# Los n primeros de una lista, y "y N más" si hay más
+func _hasta(l: [String], n: Int) -> [String]
+    var r: [String] = []
+    i = 0
+    while i < l.length and i < n
+        r.push(l[i])
+        i = i + 1
+    end
+    if l.length > n
+        r.push(tr(1731, "y ") + str_from_int(l.length - n, 10) + tr(1732, " más"))
+    end
+    return r
 end
 
 # Cómo se ve el nombre de un paquete: el del formato 2 va en minúsculas ("amicloser"); si alguno de sus ficheros o
@@ -3993,6 +4921,8 @@ Main
                 w_lista = mui_list()
                 mui_list_stripes(w_lista, true)
                 w_mas = mui_button(tr(1300, "_Más resultados"))
+                # en la lista de Actualizar, en su sitio: la tanda con lo marcado
+                w_tanda = mui_button(tr(1733, "Actualizar..."))
             mui_group_end()
             mui_balance()
             mui_vgroup_begin()
@@ -4066,6 +4996,7 @@ Main
         mui_menu_item(tr(1478, "Dónde está el elegido..."), "", ID_DONDE)
         mui_menu_item(tr(1479, "Ejecutar"), "", ID_EJECUTAR)
         mui_menu_item(tr(1292, "Retener o soltar el elegido"), "", ID_RETENER)
+        mui_menu_item(tr(1734, "Marcar o desmarcar (Actualizar)"), "", ID_MARCAR)
     mui_menu_end()
     mui_set_context_menu(w_lista, menu_lista)
 
@@ -4079,6 +5010,9 @@ Main
     mui_on_press(bv, ID_INVENTARIO)
     mui_on_change(w_lista, ID_LISTA)
     mui_on_press(w_mas, ID_MAS)
+    mui_on_press(w_tanda, ID_TANDA)
+    mui_on_double(w_lista, ID_MARCAR)
+    mui_set_visible(w_tanda, false)
     mui_on_press(w_instalar, ID_INSTALAR)
     mui_on_press(w_desinstalar, ID_DESINSTALAR)
     mui_on_press(w_ejecutar, ID_EJECUTAR)
@@ -4246,7 +5180,11 @@ Main
         elif ev == ID_DESHACER
             deshacer_ultima()
         elif ev == ID_ACTUALIZAR_TODO
-            actualizar_todo()
+            actualizar_todo_ventana()
+        elif ev == ID_MARCAR
+            marcar_linea()
+        elif ev == ID_TANDA
+            actualizar_marcados()
         elif ev == ID_RETENER
             retener()
         elif ev == ID_VOLVER

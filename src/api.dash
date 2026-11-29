@@ -411,9 +411,14 @@ func api_sha256_fichero(ruta: String) -> String
     end
     b = buffer_alloc(32768)
     s = sha256_new()
+    total = file_size(ruta)
+    hecho = 0
     n = file_read(fd, b, 32768)
     while n > 0
         sha256_add(s, b, n)
+        hecho = hecho + n
+        pv_parte(hecho, total)
+        latido()
         n = file_read(fd, b, 32768)
     end
     buffer_free(b)

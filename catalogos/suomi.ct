@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (27.11.2026)
+## version $VER: Hangar.catalog 1.0 (28.11.2026)
 ## language suomi
 ## codeset 0
 ;
@@ -767,9 +767,6 @@ Ei voitu avata:
 MSG_1225
 Avataan 
 ; Abriendo 
-MSG_1226
-Tarkistetaan versioita...
-; Mirando versiones...
 MSG_1227
 ohjelma asennettu
 ; programa instalado
@@ -1589,3 +1586,360 @@ Hangar: kuvakaappaus: %1
 MSG_1615
 Napsauta sulkeaksesi
 ; Pincha para cerrarla
+MSG_1616
+Aloitetaan...
+; Empezando...
+MSG_1617
+Yhteensä:
+; Total:
+MSG_1618
+_Peruuta
+; _Cancelar
+MSG_1619
+Peruutetaan: pysähtyy heti, kun mitään ei jää kesken...
+; Cancelando: para en cuanto se pueda sin dejar nada a medias...
+MSG_1620
+peruttu
+; cancelado
+MSG_1621
+peruttu
+; cancelado
+MSG_1622
+Kysytään: 
+; Preguntando a 
+MSG_1623
+Tarkistetaan allekirjoitus: 
+; Comprobando la firma de 
+MSG_1624
+ / 
+;  de 
+MSG_1625
+Asenna 
+; Instalar 
+MSG_1626
+Peruttu.
+; Cancelado.
+MSG_1627
+Ei tehty: kaikki on ennallaan. 
+; No se hizo: todo está como antes. 
+MSG_1628
+Peruttu.
+; Cancelado.
+MSG_1629
+Peruttu.
+; Cancelado.
+MSG_1630
+Puretaan 
+; Descomprimiendo 
+MSG_1631
+Peruttu.
+; Cancelado.
+MSG_1632
+Peruttu.
+; Cancelado.
+MSG_1633
+Kopioidaan kohteeseen 
+; Copiando a 
+MSG_1634
+Kopioidaan kohteeseen 
+; Copiando a 
+MSG_1635
+Kopioidaan kohteeseen 
+; Copiando a 
+MSG_1636
+Poista 
+; Quitar 
+MSG_1637
+Poistetaan 
+; Quitando 
+MSG_1638
+Kumoa
+; Deshacer
+MSG_1639
+Kumotaan 
+; Deshaciendo 
+MSG_1640
+Päivitä kaikki
+; Actualizar todo
+MSG_1641
+Ei voitu kirjoittaa 
+; No se pudo escribir 
+MSG_1642
+Tarkistetaan versioita
+; Mirando versiones
+MSG_1643
+: jää ennalleen (
+; : se queda como está (
+MSG_1644
+ (ja 
+;  (y 
+MSG_1645
+asia lisää
+; cosa más
+MSG_1646
+asiaa lisää
+; cosas más
+MSG_1647
+päivitys
+; actualización
+MSG_1648
+päivitystä
+; actualizaciones
+MSG_1649
+ / 
+;  de 
+MSG_1650
+. Kaksoisnapsautus: merkitse tai poista
+; . Doble clic: marcar o no
+MSG_1651
+Päivitä (
+; Actualizar (
+MSG_1652
+Mitään ei ole merkitty
+; No hay nada marcado
+MSG_1653
+Päivitä kerralla
+; Actualizar en tanda
+MSG_1654
+Valmistellaan...
+; Preparando la tanda...
+MSG_1655
+Ei voi päivittää: 
+; No se puede actualizar: 
+MSG_1656
+Päivitä kaikki
+; Actualizar todo
+MSG_1657
+Tarkistetaan versioita (allekirjoitukset)...
+; Mirando versiones (comprobando firmas)...
+MSG_1658
+Ei voi päivittää: 
+; No se puede actualizar: 
+MSG_1659
+ (sinulla ei ole sitä; mukana 
+;  (no la tienes; trae la 
+MSG_1660
+ (sinulla ei ole sitä)
+;  (no la tienes)
+MSG_1661
+ (sinulla on 
+;  (tienes la 
+MSG_1662
+, mukana 
+; , y trae la 
+MSG_1663
+ (sinulla on 
+;  (tienes la 
+MSG_1664
+: kopioi kohteeseen 
+; : copiar a 
+MSG_1665
+: älä kopioi kohteeseen 
+; : no copiar a 
+MSG_1666
+: laita kohteeseen 
+; : poner en 
+MSG_1667
+ Hangarin ehdottama versio (nykyinen tai vakio)
+;  la versión que propone Hangar (la que tienes, o la de serie)
+MSG_1668
+: älä koske: 
+; : no tocar 
+MSG_1669
+: säilytä muutoksesi (uusi viereen nimellä .new)
+; : guardar tus cambios (el nuevo, al lado como .new)
+MSG_1670
+: ota uusi (omasi viereen nimellä .old)
+; : poner el nuevo (el tuyo, al lado como .old)
+MSG_1671
+: asennetaan omalla Installerillaan, joka avaa ikkunansa ja voi kysyä
+; : se instala con su Installer, que abre su ventana y puede preguntar
+MSG_1672
+Jos ohjelmassa on oma asennusohjelma: käytä sitä (avaa ikkunansa ja voi kysyä)
+; Si un programa trae su propio instalador: usarlo (abre su ventana y puede preguntar)
+MSG_1673
+Jos ohjelmassa on oma asennusohjelma: kopioi ilman sitä
+; Si un programa trae su propio instalador: copiarlo sin él
+MSG_1674
+ (tarvitaan)
+;  (hace falta)
+MSG_1675
+ (suositeltu)
+;  (recomendado)
+MSG_1676
+ (toinen korvaa sen)
+;  (lo sustituye otro)
+MSG_1677
+: siltä voi puuttua 
+; : puede faltarle 
+MSG_1678
+ (sen readme sanoo niin)
+;  (lo dice su readme)
+MSG_1679
+Päivitetään:
+; Se actualiza:
+MSG_1680
+Uusi:
+; Nuevo:
+MSG_1681
+Poistetaan:
+; Se quita:
+MSG_1682
+Huom:
+; Ojo:
+MSG_1683
+Päätä nyt (kaksoisnapsautus vaihtaa):
+; Decide ahora (doble clic cambia):
+MSG_1684
+päivitä 
+; actualizar 
+MSG_1685
+ohjelma
+; programa
+MSG_1686
+ohjelmaa
+; programas
+MSG_1687
+Tämä tehdään. Tarkista alla oleva:\nsen jälkeen mitään ei kysytä.
+; Esto es lo que se va a hacer. Revisa lo de abajo:\nluego no se pregunta nada.
+MSG_1688
+Vaih_da valittu
+; Cam_biar la elegida
+MSG_1689
+Jos jokin epäonnistuu:
+; Si uno falla:
+MSG_1690
+kumoa se ja jatka|pysähdy siihen|kumoa kaikki
+; deshacer ese y seguir|parar ahí|deshacer toda la tanda
+MSG_1691
+_Aloita
+; _Empezar
+MSG_1692
+_Peruuta
+; _Cancelar
+MSG_1693
+Kaikki on ajan tasalla
+; Todo está al día
+MSG_1694
+Ei tehty
+; No se hizo
+MSG_1695
+Päivitä kerralla
+; Actualizar en tanda
+MSG_1696
+_OK
+; _Vale
+MSG_1697
+Päivitä kerralla (
+; Actualizar en tanda (
+MSG_1698
+ohjelma
+; programa
+MSG_1699
+ohjelmaa
+; programas
+MSG_1700
+: tarvitsee 
+; : necesita 
+MSG_1701
+, joka epäonnistui
+; , que falló
+MSG_1702
+ / 
+;  de 
+MSG_1703
+Peruttu.
+; Cancelado.
+MSG_1704
+ei onnistunut
+; no se pudo
+MSG_1705
+: peruttu
+; : cancelado
+MSG_1706
+Kumotaan kaikki...
+; Deshaciendo la tanda...
+MSG_1707
+Jokin epäonnistui ja kaikki kumottiin: kaikki on ennallaan.\n
+; Algo falló y se deshizo toda la tanda: todo está como antes.\n
+MSG_1708
+Päivitetty
+; Actualizados
+MSG_1709
+Epäonnistui, ja ne kumottiin
+; Fallaron, y se deshizo lo suyo
+MSG_1710
+Koskematta
+; Sin tocar
+MSG_1711
+ omaa asetustasi jää; uudet ovat vieressä (.new).
+;  ajustes tuyos se quedan; los nuevos están al lado (.new).
+MSG_1712
+ ei kopioitu järjestelmään (tarjotaan uudelleen).
+;  no se copió al sistema (se volverá a ofrecer).
+MSG_1713
+tiedosto ei palannut
+; fichero no volvió
+MSG_1714
+tiedostoa ei palannut
+; ficheros no volvieron
+MSG_1715
+ paikalleen kumottaessa.
+;  a su sitio al deshacer.
+MSG_1716
+Valmis: 
+; Tanda hecha: 
+MSG_1717
+päivitetty
+; actualizado
+MSG_1718
+päivitetty
+; actualizados
+MSG_1719
+epäonnistui
+; falló
+MSG_1720
+epäonnistui
+; fallaron
+MSG_1721
+_Kumoa kaikki|_OK
+; _Deshacer toda la tanda|_Vale
+MSG_1722
+Kumoa kaikki
+; Deshacer la tanda
+MSG_1723
+Kumotaan kaikki...
+; Deshaciendo la tanda...
+MSG_1724
+Kumottu: kaikki on ennallaan
+; Tanda deshecha: todo está como antes
+MSG_1725
+Kumottu, mutta 
+; Tanda deshecha, pero 
+MSG_1726
+tiedosto ei palannut
+; fichero no volvió
+MSG_1727
+tiedostoa ei palannut
+; ficheros no volvieron
+MSG_1728
+ paikalleen
+;  a su sitio
+MSG_1729
+Mitään ei päivitetty
+; No se actualizó nada
+MSG_1730
+_OK
+; _Vale
+MSG_1731
+ja 
+; y 
+MSG_1732
+ lisää
+;  más
+MSG_1733
+Päivitä...
+; Actualizar...
+MSG_1734
+Merkitse tai poista (Päivitä)
+; Marcar o desmarcar (Actualizar)

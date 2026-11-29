@@ -38,6 +38,7 @@ end
 
 # Los ficheros de un cajón con su tamaño y fecha ("ruta TAB tamaño TAB fecha"), hasta hondo niveles
 func _foto_cajon(cajon: String, hondo: Int, salida: [String])
+    latido()
     n = dir_read(cajon)
     if n <= 0
         return
@@ -291,7 +292,9 @@ func instalador_ejecutar(instalador: String, guion: String, nombre: String) -> B
         if time_ms() > hasta
             return false
         end
-        time_delay(25)
+        # la ventana de progreso sigue viva mientras el Installer pregunta en la suya
+        latido()
+        time_delay(5)
     end
     file_delete(marca)
     file_delete("T:hangar_installer")

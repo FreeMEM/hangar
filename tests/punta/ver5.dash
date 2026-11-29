@@ -1,0 +1,42 @@
+# Para tests/punta5.py (actualizar en tanda): "ver5 prep" cambia los ajustes de tconf como haría el usuario; sin nada,
+# qué versión tiene cada uno en el disco y en su recibo, la librería de LIBS: y los ajustes
+import "../../src/recibos.dash"
+import "../../src/elegir.dash"
+
+func leer(ruta: String) -> String
+    if not file_exists(ruta)
+        return "-"
+    end
+    t = file_read_text(ruta)
+    if t.length > 20
+        return t[:20]
+    end
+    return t
+end
+
+func cadena(ruta: String) -> String
+    if not file_exists(ruta)
+        return "-"
+    end
+    for c in id_cadenas(ruta, "hangartanda.library")
+        return c
+    end
+    return "?"
+end
+
+Main
+    if arg(0) == "prep"
+        file_write_text("RAM:P/TC/TC.prefs", "mis ajustes")
+        Print "tocado"
+        return
+    end
+    recibos_cajon = "PROGDIR:Base"
+    t = ""
+    for n in ["tgordo", "tlib", "tconf", "tdep", "tnuevo", "tmal"]
+        t = t + n + "=" + version_ver(recibo_de(n).version) + " "
+    end
+    Print "recibos: " + t
+    Print "disco: TG=" + leer("RAM:P/TG/TG") + " TL=" + leer("RAM:P/TL/TL") + " TC=" + leer("RAM:P/TC/TC") + " TD=" + leer("RAM:P/TD/TD") + " TN=" + leer("RAM:P/TN/TN") + " TM=" + leer("RAM:P/TM/TM")
+    Print "libs: [" + cadena("LIBS:hangartanda.library") + "] old [" + cadena("LIBS:hangartanda.library.old") + "]"
+    Print "ajustes: [" + leer("RAM:P/TC/TC.prefs") + "] old [" + leer("RAM:P/TC/TC.prefs.old") + "] new [" + leer("RAM:P/TC/TC.prefs.new") + "]"
+end

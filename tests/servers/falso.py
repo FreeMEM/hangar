@@ -159,6 +159,32 @@ _VARLIB = ("Choice: LIBS:vprueba.library = VL/Libs/vprueba.library\nChoice: LIBS
 _punta2("8019", "main", "varlib", "1.0", _varlib(10), _VARLIB)
 _punta2("8020", "main", "varlib", "1.1", _varlib(11), _VARLIB, nueva=True)
 
+# Actualizar en tanda (tests/punta5.py, lo pidió el usuario el 2026-11-28): cinco instalados con versión nueva. tgordo
+# es grande y llega despacio (para ver la ventana de progreso), tlib pone una librería en LIBS:, tconf tiene ajustes
+# del usuario, tdep necesita uno nuevo (tnuevo) y tmal llega con un SHA-256 que no cuadra (falla y se deshace solo él)
+import random as _random
+_azar = _random.Random(5)
+_GORDO = bytes(_azar.getrandbits(8) for _ in range(240000))
+_TLIB = lambda v: b"\0\0\x03\xf3" + f"$VER: hangartanda.library {v} (1.11.26)".encode() + b"\0" + bytes(200)
+_punta2("8030", "main", "tgordo", "1.0", [("TG/TG", b"gordo 1.0")])
+_punta2("8031", "main", "tgordo", "1.1", [("TG/TG", b"gordo 1.1"), ("TG/Datos", _GORDO)], nueva=True)
+_punta2("8032", "main", "tlib", "1.0", [("TL/TL", b"tl 1.0"), ("TL/hangartanda.library", _TLIB("1.0"))],
+        "Install: system LIBS:hangartanda.library\nProvides: hangartanda.library 1.0\n")
+_punta2("8033", "main", "tlib", "1.1", [("TL/TL", b"tl 1.1"), ("TL/hangartanda.library", _TLIB("1.1"))],
+        "Install: system LIBS:hangartanda.library\nProvides: hangartanda.library 1.1\n", nueva=True)
+_punta2("8034", "main", "tconf", "1.0", [("TC/TC", b"tc 1.0"), ("TC/TC.prefs", b"de fabrica 1.0")], "Config: TC/TC.prefs\n")
+_punta2("8035", "main", "tconf", "1.1", [("TC/TC", b"tc 1.1"), ("TC/TC.prefs", b"de fabrica 1.1")], "Config: TC/TC.prefs\n",
+        nueva=True)
+_punta2("8036", "main", "tdep", "1.0", [("TD/TD", b"td 1.0")])
+_punta2("8037", "main", "tdep", "1.1", [("TD/TD", b"td 1.1")], "Requires: pkg:tnuevo\n", nueva=True)
+_punta2("8038", "main", "tnuevo", "1.0", [("TN/TN", b"tn 1.0")])
+_punta2("8039", "main", "tmal", "1.0", [("TM/TM", b"tm 1.0")])
+_punta2("8040", "main", "tmal", "1.1", [("TM/TM", b"tm 1.1")], nueva=True)
+# el 1.1 de tmal se sirve cambiado: mismo tamaño, otro SHA-256
+TANDA_ROTO = {"8040"}
+# y el de tgordo, despacio (unos 10 s)
+TANDA_LENTO = {"8031"}
+
 # Lo de Aminet que su autor publica también en Hangar (tests/test_autor.dash, lo contó Ferrán García): Trasfondo, del
 # mismo autor y verificado, pasa a main; mcp no (en main es de otro autor) y fantasma tampoco (su autor no está
 # verificado). id: (fuente, nombre, versión, autor, verificado)
@@ -252,6 +278,17 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(datos)
 
+    def despacio(self, datos):
+        import time
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-lha")
+        self.send_header("Content-Length", str(len(datos)))
+        self.end_headers()
+        for i in range(0, len(datos), 8192):
+            self.wfile.write(datos[i:i + 8192])
+            self.wfile.flush()
+            time.sleep(0.3)
+
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
@@ -280,6 +317,10 @@ class Manejador(http.server.BaseHTTPRequestHandler):
                 return self.responder(404, "no está")
             for repo, e, d, i in PUNTA2_NUEVA.values():
                 if i == ident:
+                    if ident in TANDA_ROTO:
+                        d = bytes(b ^ 0x5A for b in d)
+                    if ident in TANDA_LENTO:
+                        return self.despacio(d)
                     return self.responder(200, d, "application/x-lha")
             if ident in PUNTA2:
                 return self.responder(200, PUNTA2[ident][3], "application/x-lha")

@@ -1,0 +1,74 @@
+# Test: actualizar en tanda (lo pidió el usuario, 2026-11-28). El plan de Actualizar todo dice dónde acaba lo de cada
+# programa (resolutor_cortes: su paso con lo nuevo que necesita delante), y lo desmarcado se planea como retenido
+# (sin volver a preguntar al servidor: resolutor_olvidar_instalados y meterlo otra vez). Y lo que falta se pide antes
+# de dejarlo como está.
+# expect-out: todo: + n 1.0 main (dependency) | ^ x 1.0 -> 2.0 main | ^ y 1.0 -> 1.1 main
+# expect-out: cortes: 2 3
+# expect-out: sin x: ^ y 1.0 -> 1.1 main
+# expect-out: cortes: 1
+# expect-out: falta: no, missing pkg n
+# expect-out: sigue faltando: = x (missing pkg n)
+import "../src/resolutor.dash"
+
+func meter(repo: String, campos: String)
+    for e in formato_entradas("X\n\n" + campos)
+        resolutor_meter(repo, e)
+    end
+end
+
+func plan() -> String
+    t = ""
+    for l in resolutor_lineas()
+        if t != ""
+            t = t + " | "
+        end
+        t = t + l
+    end
+    return t
+end
+
+func cortes() -> String
+    t = ""
+    for c in resolutor_cortes
+        t = t + " " + str_from_int(c, 10)
+    end
+    return t
+end
+
+func instalados(dejar_x: Bool)
+    resolutor_instalado(PkgInstalado("x", 0, "1.0", 1, "main", "explicit", dejar_x))
+    resolutor_instalado(PkgInstalado("y", 0, "1.0", 1, "main", "explicit", false))
+end
+
+Main
+    var libs: [String] = []
+    resolutor_empezar(Maquina(40, 68020, false, false, false, false, "", 0, 0, libs))
+    resolutor_repo("main", 20, false)
+    meter("main", "Name: x\nVersion: 2.0\nRequires: pkg:n\n")
+    meter("main", "Name: n\nVersion: 1.0\n")
+    meter("main", "Name: y\nVersion: 1.1\n")
+    instalados(false)
+    resolutor_actualizar()
+    Print "todo: " + plan()
+    Print "cortes:" + cortes()
+    # x desmarcado: como retenido, con lo mismo de la caché
+    resolutor_olvidar_instalados()
+    instalados(true)
+    resolutor_actualizar()
+    Print "sin x: " + plan()
+    Print "cortes:" + cortes()
+    # lo nuevo necesita algo que no está en la caché: primero se pide (plan2 lo trae), y si el servidor no lo tiene,
+    # se queda como está
+    resolutor_empezar(Maquina(40, 68020, false, false, false, false, "", 0, 0, libs))
+    resolutor_repo("main", 20, false)
+    meter("main", "Name: x\nVersion: 2.0\nRequires: pkg:n\n")
+    resolutor_instalado(PkgInstalado("x", 0, "1.0", 1, "main", "explicit", false))
+    si = "no"
+    if resolutor_actualizar()
+        si = "si"
+    end
+    Print "falta: " + si + ", " + resolutor_error
+    resolutor_pedidos.push(resolutor_error)
+    resolutor_actualizar()
+    Print "sigue faltando: " + plan()
+end

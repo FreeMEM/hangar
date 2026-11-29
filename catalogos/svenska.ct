@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (27.11.2026)
+## version $VER: Hangar.catalog 1.0 (28.11.2026)
 ## language svenska
 ## codeset 0
 ;
@@ -767,9 +767,6 @@ Kunde inte öppna
 MSG_1225
 Öppnar 
 ; Abriendo 
-MSG_1226
-Kollar versioner...
-; Mirando versiones...
 MSG_1227
 program installerat
 ; programa instalado
@@ -1589,3 +1586,360 @@ Hangar: skärmbild av %1
 MSG_1615
 Klicka för att stänga den
 ; Pincha para cerrarla
+MSG_1616
+Startar...
+; Empezando...
+MSG_1617
+Totalt:
+; Total:
+MSG_1618
+_Avbryt
+; _Cancelar
+MSG_1619
+Avbryter: stannar så snart inget lämnas halvgjort...
+; Cancelando: para en cuanto se pueda sin dejar nada a medias...
+MSG_1620
+avbrutet
+; cancelado
+MSG_1621
+avbrutet
+; cancelado
+MSG_1622
+Frågar 
+; Preguntando a 
+MSG_1623
+Kontrollerar signaturen från 
+; Comprobando la firma de 
+MSG_1624
+ av 
+;  de 
+MSG_1625
+Installera 
+; Instalar 
+MSG_1626
+Avbrutet.
+; Cancelado.
+MSG_1627
+Inte gjort: allt är som förut. 
+; No se hizo: todo está como antes. 
+MSG_1628
+Avbrutet.
+; Cancelado.
+MSG_1629
+Avbrutet.
+; Cancelado.
+MSG_1630
+Packar upp 
+; Descomprimiendo 
+MSG_1631
+Avbrutet.
+; Cancelado.
+MSG_1632
+Avbrutet.
+; Cancelado.
+MSG_1633
+Kopierar till 
+; Copiando a 
+MSG_1634
+Kopierar till 
+; Copiando a 
+MSG_1635
+Kopierar till 
+; Copiando a 
+MSG_1636
+Ta bort 
+; Quitar 
+MSG_1637
+Tar bort 
+; Quitando 
+MSG_1638
+Ångra
+; Deshacer
+MSG_1639
+Ångrar 
+; Deshaciendo 
+MSG_1640
+Uppdatera allt
+; Actualizar todo
+MSG_1641
+Kunde inte skriva 
+; No se pudo escribir 
+MSG_1642
+Kontrollerar versioner
+; Mirando versiones
+MSG_1643
+: förblir som det är (
+; : se queda como está (
+MSG_1644
+ (och 
+;  (y 
+MSG_1645
+sak till
+; cosa más
+MSG_1646
+saker till
+; cosas más
+MSG_1647
+uppdatering
+; actualización
+MSG_1648
+uppdateringar
+; actualizaciones
+MSG_1649
+ av 
+;  de 
+MSG_1650
+. Dubbelklick: markera eller inte
+; . Doble clic: marcar o no
+MSG_1651
+Uppdatera (
+; Actualizar (
+MSG_1652
+Inget är markerat
+; No hay nada marcado
+MSG_1653
+Uppdatera i omgång
+; Actualizar en tanda
+MSG_1654
+Förbereder omgången...
+; Preparando la tanda...
+MSG_1655
+Kan inte uppdatera: 
+; No se puede actualizar: 
+MSG_1656
+Uppdatera allt
+; Actualizar todo
+MSG_1657
+Kontrollerar versioner (signaturer)...
+; Mirando versiones (comprobando firmas)...
+MSG_1658
+Kan inte uppdatera: 
+; No se puede actualizar: 
+MSG_1659
+ (du har den inte; har med 
+;  (no la tienes; trae la 
+MSG_1660
+ (du har den inte)
+;  (no la tienes)
+MSG_1661
+ (du har 
+;  (tienes la 
+MSG_1662
+, har med 
+; , y trae la 
+MSG_1663
+ (du har 
+;  (tienes la 
+MSG_1664
+: kopiera till 
+; : copiar a 
+MSG_1665
+: kopiera inte till 
+; : no copiar a 
+MSG_1666
+: lägg i 
+; : poner en 
+MSG_1667
+ den version Hangar föreslår (den du har, eller standard)
+;  la versión que propone Hangar (la que tienes, o la de serie)
+MSG_1668
+: rör inte 
+; : no tocar 
+MSG_1669
+: behåll dina ändringar (den nya bredvid som .new)
+; : guardar tus cambios (el nuevo, al lado como .new)
+MSG_1670
+: använd den nya (din bredvid som .old)
+; : poner el nuevo (el tuyo, al lado como .old)
+MSG_1671
+: installeras med sin Installer, som öppnar sitt fönster och kan fråga
+; : se instala con su Installer, que abre su ventana y puede preguntar
+MSG_1672
+Om ett program har sin egen installerare: använd den (öppnar sitt fönster och kan fråga)
+; Si un programa trae su propio instalador: usarlo (abre su ventana y puede preguntar)
+MSG_1673
+Om ett program har sin egen installerare: kopiera utan den
+; Si un programa trae su propio instalador: copiarlo sin él
+MSG_1674
+ (behövs)
+;  (hace falta)
+MSG_1675
+ (rekommenderas)
+;  (recomendado)
+MSG_1676
+ (ersätts av ett annat)
+;  (lo sustituye otro)
+MSG_1677
+: kan sakna 
+; : puede faltarle 
+MSG_1678
+ (enligt dess readme)
+;  (lo dice su readme)
+MSG_1679
+Uppdateras:
+; Se actualiza:
+MSG_1680
+Nytt:
+; Nuevo:
+MSG_1681
+Tas bort:
+; Se quita:
+MSG_1682
+Obs:
+; Ojo:
+MSG_1683
+Bestäm nu (dubbelklick ändrar):
+; Decide ahora (doble clic cambia):
+MSG_1684
+uppdatera 
+; actualizar 
+MSG_1685
+program
+; programa
+MSG_1686
+program
+; programas
+MSG_1687
+Detta kommer att göras. Granska nedan:\nsedan frågas inget mer.
+; Esto es lo que se va a hacer. Revisa lo de abajo:\nluego no se pregunta nada.
+MSG_1688
+Än_dra den valda
+; Cam_biar la elegida
+MSG_1689
+Om något misslyckas:
+; Si uno falla:
+MSG_1690
+ångra det och fortsätt|stanna där|ångra hela omgången
+; deshacer ese y seguir|parar ahí|deshacer toda la tanda
+MSG_1691
+_Starta
+; _Empezar
+MSG_1692
+_Avbryt
+; _Cancelar
+MSG_1693
+Allt är uppdaterat
+; Todo está al día
+MSG_1694
+Inte gjort
+; No se hizo
+MSG_1695
+Uppdatera i omgång
+; Actualizar en tanda
+MSG_1696
+_OK
+; _Vale
+MSG_1697
+Uppdatera i omgång (
+; Actualizar en tanda (
+MSG_1698
+program
+; programa
+MSG_1699
+program
+; programas
+MSG_1700
+: behöver 
+; : necesita 
+MSG_1701
+, som misslyckades
+; , que falló
+MSG_1702
+ av 
+;  de 
+MSG_1703
+Avbrutet.
+; Cancelado.
+MSG_1704
+gick inte
+; no se pudo
+MSG_1705
+: avbrutet
+; : cancelado
+MSG_1706
+Ångrar omgången...
+; Deshaciendo la tanda...
+MSG_1707
+Något misslyckades och hela omgången ångrades: allt är som förut.\n
+; Algo falló y se deshizo toda la tanda: todo está como antes.\n
+MSG_1708
+Uppdaterade
+; Actualizados
+MSG_1709
+Misslyckades, och det de gjorde ångrades
+; Fallaron, y se deshizo lo suyo
+MSG_1710
+Orörda
+; Sin tocar
+MSG_1711
+ av dina inställningar blir kvar; de nya ligger bredvid (.new).
+;  ajustes tuyos se quedan; los nuevos están al lado (.new).
+MSG_1712
+ kopierades inte till systemet (erbjuds igen).
+;  no se copió al sistema (se volverá a ofrecer).
+MSG_1713
+fil kom inte tillbaka
+; fichero no volvió
+MSG_1714
+filer kom inte tillbaka
+; ficheros no volvieron
+MSG_1715
+ till sin plats vid ångring.
+;  a su sitio al deshacer.
+MSG_1716
+Omgång klar: 
+; Tanda hecha: 
+MSG_1717
+uppdaterad
+; actualizado
+MSG_1718
+uppdaterade
+; actualizados
+MSG_1719
+misslyckades
+; falló
+MSG_1720
+misslyckades
+; fallaron
+MSG_1721
+_Ångra hela omgången|_OK
+; _Deshacer toda la tanda|_Vale
+MSG_1722
+Ångra omgången
+; Deshacer la tanda
+MSG_1723
+Ångrar omgången...
+; Deshaciendo la tanda...
+MSG_1724
+Omgången ångrad: allt är som förut
+; Tanda deshecha: todo está como antes
+MSG_1725
+Omgången ångrad, men 
+; Tanda deshecha, pero 
+MSG_1726
+fil kom inte tillbaka
+; fichero no volvió
+MSG_1727
+filer kom inte tillbaka
+; ficheros no volvieron
+MSG_1728
+ till sin plats
+;  a su sitio
+MSG_1729
+Inget uppdaterades
+; No se actualizó nada
+MSG_1730
+_OK
+; _Vale
+MSG_1731
+och 
+; y 
+MSG_1732
+ till
+;  más
+MSG_1733
+Uppdatera...
+; Actualizar...
+MSG_1734
+Markera eller avmarkera (Uppdatera)
+; Marcar o desmarcar (Actualizar)

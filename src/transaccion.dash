@@ -21,6 +21,7 @@
 #   FIN
 
 import "recibos.dash"
+import "latido.dash"
 
 var tr_cajon: String = "PROGDIR:Base"
 var tr_texto: String = ""
@@ -181,6 +182,28 @@ func tr_cerrar() -> Bool
     return file_rename(tr_diario(), tr_copias() + "/Diario")
 end
 
+# Un punto de la transacción abierta al que se puede volver (tr_deshacer_desde): en una tanda, antes de cada paquete
+func tr_marca() -> Int
+    return str_split(tr_texto, "\n").length - 1
+end
+
+# Deshace lo hecho desde una marca (el paquete que falló en una tanda) y la transacción sigue abierta, con lo de antes
+# de la marca. Da cuántos pasos no se pudieron deshacer.
+func tr_deshacer_desde(marca: Int) -> Int
+    lineas = str_split(tr_texto, "\n")
+    fallos = _tr_deshacer_lineas(lineas, marca)
+    t = ""
+    i = 0
+    while i < marca and i < lineas.length
+        t = t + lineas[i] + "\n"
+        i = i + 1
+    end
+    tr_texto = t
+    _tr_escribir()
+    tr_abierta = true
+    return fallos
+end
+
 # Deshace lo que dice un diario, del último paso al primero. Da cuántos pasos no se pudieron deshacer.
 func tr_deshacer(diario: String) -> Int
     tr_abierta = false     # lo que se rehace al deshacer (cajones) no se apunta en el diario que se deshace
@@ -188,12 +211,21 @@ func tr_deshacer(diario: String) -> Int
     if t == nil or str_find(t, "HANGAR-DIARIO 1") != 0
         return 0
     end
-    lineas = str_split(t, "\n")
+    fallos = _tr_deshacer_lineas(str_split(t, "\n"), 0)
+    tr_abierta = false
+    file_delete(diario)
+    return fallos
+end
+
+# Deshace las líneas de un diario desde la última hasta la de número desde (las de antes se quedan)
+func _tr_deshacer_lineas(lineas: [String], desde: Int) -> Int
+    tr_abierta = false
     fallos = 0
     i = lineas.length - 1
     pasos = 0
-    while i >= 0
+    while i >= desde
         l = lineas[i]
+        latido()
         if l != "" and not str_starts(l, "T ") and not str_starts(l, "HANGAR-DIARIO")
             pasos = pasos + 1
             if tr_corte_deshacer > 0 and pasos == tr_corte_deshacer
@@ -237,8 +269,6 @@ func tr_deshacer(diario: String) -> Int
         end
         i = i - 1
     end
-    tr_abierta = false
-    file_delete(diario)
     return fallos
 end
 

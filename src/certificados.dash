@@ -10,6 +10,7 @@
 # la ventana de Hangar. Un error de una conexión segura dice siempre el servidor.
 
 import "../lib/tachyon/http.dash"
+import "latido.dash"
 
 const CERT_AJUSTES = "Hangar/certificados"
 
@@ -263,11 +264,24 @@ end
 
 # http_get que pregunta por un certificado que no se puede comprobar y repite si se acepta
 func cert_get(direccion: String, espera_ms: Int) -> Respuesta
-    r = http_get(direccion, espera_ms)
+    r = _cert_get(direccion, espera_ms)
     while cert_repetir(r)
-        r = http_get(direccion, espera_ms)
+        r = _cert_get(direccion, espera_ms)
     end
     return r
+end
+
+# Como http_get (con sus redirecciones), sin dejar la ventana sin atender mientras espera (latido)
+func _cert_get(direccion: String, espera_ms: Int) -> Respuesta
+    if pv_ventana == 0
+        return http_get(direccion, espera_ms)
+    end
+    c = http_empezar(direccion, espera_ms)
+    while not http_avanzar(c)
+        latido()
+        time_delay(1)
+    end
+    return c.respuesta
 end
 
 # Lo mismo con un POST (sin esperar por dentro)
@@ -282,6 +296,7 @@ end
 func _cert_post(direccion: String, cuerpo: String, tipo: String, espera_ms: Int) -> Respuesta
     c = http_empezar_post(direccion, cuerpo, tipo, espera_ms)
     while not http_avanzar(c)
+        latido()
         time_delay(1)
     end
     return c.respuesta

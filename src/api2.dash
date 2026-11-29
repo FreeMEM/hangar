@@ -422,6 +422,7 @@ func api2_pedir(repo: RepoConf, ruta: String, cuerpo: String) -> Respuesta2
     nonce = api2_nonce()
     url = repo.url + "/" + api2_arquitectura + "/" + ruta + sep + "nonce=" + nonce
     var r: Respuesta = nil
+    pv_detalle(tr(1622, "Preguntando a ") + repo.nombre + "...")
     if cuerpo == ""
         r = cert_get(url, API_ESPERA_MS)
     else
@@ -432,6 +433,8 @@ func api2_pedir(repo: RepoConf, ruta: String, cuerpo: String) -> Respuesta2
         return _r2_error(e)
     end
     firma = r.cabeceras["x-pkg-signature"]
+    # (unos segundos en un 68020: la ventana no se redibuja mientras, pero lo dice)
+    pv_detalle(tr(1623, "Comprobando la firma de ") + repo.nombre + "...")
     buena = api2_firma_buena(repo, firma, r.cuerpo)
     if not buena and not (repo.nombre in api2_keys_mirado)
         # una clave que no conoce: puede que haya cambiado; se mira el keys una vez

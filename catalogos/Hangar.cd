@@ -510,8 +510,6 @@ MSG_1224 (1224//)
 No se pudo abrir 
 MSG_1225 (1225//)
 Abriendo 
-MSG_1226 (1226//)
-Mirando versiones...
 MSG_1227 (1227//)
 programa instalado
 MSG_1228 (1228//)
@@ -1058,3 +1056,241 @@ MSG_1614 (1614//)
 Hangar: captura de %1
 MSG_1615 (1615//)
 Pincha para cerrarla
+MSG_1616 (1616//)
+Empezando...
+MSG_1617 (1617//)
+Total:
+MSG_1618 (1618//)
+_Cancelar
+MSG_1619 (1619//)
+Cancelando: para en cuanto se pueda sin dejar nada a medias...
+MSG_1620 (1620//)
+cancelado
+MSG_1621 (1621//)
+cancelado
+MSG_1622 (1622//)
+Preguntando a 
+MSG_1623 (1623//)
+Comprobando la firma de 
+MSG_1624 (1624//)
+ de 
+MSG_1625 (1625//)
+Instalar 
+MSG_1626 (1626//)
+Cancelado.
+MSG_1627 (1627//)
+No se hizo: todo está como antes. 
+MSG_1628 (1628//)
+Cancelado.
+MSG_1629 (1629//)
+Cancelado.
+MSG_1630 (1630//)
+Descomprimiendo 
+MSG_1631 (1631//)
+Cancelado.
+MSG_1632 (1632//)
+Cancelado.
+MSG_1633 (1633//)
+Copiando a 
+MSG_1634 (1634//)
+Copiando a 
+MSG_1635 (1635//)
+Copiando a 
+MSG_1636 (1636//)
+Quitar 
+MSG_1637 (1637//)
+Quitando 
+MSG_1638 (1638//)
+Deshacer
+MSG_1639 (1639//)
+Deshaciendo 
+MSG_1640 (1640//)
+Actualizar todo
+MSG_1641 (1641//)
+No se pudo escribir 
+MSG_1642 (1642//)
+Mirando versiones
+MSG_1643 (1643//)
+: se queda como está (
+MSG_1644 (1644//)
+ (y 
+MSG_1645 (1645//)
+cosa más
+MSG_1646 (1646//)
+cosas más
+MSG_1647 (1647//)
+actualización
+MSG_1648 (1648//)
+actualizaciones
+MSG_1649 (1649//)
+ de 
+MSG_1650 (1650//)
+. Doble clic: marcar o no
+MSG_1651 (1651//)
+Actualizar (
+MSG_1652 (1652//)
+No hay nada marcado
+MSG_1653 (1653//)
+Actualizar en tanda
+MSG_1654 (1654//)
+Preparando la tanda...
+MSG_1655 (1655//)
+No se puede actualizar: 
+MSG_1656 (1656//)
+Actualizar todo
+MSG_1657 (1657//)
+Mirando versiones (comprobando firmas)...
+MSG_1658 (1658//)
+No se puede actualizar: 
+MSG_1659 (1659//)
+ (no la tienes; trae la 
+MSG_1660 (1660//)
+ (no la tienes)
+MSG_1661 (1661//)
+ (tienes la 
+MSG_1662 (1662//)
+, y trae la 
+MSG_1663 (1663//)
+ (tienes la 
+MSG_1664 (1664//)
+: copiar a 
+MSG_1665 (1665//)
+: no copiar a 
+MSG_1666 (1666//)
+: poner en 
+MSG_1667 (1667//)
+ la versión que propone Hangar (la que tienes, o la de serie)
+MSG_1668 (1668//)
+: no tocar 
+MSG_1669 (1669//)
+: guardar tus cambios (el nuevo, al lado como .new)
+MSG_1670 (1670//)
+: poner el nuevo (el tuyo, al lado como .old)
+MSG_1671 (1671//)
+: se instala con su Installer, que abre su ventana y puede preguntar
+MSG_1672 (1672//)
+Si un programa trae su propio instalador: usarlo (abre su ventana y puede preguntar)
+MSG_1673 (1673//)
+Si un programa trae su propio instalador: copiarlo sin él
+MSG_1674 (1674//)
+ (hace falta)
+MSG_1675 (1675//)
+ (recomendado)
+MSG_1676 (1676//)
+ (lo sustituye otro)
+MSG_1677 (1677//)
+: puede faltarle 
+MSG_1678 (1678//)
+ (lo dice su readme)
+MSG_1679 (1679//)
+Se actualiza:
+MSG_1680 (1680//)
+Nuevo:
+MSG_1681 (1681//)
+Se quita:
+MSG_1682 (1682//)
+Ojo:
+MSG_1683 (1683//)
+Decide ahora (doble clic cambia):
+MSG_1684 (1684//)
+actualizar 
+MSG_1685 (1685//)
+programa
+MSG_1686 (1686//)
+programas
+MSG_1687 (1687//)
+Esto es lo que se va a hacer. Revisa lo de abajo:\nluego no se pregunta nada.
+MSG_1688 (1688//)
+Cam_biar la elegida
+MSG_1689 (1689//)
+Si uno falla:
+MSG_1690 (1690//)
+deshacer ese y seguir|parar ahí|deshacer toda la tanda
+MSG_1691 (1691//)
+_Empezar
+MSG_1692 (1692//)
+_Cancelar
+MSG_1693 (1693//)
+Todo está al día
+MSG_1694 (1694//)
+No se hizo
+MSG_1695 (1695//)
+Actualizar en tanda
+MSG_1696 (1696//)
+_Vale
+MSG_1697 (1697//)
+Actualizar en tanda (
+MSG_1698 (1698//)
+programa
+MSG_1699 (1699//)
+programas
+MSG_1700 (1700//)
+: necesita 
+MSG_1701 (1701//)
+, que falló
+MSG_1702 (1702//)
+ de 
+MSG_1703 (1703//)
+Cancelado.
+MSG_1704 (1704//)
+no se pudo
+MSG_1705 (1705//)
+: cancelado
+MSG_1706 (1706//)
+Deshaciendo la tanda...
+MSG_1707 (1707//)
+Algo falló y se deshizo toda la tanda: todo está como antes.\n
+MSG_1708 (1708//)
+Actualizados
+MSG_1709 (1709//)
+Fallaron, y se deshizo lo suyo
+MSG_1710 (1710//)
+Sin tocar
+MSG_1711 (1711//)
+ ajustes tuyos se quedan; los nuevos están al lado (.new).
+MSG_1712 (1712//)
+ no se copió al sistema (se volverá a ofrecer).
+MSG_1713 (1713//)
+fichero no volvió
+MSG_1714 (1714//)
+ficheros no volvieron
+MSG_1715 (1715//)
+ a su sitio al deshacer.
+MSG_1716 (1716//)
+Tanda hecha: 
+MSG_1717 (1717//)
+actualizado
+MSG_1718 (1718//)
+actualizados
+MSG_1719 (1719//)
+falló
+MSG_1720 (1720//)
+fallaron
+MSG_1721 (1721//)
+_Deshacer toda la tanda|_Vale
+MSG_1722 (1722//)
+Deshacer la tanda
+MSG_1723 (1723//)
+Deshaciendo la tanda...
+MSG_1724 (1724//)
+Tanda deshecha: todo está como antes
+MSG_1725 (1725//)
+Tanda deshecha, pero 
+MSG_1726 (1726//)
+fichero no volvió
+MSG_1727 (1727//)
+ficheros no volvieron
+MSG_1728 (1728//)
+ a su sitio
+MSG_1729 (1729//)
+No se actualizó nada
+MSG_1730 (1730//)
+_Vale
+MSG_1731 (1731//)
+y 
+MSG_1732 (1732//)
+ más
+MSG_1733 (1733//)
+Actualizar...
+MSG_1734 (1734//)
+Marcar o desmarcar (Actualizar)

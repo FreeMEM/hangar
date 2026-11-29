@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (27.11.2026)
+## version $VER: Hangar.catalog 1.0 (28.11.2026)
 ## language english
 ## codeset 0
 ;
@@ -767,9 +767,6 @@ Could not open
 MSG_1225
 Opening 
 ; Abriendo 
-MSG_1226
-Looking at versions...
-; Mirando versiones...
 MSG_1227
 program installed
 ; programa instalado
@@ -1589,3 +1586,360 @@ Hangar: screenshot of %1
 MSG_1615
 Click to close it
 ; Pincha para cerrarla
+MSG_1616
+Starting...
+; Empezando...
+MSG_1617
+Total:
+; Total:
+MSG_1618
+_Cancel
+; _Cancelar
+MSG_1619
+Cancelling: stops as soon as nothing is left half done...
+; Cancelando: para en cuanto se pueda sin dejar nada a medias...
+MSG_1620
+cancelled
+; cancelado
+MSG_1621
+cancelled
+; cancelado
+MSG_1622
+Asking 
+; Preguntando a 
+MSG_1623
+Checking the signature of 
+; Comprobando la firma de 
+MSG_1624
+ of 
+;  de 
+MSG_1625
+Install 
+; Instalar 
+MSG_1626
+Cancelled.
+; Cancelado.
+MSG_1627
+Not done: everything is as before. 
+; No se hizo: todo está como antes. 
+MSG_1628
+Cancelled.
+; Cancelado.
+MSG_1629
+Cancelled.
+; Cancelado.
+MSG_1630
+Unpacking 
+; Descomprimiendo 
+MSG_1631
+Cancelled.
+; Cancelado.
+MSG_1632
+Cancelled.
+; Cancelado.
+MSG_1633
+Copying to 
+; Copiando a 
+MSG_1634
+Copying to 
+; Copiando a 
+MSG_1635
+Copying to 
+; Copiando a 
+MSG_1636
+Remove 
+; Quitar 
+MSG_1637
+Removing 
+; Quitando 
+MSG_1638
+Undo
+; Deshacer
+MSG_1639
+Undoing 
+; Deshaciendo 
+MSG_1640
+Update all
+; Actualizar todo
+MSG_1641
+Could not write 
+; No se pudo escribir 
+MSG_1642
+Checking versions
+; Mirando versiones
+MSG_1643
+: stays as it is (
+; : se queda como está (
+MSG_1644
+ (and 
+;  (y 
+MSG_1645
+more thing
+; cosa más
+MSG_1646
+more things
+; cosas más
+MSG_1647
+update
+; actualización
+MSG_1648
+updates
+; actualizaciones
+MSG_1649
+ of 
+;  de 
+MSG_1650
+. Double-click: mark or not
+; . Doble clic: marcar o no
+MSG_1651
+Update (
+; Actualizar (
+MSG_1652
+Nothing is marked
+; No hay nada marcado
+MSG_1653
+Batch update
+; Actualizar en tanda
+MSG_1654
+Preparing the batch...
+; Preparando la tanda...
+MSG_1655
+Cannot update: 
+; No se puede actualizar: 
+MSG_1656
+Update all
+; Actualizar todo
+MSG_1657
+Checking versions (verifying signatures)...
+; Mirando versiones (comprobando firmas)...
+MSG_1658
+Cannot update: 
+; No se puede actualizar: 
+MSG_1659
+ (you don't have it; it brings 
+;  (no la tienes; trae la 
+MSG_1660
+ (you don't have it)
+;  (no la tienes)
+MSG_1661
+ (you have 
+;  (tienes la 
+MSG_1662
+, and it brings 
+; , y trae la 
+MSG_1663
+ (you have 
+;  (tienes la 
+MSG_1664
+: copy to 
+; : copiar a 
+MSG_1665
+: don't copy to 
+; : no copiar a 
+MSG_1666
+: put in 
+; : poner en 
+MSG_1667
+ the version Hangar proposes (the one you have, or the standard one)
+;  la versión que propone Hangar (la que tienes, o la de serie)
+MSG_1668
+: leave alone 
+; : no tocar 
+MSG_1669
+: keep your changes (the new one goes next to it as .new)
+; : guardar tus cambios (el nuevo, al lado como .new)
+MSG_1670
+: put the new one (yours next to it as .old)
+; : poner el nuevo (el tuyo, al lado como .old)
+MSG_1671
+: installs with its Installer, which opens its window and may ask
+; : se instala con su Installer, que abre su ventana y puede preguntar
+MSG_1672
+If a program brings its own installer: use it (opens its window and may ask)
+; Si un programa trae su propio instalador: usarlo (abre su ventana y puede preguntar)
+MSG_1673
+If a program brings its own installer: copy it without it
+; Si un programa trae su propio instalador: copiarlo sin él
+MSG_1674
+ (needed)
+;  (hace falta)
+MSG_1675
+ (recommended)
+;  (recomendado)
+MSG_1676
+ (replaced by another)
+;  (lo sustituye otro)
+MSG_1677
+: may be missing 
+; : puede faltarle 
+MSG_1678
+ (its readme says so)
+;  (lo dice su readme)
+MSG_1679
+Updated:
+; Se actualiza:
+MSG_1680
+New:
+; Nuevo:
+MSG_1681
+Removed:
+; Se quita:
+MSG_1682
+Note:
+; Ojo:
+MSG_1683
+Decide now (double-click changes):
+; Decide ahora (doble clic cambia):
+MSG_1684
+update 
+; actualizar 
+MSG_1685
+program
+; programa
+MSG_1686
+programs
+; programas
+MSG_1687
+This is what will be done. Check what is below:\nnothing is asked afterwards.
+; Esto es lo que se va a hacer. Revisa lo de abajo:\nluego no se pregunta nada.
+MSG_1688
+Chan_ge the selected one
+; Cam_biar la elegida
+MSG_1689
+If one fails:
+; Si uno falla:
+MSG_1690
+undo it and go on|stop there|undo the whole batch
+; deshacer ese y seguir|parar ahí|deshacer toda la tanda
+MSG_1691
+_Start
+; _Empezar
+MSG_1692
+_Cancel
+; _Cancelar
+MSG_1693
+Everything is up to date
+; Todo está al día
+MSG_1694
+Not done
+; No se hizo
+MSG_1695
+Batch update
+; Actualizar en tanda
+MSG_1696
+_OK
+; _Vale
+MSG_1697
+Batch update (
+; Actualizar en tanda (
+MSG_1698
+program
+; programa
+MSG_1699
+programs
+; programas
+MSG_1700
+: needs 
+; : necesita 
+MSG_1701
+, which failed
+; , que falló
+MSG_1702
+ of 
+;  de 
+MSG_1703
+Cancelled.
+; Cancelado.
+MSG_1704
+could not be done
+; no se pudo
+MSG_1705
+: cancelled
+; : cancelado
+MSG_1706
+Undoing the batch...
+; Deshaciendo la tanda...
+MSG_1707
+Something failed and the whole batch was undone: everything is as before.\n
+; Algo falló y se deshizo toda la tanda: todo está como antes.\n
+MSG_1708
+Updated
+; Actualizados
+MSG_1709
+Failed, and what they did was undone
+; Fallaron, y se deshizo lo suyo
+MSG_1710
+Not touched
+; Sin tocar
+MSG_1711
+ of your settings stay; the new ones are next to them (.new).
+;  ajustes tuyos se quedan; los nuevos están al lado (.new).
+MSG_1712
+ was not copied to the system (it will be offered again).
+;  no se copió al sistema (se volverá a ofrecer).
+MSG_1713
+file did not go back
+; fichero no volvió
+MSG_1714
+files did not go back
+; ficheros no volvieron
+MSG_1715
+ to their place when undoing.
+;  a su sitio al deshacer.
+MSG_1716
+Batch done: 
+; Tanda hecha: 
+MSG_1717
+updated
+; actualizado
+MSG_1718
+updated
+; actualizados
+MSG_1719
+failed
+; falló
+MSG_1720
+failed
+; fallaron
+MSG_1721
+_Undo the whole batch|_OK
+; _Deshacer toda la tanda|_Vale
+MSG_1722
+Undo the batch
+; Deshacer la tanda
+MSG_1723
+Undoing the batch...
+; Deshaciendo la tanda...
+MSG_1724
+Batch undone: everything is as before
+; Tanda deshecha: todo está como antes
+MSG_1725
+Batch undone, but 
+; Tanda deshecha, pero 
+MSG_1726
+file did not go back
+; fichero no volvió
+MSG_1727
+files did not go back
+; ficheros no volvieron
+MSG_1728
+ to their place
+;  a su sitio
+MSG_1729
+Nothing was updated
+; No se actualizó nada
+MSG_1730
+_OK
+; _Vale
+MSG_1731
+and 
+; y 
+MSG_1732
+ more
+;  más
+MSG_1733
+Update...
+; Actualizar...
+MSG_1734
+Mark or unmark (Update)
+; Marcar o desmarcar (Actualizar)

@@ -64,7 +64,7 @@ func _plan2_instalados()
                 end
             end
         end
-        resolutor_instalado(PkgInstalado(n, rec.epoch, version_instalada(rec), rec.lanzamiento, repo, motivo_razon(rec.motivo), rec.retenido))
+        resolutor_instalado(PkgInstalado(n, rec.epoch, version_instalada(rec), rec.lanzamiento, repo, motivo_razon(rec.motivo), rec.retenido or (n in plan2_dejar)))
     end
 end
 
@@ -202,6 +202,47 @@ func plan2_instalar(pedido: String) -> Bool
     return false
 end
 
+# En una tanda: lo instalado que esta vez no se actualiza (desmarcado en la lista), como si estuviera retenido
+var plan2_dejar: [String] = []
+
+# El plan de una tanda, tras plan2_actualizar: lo mismo sin lo que se deja (con las entradas que ya trajo; solo se
+# pregunta por lo que falte)
+func plan2_tanda(dejar: [String]) -> Bool
+    plan2_error = ""
+    plan2_dejar = dejar
+    resolutor_olvidar_instalados()
+    _plan2_instalados()
+    var nada: [String] = []
+    plan2_dejar = nada
+    var pedidos: [String] = []
+    vueltas = 0
+    while vueltas < 16
+        if resolutor_actualizar()
+            return true
+        end
+        if not _plan2_actualizar_pedir(pedidos)
+            plan2_error = resolutor_error
+            return false
+        end
+        vueltas = vueltas + 1
+    end
+    plan2_error = resolutor_error
+    return false
+end
+
+# Al actualizar, lo que falta se pide una vez; si el servidor no lo tiene, el que lo necesita se queda como está
+func _plan2_actualizar_pedir(pedidos: [String]) -> Bool
+    e = resolutor_error
+    if not str_starts(e, "missing ")
+        return false
+    end
+    _plan2_pedir(e, pedidos)
+    if not (e in resolutor_pedidos)
+        resolutor_pedidos.push(e)
+    end
+    return true
+end
+
 # El plan para ponerlo todo al día
 func plan2_actualizar() -> Bool
     plan2_error = ""
@@ -231,7 +272,7 @@ func plan2_actualizar() -> Bool
         if resolutor_actualizar()
             return true
         end
-        if not _plan2_pedir(resolutor_error, pedidos)
+        if not _plan2_actualizar_pedir(pedidos)
             plan2_error = resolutor_error
             return false
         end

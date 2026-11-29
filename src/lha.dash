@@ -11,7 +11,10 @@
 #
 # Hecho a partir del formato de LHa for UNIX (huf.c, maketbl.c, header.c); el código es propio.
 
+import "latido.dash"
+
 var lha_escritos: [String] = []
+var _l_total: Int = 0       # lo que mide el archivo (para la barra de progreso)
 
 const _LHA_NC = 510          # 256 literales + 254 longitudes (de 3 a 256)
 const _LHA_NT = 19
@@ -385,7 +388,17 @@ func _lha_descomprimir(desde: Int, comprimido: Int, sal: Pointer, n: Int, dicbit
     end
     _lha_llenar(16)
     cuenta = 0
+    # cada 32 KB: la barra y la ventana al día, y Cancelar (un fichero grande tarda en un 68020)
+    proximo = 32768
     while cuenta < n
+        if cuenta >= proximo
+            proximo = cuenta + 32768
+            pv_parte(_l_pos, _l_total)
+            latido()
+            if pv_cancelado
+                return false
+            end
+        end
         c = _lha_dec_c()
         if _l_mal
             return false
@@ -534,7 +547,14 @@ func lha_extraer(archivo: String, destino: String) -> String
     end
     error = ""
     p = 0
+    _l_total = total
     while p + 22 <= total and error == ""
+        pv_parte(p, total)
+        latido()
+        if pv_cancelado
+            error = tr(1620, "cancelado")
+            break
+        end
         h0 = buffer_get_byte(_l_ent, p)
         if h0 == 0
             break    # fin del archivo
@@ -625,7 +645,9 @@ func lha_extraer(archivo: String, destino: String) -> String
             else
                 bien = _lha_descomprimir(datos, comprimido, sal, original, dicbit)
             end
-            if not bien
+            if not bien and pv_cancelado
+                error = tr(1621, "cancelado")
+            elif not bien
                 error = tr(1329, "datos rotos en ") + ruta
             elif crc >= 0 and _lha_crc(sal, original) != crc
                 error = tr(1330, "CRC malo en ") + ruta

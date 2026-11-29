@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (27.11.2026)
+## version $VER: Hangar.catalog 1.0 (28.11.2026)
 ## language deutsch
 ## codeset 0
 ;
@@ -767,9 +767,6 @@ Konnte nicht öffnen:
 MSG_1225
 Öffne 
 ; Abriendo 
-MSG_1226
-Prüfe Versionen...
-; Mirando versiones...
 MSG_1227
 Programm installiert
 ; programa instalado
@@ -1589,3 +1586,360 @@ Hangar: Bildschirmfoto von %1
 MSG_1615
 Anklicken zum Schließen
 ; Pincha para cerrarla
+MSG_1616
+Beginne...
+; Empezando...
+MSG_1617
+Gesamt:
+; Total:
+MSG_1618
+_Abbrechen
+; _Cancelar
+MSG_1619
+Abbruch: hält an, sobald nichts halb fertig bleibt...
+; Cancelando: para en cuanto se pueda sin dejar nada a medias...
+MSG_1620
+abgebrochen
+; cancelado
+MSG_1621
+abgebrochen
+; cancelado
+MSG_1622
+Frage 
+; Preguntando a 
+MSG_1623
+Prüfe die Signatur von 
+; Comprobando la firma de 
+MSG_1624
+ von 
+;  de 
+MSG_1625
+Installieren: 
+; Instalar 
+MSG_1626
+Abgebrochen.
+; Cancelado.
+MSG_1627
+Nicht ausgeführt: alles ist wie vorher. 
+; No se hizo: todo está como antes. 
+MSG_1628
+Abgebrochen.
+; Cancelado.
+MSG_1629
+Abgebrochen.
+; Cancelado.
+MSG_1630
+Entpacke 
+; Descomprimiendo 
+MSG_1631
+Abgebrochen.
+; Cancelado.
+MSG_1632
+Abgebrochen.
+; Cancelado.
+MSG_1633
+Kopiere nach 
+; Copiando a 
+MSG_1634
+Kopiere nach 
+; Copiando a 
+MSG_1635
+Kopiere nach 
+; Copiando a 
+MSG_1636
+Entfernen: 
+; Quitar 
+MSG_1637
+Entferne 
+; Quitando 
+MSG_1638
+Rückgängig
+; Deshacer
+MSG_1639
+Mache rückgängig: 
+; Deshaciendo 
+MSG_1640
+Alles aktualisieren
+; Actualizar todo
+MSG_1641
+Konnte nicht schreiben: 
+; No se pudo escribir 
+MSG_1642
+Prüfe Versionen
+; Mirando versiones
+MSG_1643
+: bleibt, wie es ist (
+; : se queda como está (
+MSG_1644
+ (und 
+;  (y 
+MSG_1645
+weitere Sache
+; cosa más
+MSG_1646
+weitere Sachen
+; cosas más
+MSG_1647
+Aktualisierung
+; actualización
+MSG_1648
+Aktualisierungen
+; actualizaciones
+MSG_1649
+ von 
+;  de 
+MSG_1650
+. Doppelklick: markieren oder nicht
+; . Doble clic: marcar o no
+MSG_1651
+Aktualisieren (
+; Actualizar (
+MSG_1652
+Nichts markiert
+; No hay nada marcado
+MSG_1653
+Sammelaktualisierung
+; Actualizar en tanda
+MSG_1654
+Bereite die Sammlung vor...
+; Preparando la tanda...
+MSG_1655
+Kann nicht aktualisieren: 
+; No se puede actualizar: 
+MSG_1656
+Alles aktualisieren
+; Actualizar todo
+MSG_1657
+Prüfe Versionen (prüfe Signaturen)...
+; Mirando versiones (comprobando firmas)...
+MSG_1658
+Kann nicht aktualisieren: 
+; No se puede actualizar: 
+MSG_1659
+ (nicht vorhanden; bringt 
+;  (no la tienes; trae la 
+MSG_1660
+ (nicht vorhanden)
+;  (no la tienes)
+MSG_1661
+ (vorhanden: 
+;  (tienes la 
+MSG_1662
+, bringt 
+; , y trae la 
+MSG_1663
+ (vorhanden: 
+;  (tienes la 
+MSG_1664
+: kopieren nach 
+; : copiar a 
+MSG_1665
+: nicht kopieren nach 
+; : no copiar a 
+MSG_1666
+: nach 
+; : poner en 
+MSG_1667
+ die Version, die Hangar vorschlägt (die vorhandene oder die normale)
+;  la versión que propone Hangar (la que tienes, o la de serie)
+MSG_1668
+: nicht anfassen: 
+; : no tocar 
+MSG_1669
+: deine Änderungen behalten (die neue daneben als .new)
+; : guardar tus cambios (el nuevo, al lado como .new)
+MSG_1670
+: die neue nehmen (deine daneben als .old)
+; : poner el nuevo (el tuyo, al lado como .old)
+MSG_1671
+: wird mit seinem Installer installiert, der sein Fenster öffnet und fragen kann
+; : se instala con su Installer, que abre su ventana y puede preguntar
+MSG_1672
+Wenn ein Programm seinen eigenen Installer mitbringt: benutzen (öffnet sein Fenster und kann fragen)
+; Si un programa trae su propio instalador: usarlo (abre su ventana y puede preguntar)
+MSG_1673
+Wenn ein Programm seinen eigenen Installer mitbringt: ohne ihn kopieren
+; Si un programa trae su propio instalador: copiarlo sin él
+MSG_1674
+ (wird gebraucht)
+;  (hace falta)
+MSG_1675
+ (empfohlen)
+;  (recomendado)
+MSG_1676
+ (wird durch ein anderes ersetzt)
+;  (lo sustituye otro)
+MSG_1677
+: es fehlt vielleicht 
+; : puede faltarle 
+MSG_1678
+ (laut seinem Readme)
+;  (lo dice su readme)
+MSG_1679
+Wird aktualisiert:
+; Se actualiza:
+MSG_1680
+Neu:
+; Nuevo:
+MSG_1681
+Wird entfernt:
+; Se quita:
+MSG_1682
+Achtung:
+; Ojo:
+MSG_1683
+Jetzt entscheiden (Doppelklick ändert):
+; Decide ahora (doble clic cambia):
+MSG_1684
+aktualisieren: 
+; actualizar 
+MSG_1685
+Programm
+; programa
+MSG_1686
+Programme
+; programas
+MSG_1687
+Das wird gemacht. Prüfe das Folgende:\ndanach wird nichts mehr gefragt.
+; Esto es lo que se va a hacer. Revisa lo de abajo:\nluego no se pregunta nada.
+MSG_1688
+Ausgewählte än_dern
+; Cam_biar la elegida
+MSG_1689
+Wenn eines fehlschlägt:
+; Si uno falla:
+MSG_1690
+dieses rückgängig machen und weiter|dort anhalten|alles rückgängig machen
+; deshacer ese y seguir|parar ahí|deshacer toda la tanda
+MSG_1691
+_Starten
+; _Empezar
+MSG_1692
+_Abbrechen
+; _Cancelar
+MSG_1693
+Alles ist aktuell
+; Todo está al día
+MSG_1694
+Nicht ausgeführt
+; No se hizo
+MSG_1695
+Sammelaktualisierung
+; Actualizar en tanda
+MSG_1696
+_OK
+; _Vale
+MSG_1697
+Sammelaktualisierung (
+; Actualizar en tanda (
+MSG_1698
+Programm
+; programa
+MSG_1699
+Programme
+; programas
+MSG_1700
+: braucht 
+; : necesita 
+MSG_1701
+, das fehlschlug
+; , que falló
+MSG_1702
+ von 
+;  de 
+MSG_1703
+Abgebrochen.
+; Cancelado.
+MSG_1704
+ging nicht
+; no se pudo
+MSG_1705
+: abgebrochen
+; : cancelado
+MSG_1706
+Mache alles rückgängig...
+; Deshaciendo la tanda...
+MSG_1707
+Etwas schlug fehl und alles wurde rückgängig gemacht: alles ist wie vorher.\n
+; Algo falló y se deshizo toda la tanda: todo está como antes.\n
+MSG_1708
+Aktualisiert
+; Actualizados
+MSG_1709
+Fehlgeschlagen und rückgängig gemacht
+; Fallaron, y se deshizo lo suyo
+MSG_1710
+Nicht angefasst
+; Sin tocar
+MSG_1711
+ deiner Einstellungen bleiben; die neuen liegen daneben (.new).
+;  ajustes tuyos se quedan; los nuevos están al lado (.new).
+MSG_1712
+ wurde nicht ins System kopiert (wird wieder angeboten).
+;  no se copió al sistema (se volverá a ofrecer).
+MSG_1713
+Datei kam nicht zurück
+; fichero no volvió
+MSG_1714
+Dateien kamen nicht zurück
+; ficheros no volvieron
+MSG_1715
+ an ihren Platz beim Rückgängigmachen.
+;  a su sitio al deshacer.
+MSG_1716
+Sammlung fertig: 
+; Tanda hecha: 
+MSG_1717
+aktualisiert
+; actualizado
+MSG_1718
+aktualisiert
+; actualizados
+MSG_1719
+fehlgeschlagen
+; falló
+MSG_1720
+fehlgeschlagen
+; fallaron
+MSG_1721
+_Alles rückgängig machen|_OK
+; _Deshacer toda la tanda|_Vale
+MSG_1722
+Sammlung rückgängig machen
+; Deshacer la tanda
+MSG_1723
+Mache alles rückgängig...
+; Deshaciendo la tanda...
+MSG_1724
+Rückgängig gemacht: alles ist wie vorher
+; Tanda deshecha: todo está como antes
+MSG_1725
+Rückgängig gemacht, aber 
+; Tanda deshecha, pero 
+MSG_1726
+Datei kam nicht zurück
+; fichero no volvió
+MSG_1727
+Dateien kamen nicht zurück
+; ficheros no volvieron
+MSG_1728
+ an ihren Platz
+;  a su sitio
+MSG_1729
+Nichts wurde aktualisiert
+; No se actualizó nada
+MSG_1730
+_OK
+; _Vale
+MSG_1731
+und 
+; y 
+MSG_1732
+ weitere
+;  más
+MSG_1733
+Aktualisieren...
+; Actualizar...
+MSG_1734
+Markieren oder nicht (Aktualisieren)
+; Marcar o desmarcar (Actualizar)

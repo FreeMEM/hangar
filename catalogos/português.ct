@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (27.11.2026)
+## version $VER: Hangar.catalog 1.0 (28.11.2026)
 ## language português
 ## codeset 0
 ;
@@ -767,9 +767,6 @@ Não foi possível abrir
 MSG_1225
 A abrir 
 ; Abriendo 
-MSG_1226
-A ver as versões...
-; Mirando versiones...
 MSG_1227
 programa instalado
 ; programa instalado
@@ -1589,3 +1586,360 @@ Hangar: captura de %1
 MSG_1615
 Clique para a fechar
 ; Pincha para cerrarla
+MSG_1616
+A começar...
+; Empezando...
+MSG_1617
+Total:
+; Total:
+MSG_1618
+_Cancelar
+; _Cancelar
+MSG_1619
+A cancelar: para assim que nada fique a meio...
+; Cancelando: para en cuanto se pueda sin dejar nada a medias...
+MSG_1620
+cancelado
+; cancelado
+MSG_1621
+cancelado
+; cancelado
+MSG_1622
+A perguntar a 
+; Preguntando a 
+MSG_1623
+A verificar a assinatura de 
+; Comprobando la firma de 
+MSG_1624
+ de 
+;  de 
+MSG_1625
+Instalar 
+; Instalar 
+MSG_1626
+Cancelado.
+; Cancelado.
+MSG_1627
+Não se fez: está tudo como antes. 
+; No se hizo: todo está como antes. 
+MSG_1628
+Cancelado.
+; Cancelado.
+MSG_1629
+Cancelado.
+; Cancelado.
+MSG_1630
+A descomprimir 
+; Descomprimiendo 
+MSG_1631
+Cancelado.
+; Cancelado.
+MSG_1632
+Cancelado.
+; Cancelado.
+MSG_1633
+A copiar para 
+; Copiando a 
+MSG_1634
+A copiar para 
+; Copiando a 
+MSG_1635
+A copiar para 
+; Copiando a 
+MSG_1636
+Remover 
+; Quitar 
+MSG_1637
+A remover 
+; Quitando 
+MSG_1638
+Desfazer
+; Deshacer
+MSG_1639
+A desfazer 
+; Deshaciendo 
+MSG_1640
+Atualizar tudo
+; Actualizar todo
+MSG_1641
+Não foi possível escrever 
+; No se pudo escribir 
+MSG_1642
+A ver as versões
+; Mirando versiones
+MSG_1643
+: fica como está (
+; : se queda como está (
+MSG_1644
+ (e 
+;  (y 
+MSG_1645
+coisa mais
+; cosa más
+MSG_1646
+coisas mais
+; cosas más
+MSG_1647
+atualização
+; actualización
+MSG_1648
+atualizações
+; actualizaciones
+MSG_1649
+ de 
+;  de 
+MSG_1650
+. Duplo clique: marcar ou não
+; . Doble clic: marcar o no
+MSG_1651
+Atualizar (
+; Actualizar (
+MSG_1652
+Não há nada marcado
+; No hay nada marcado
+MSG_1653
+Atualizar em lote
+; Actualizar en tanda
+MSG_1654
+A preparar o lote...
+; Preparando la tanda...
+MSG_1655
+Não é possível atualizar: 
+; No se puede actualizar: 
+MSG_1656
+Atualizar tudo
+; Actualizar todo
+MSG_1657
+A ver as versões (a verificar assinaturas)...
+; Mirando versiones (comprobando firmas)...
+MSG_1658
+Não é possível atualizar: 
+; No se puede actualizar: 
+MSG_1659
+ (não a tens; traz a 
+;  (no la tienes; trae la 
+MSG_1660
+ (não a tens)
+;  (no la tienes)
+MSG_1661
+ (tens a 
+;  (tienes la 
+MSG_1662
+, e traz a 
+; , y trae la 
+MSG_1663
+ (tens a 
+;  (tienes la 
+MSG_1664
+: copiar para 
+; : copiar a 
+MSG_1665
+: não copiar para 
+; : no copiar a 
+MSG_1666
+: pôr em 
+; : poner en 
+MSG_1667
+ a versão que o Hangar propõe (a que tens, ou a de série)
+;  la versión que propone Hangar (la que tienes, o la de serie)
+MSG_1668
+: não mexer em 
+; : no tocar 
+MSG_1669
+: manter as tuas alterações (o novo ao lado como .new)
+; : guardar tus cambios (el nuevo, al lado como .new)
+MSG_1670
+: pôr o novo (o teu ao lado como .old)
+; : poner el nuevo (el tuyo, al lado como .old)
+MSG_1671
+: instala-se com o seu Installer, que abre a sua janela e pode perguntar
+; : se instala con su Installer, que abre su ventana y puede preguntar
+MSG_1672
+Se um programa traz o seu próprio instalador: usá-lo (abre a sua janela e pode perguntar)
+; Si un programa trae su propio instalador: usarlo (abre su ventana y puede preguntar)
+MSG_1673
+Se um programa traz o seu próprio instalador: copiá-lo sem ele
+; Si un programa trae su propio instalador: copiarlo sin él
+MSG_1674
+ (faz falta)
+;  (hace falta)
+MSG_1675
+ (recomendado)
+;  (recomendado)
+MSG_1676
+ (substituído por outro)
+;  (lo sustituye otro)
+MSG_1677
+: pode faltar-lhe 
+; : puede faltarle 
+MSG_1678
+ (diz o seu readme)
+;  (lo dice su readme)
+MSG_1679
+Atualiza-se:
+; Se actualiza:
+MSG_1680
+Novo:
+; Nuevo:
+MSG_1681
+Remove-se:
+; Se quita:
+MSG_1682
+Atenção:
+; Ojo:
+MSG_1683
+Decide agora (duplo clique muda):
+; Decide ahora (doble clic cambia):
+MSG_1684
+atualizar 
+; actualizar 
+MSG_1685
+programa
+; programa
+MSG_1686
+programas
+; programas
+MSG_1687
+Isto é o que se vai fazer. Revê o que está abaixo:\ndepois não se pergunta nada.
+; Esto es lo que se va a hacer. Revisa lo de abajo:\nluego no se pregunta nada.
+MSG_1688
+Mu_dar a escolhida
+; Cam_biar la elegida
+MSG_1689
+Se um falhar:
+; Si uno falla:
+MSG_1690
+desfazer esse e seguir|parar aí|desfazer o lote todo
+; deshacer ese y seguir|parar ahí|deshacer toda la tanda
+MSG_1691
+_Começar
+; _Empezar
+MSG_1692
+_Cancelar
+; _Cancelar
+MSG_1693
+Está tudo atualizado
+; Todo está al día
+MSG_1694
+Não se fez
+; No se hizo
+MSG_1695
+Atualizar em lote
+; Actualizar en tanda
+MSG_1696
+_OK
+; _Vale
+MSG_1697
+Atualizar em lote (
+; Actualizar en tanda (
+MSG_1698
+programa
+; programa
+MSG_1699
+programas
+; programas
+MSG_1700
+: precisa de 
+; : necesita 
+MSG_1701
+, que falhou
+; , que falló
+MSG_1702
+ de 
+;  de 
+MSG_1703
+Cancelado.
+; Cancelado.
+MSG_1704
+não foi possível
+; no se pudo
+MSG_1705
+: cancelado
+; : cancelado
+MSG_1706
+A desfazer o lote...
+; Deshaciendo la tanda...
+MSG_1707
+Algo falhou e desfez-se o lote todo: está tudo como antes.\n
+; Algo falló y se deshizo toda la tanda: todo está como antes.\n
+MSG_1708
+Atualizados
+; Actualizados
+MSG_1709
+Falharam, e desfez-se o que fizeram
+; Fallaron, y se deshizo lo suyo
+MSG_1710
+Sem mexer
+; Sin tocar
+MSG_1711
+ definições tuas ficam; as novas estão ao lado (.new).
+;  ajustes tuyos se quedan; los nuevos están al lado (.new).
+MSG_1712
+ não foi copiado para o sistema (voltará a ser oferecido).
+;  no se copió al sistema (se volverá a ofrecer).
+MSG_1713
+ficheiro não voltou
+; fichero no volvió
+MSG_1714
+ficheiros não voltaram
+; ficheros no volvieron
+MSG_1715
+ ao seu lugar ao desfazer.
+;  a su sitio al deshacer.
+MSG_1716
+Lote feito: 
+; Tanda hecha: 
+MSG_1717
+atualizado
+; actualizado
+MSG_1718
+atualizados
+; actualizados
+MSG_1719
+falhou
+; falló
+MSG_1720
+falharam
+; fallaron
+MSG_1721
+_Desfazer o lote todo|_OK
+; _Deshacer toda la tanda|_Vale
+MSG_1722
+Desfazer o lote
+; Deshacer la tanda
+MSG_1723
+A desfazer o lote...
+; Deshaciendo la tanda...
+MSG_1724
+Lote desfeito: está tudo como antes
+; Tanda deshecha: todo está como antes
+MSG_1725
+Lote desfeito, mas 
+; Tanda deshecha, pero 
+MSG_1726
+ficheiro não voltou
+; fichero no volvió
+MSG_1727
+ficheiros não voltaram
+; ficheros no volvieron
+MSG_1728
+ ao seu lugar
+;  a su sitio
+MSG_1729
+Não se atualizou nada
+; No se actualizó nada
+MSG_1730
+_OK
+; _Vale
+MSG_1731
+e 
+; y 
+MSG_1732
+ mais
+;  más
+MSG_1733
+Atualizar...
+; Actualizar...
+MSG_1734
+Marcar ou desmarcar (Atualizar)
+; Marcar o desmarcar (Actualizar)

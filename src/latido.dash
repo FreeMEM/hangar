@@ -1,0 +1,255 @@
+# Que no parezca colgado (lo pidió el usuario, 2026-11-28): mientras Hangar instala, actualiza o baja, una ventana
+# de progreso con el paso de ahora ("Bajando AmiWordle (2 de 5)"), una barra del paso, otra del total y Cancelar.
+# La ventana principal duerme mientras tanto (puntero de espera de MUI, no atiende), y los bucles largos (bajar, la
+# SHA-256, descomprimir, copiar, esperar al Installer, deshacer) llaman a latido(): atiende a MUI (la ventana se
+# redibuja si algo la tapa), mira Cancelar y, si el paso no da porcentaje, mueve la barra para que se vea que sigue.
+#
+#   pv_abrir("Actualizar todo", w_ventana)
+#   pv_paso("Bajando AmiWordle...")       # el texto grande; la barra del paso vuelve a moverse sola
+#   pv_parte(hecho, total)                # la barra del paso con porcentaje
+#   pv_unidad(1, 5)                       # el segundo de cinco: la barra total va de 20 a 40 %
+#   pv_tramo(0, 50)                       # y este paso es la primera mitad del segundo
+#   latido()                              # en cada vuelta de un bucle largo (barato: atiende cada 100 ms)
+#   if pv_cancelado ... end               # Cancelar pulsado: se mira solo donde se puede parar sin romper nada
+#   pv_cerrar()
+#
+# Sin ventana (desde el Shell, por ARexx o en las pruebas) no hace nada.
+
+const ID_PV_CANCELAR = 90
+
+var pv_ventana: Int = 0
+var pv_padre: Int = 0
+var _pv_texto: Int = 0
+var _pv_detalle: Int = 0
+var _pv_barra: Int = 0
+var _pv_total: Int = 0
+var _pv_boton: Int = 0
+var pv_cancelado: Bool = false
+var pv_salir: Bool = false        # MUI pidió salir (Exchange, Ctrl-C) mientras: se dice al acabar
+var _pv_se_puede: Bool = true     # Cancelar, activo (no mientras se copia al disco o corre un Installer)
+var _pv_ultimo: Int = 0           # cuándo atendió por última vez (time_ms)
+var _pv_desde: Int = 0            # cuándo empezó el paso de ahora
+var _pv_segundos: Int = -1        # los segundos que enseña el detalle
+var _pv_con_porcentaje: Bool = false
+var _pv_vaiven: Int = 0
+var _pv_detalle_txt: String = ""
+var _pv_otros: [Int] = []         # eventos de otras ventanas (temporizadores): se vuelven a mandar al cerrar
+var _pv_k: Int = 0                # la unidad de ahora (desde 0) y cuántas
+var _pv_n: Int = 1
+var _pv_a: Int = 0                # el tramo de la unidad que ocupa el paso (0-100)
+var _pv_b: Int = 100
+
+# Abre la ventana (padre: la principal; 0 = sin ventana, no hace nada)
+func pv_abrir(titulo: String, padre: Int)
+    if pv_ventana != 0
+        return       # ya abierta (lo de dentro de algo que ya la abrió): sigue la misma
+    end
+    pv_cancelado = false
+    pv_salir = false
+    _pv_se_puede = true
+    _pv_k = 0
+    _pv_n = 1
+    _pv_a = 0
+    _pv_b = 100
+    var nada: [Int] = []
+    _pv_otros = nada
+    if padre == 0
+        return
+    end
+    pv_padre = padre
+    w = mui_window_begin("Hangar: " + titulo, 0)
+        _pv_texto = mui_text("\33b" + tr(1616, "Empezando..."))
+        _pv_detalle = mui_text(" ")
+        _pv_barra = mui_gauge(100)
+        mui_hgroup_begin()
+            mui_label(tr(1617, "Total:"))
+            _pv_total = mui_gauge(100)
+        mui_group_end()
+        mui_hgroup_begin()
+            mui_space()
+            _pv_boton = mui_button(tr(1618, "_Cancelar"))
+            mui_space()
+        mui_group_end()
+    mui_window_end()
+    mui_on_press(_pv_boton, ID_PV_CANCELAR)
+    mui_on_close(w, ID_PV_CANCELAR)
+    # ancha para los nombres, y fija: un texto largo no la ensancha (corta() en pv_paso)
+    mui_window_size(w, 60, 0)
+    # modal: la principal duerme con el puntero de espera de MUI y no se pulsa nada en ella a medias
+    mui_window_modal(w)
+    if not mui_window_open(w)
+        mui_window_dispose(w)
+        return
+    end
+    pv_ventana = w
+    _pv_desde = time_ms()
+    _pv_ultimo = 0
+    _pv_segundos = -1
+    _pv_con_porcentaje = false
+end
+
+func pv_cerrar()
+    if pv_ventana == 0
+        return
+    end
+    latido_ya()
+    mui_window_dispose(pv_ventana)
+    pv_ventana = 0
+    for x in _pv_otros
+        mui_post_event(x)
+    end
+    var nada: [Int] = []
+    _pv_otros = nada
+end
+
+# Un texto que cabe en la ventana sin ensancharla
+func _pv_corta(t: String, n: Int) -> String
+    if t.length <= n
+        return t
+    end
+    return t[:n - 3] + "..."
+end
+
+# El paso de ahora: su texto, y la barra del paso se mueve sola hasta que llegue un porcentaje
+func pv_paso(t: String)
+    if pv_ventana == 0
+        return
+    end
+    mui_set_text(_pv_texto, "\33b" + _pv_corta(t, 60))
+    _pv_desde = time_ms()
+    _pv_segundos = -1
+    _pv_con_porcentaje = false
+    _pv_detalle_txt = ""
+    latido_ya()
+end
+
+# Lo de debajo del paso ("comprobando la firma"), sin cambiar el paso
+func pv_detalle(t: String)
+    if pv_ventana == 0
+        return
+    end
+    _pv_detalle_txt = t
+    _pv_segundos = -1
+    latido_ya()
+end
+
+# La barra del paso: hecho de total
+func pv_parte(hecho: Int, total: Int)
+    if pv_ventana == 0 or total <= 0
+        return
+    end
+    p = hecho * 100 / total
+    if hecho > 20000000
+        p = (hecho / 1024) * 100 / (total / 1024 + 1)
+    end
+    if p > 100
+        p = 100
+    end
+    _pv_con_porcentaje = true
+    mui_set_value(_pv_barra, p)
+    _pv_poner_total(p)
+end
+
+# La unidad de ahora (desde 0) de n: la barra total va por ella
+func pv_unidad(k: Int, n: Int)
+    _pv_k = k
+    if n < 1
+        n = 1
+    end
+    _pv_n = n
+    _pv_a = 0
+    _pv_b = 100
+    _pv_poner_total(0)
+end
+
+# El tramo de la unidad (de 0 a 100) que cubre el paso de ahora
+func pv_tramo(a: Int, b: Int)
+    _pv_a = a
+    _pv_b = b
+    _pv_poner_total(0)
+end
+
+func _pv_poner_total(p: Int)
+    if pv_ventana == 0
+        return
+    end
+    en = _pv_a + (_pv_b - _pv_a) * p / 100
+    mui_set_value(_pv_total, (_pv_k * 100 + en) / _pv_n)
+end
+
+# Todo hecho: las dos barras llenas
+func pv_lleno()
+    if pv_ventana == 0
+        return
+    end
+    mui_set_value(_pv_barra, 100)
+    mui_set_value(_pv_total, 100)
+end
+
+# Cancelar se puede pulsar (true) o no (mientras se copia al disco o corre un Installer: se iría a medias)
+func pv_cancelable(b: Bool)
+    _pv_se_puede = b
+    if pv_ventana != 0
+        mui_set_enabled(_pv_boton, b and not pv_cancelado)
+    end
+end
+
+# Lo de un bucle largo: cada 100 ms como mucho
+func latido()
+    if pv_ventana == 0
+        return
+    end
+    if time_ms() - _pv_ultimo < 100
+        return
+    end
+    latido_ya()
+end
+
+func latido_ya()
+    if pv_ventana == 0
+        return
+    end
+    _pv_ultimo = time_ms()
+    ev = mui_poll_event()
+    while ev != 0
+        if ev == ID_PV_CANCELAR or ev == -1
+            if ev == -1
+                pv_salir = true
+            end
+            if _pv_se_puede and not pv_cancelado
+                pv_cancelado = true
+                mui_set_enabled(_pv_boton, false)
+                _pv_detalle_txt = tr(1619, "Cancelando: para en cuanto se pueda sin dejar nada a medias...")
+                _pv_segundos = -1
+            end
+        elif ev > 0
+            _pv_otros.push(ev)
+        end
+        ev = mui_poll_event()
+    end
+    # sin porcentaje: la barra del paso va y viene, para que se vea que sigue
+    if not _pv_con_porcentaje
+        _pv_vaiven = (_pv_vaiven + 6) % 200
+        v = _pv_vaiven
+        if v > 100
+            v = 200 - v
+        end
+        mui_set_value(_pv_barra, v)
+    end
+    # los segundos que lleva el paso, debajo
+    s = (time_ms() - _pv_desde) / 1000
+    if s != _pv_segundos
+        _pv_segundos = s
+        t = _pv_detalle_txt
+        if s >= 2
+            if t != ""
+                t = t + " - "
+            end
+            t = t + str_from_int(s, 10) + " s"
+        end
+        if t == ""
+            t = " "
+        end
+        mui_set_text(_pv_detalle, _pv_corta(t, 70))
+    end
+end

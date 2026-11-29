@@ -64,6 +64,11 @@ var resolutor_pasos: [PkgPaso] = []
 var resolutor_libs_reales: Bool = false
 var resolutor_error: String = ""
 var resolutor_avisos: [String] = []    # requisitos adivinados (Declared: no) que no se cumplen: se avisa, no bloquea
+# En resolutor_actualizar: dónde acaba lo de cada cosa que se actualiza (sus pasos con lo que necesita), para hacerlas
+# una a una en una tanda (y deshacer solo la que falla)
+var resolutor_cortes: [Int] = []
+# lo que ya se pidió al servidor ("missing pkg x"): si sigue faltando, el que lo necesita se queda como está
+var resolutor_pedidos: [String] = []
 # lo instalado al empezar el plan (para saber qué funcionaba antes) y el tope de pasos (marcha atrás acotada)
 var _rs_original: [PkgInstalado] = []
 var _rs_pasos: Int = 0
@@ -126,6 +131,8 @@ func resolutor_empezar(m: Maquina)
     _cache = c
     _instalados = i
     _maq = m
+    var pe: [String] = []
+    resolutor_pedidos = pe
 end
 
 func resolutor_repo(nombre: String, prioridad: Int, protegido: Bool)
@@ -182,6 +189,19 @@ end
 
 func resolutor_instalado(i: PkgInstalado)
     _instalados.push(i)
+end
+
+# Para volver a planear con lo mismo de la caché (otra tanda): lo instalado se vuelve a meter después
+func resolutor_olvidar_instalados()
+    var i: [PkgInstalado] = []
+    _instalados = i
+end
+
+func _corte()
+    n = resolutor_pasos.length
+    if resolutor_cortes.length == 0 or resolutor_cortes[resolutor_cortes.length - 1] < n
+        resolutor_cortes.push(n)
+    end
 end
 
 func _instalado(nombre: String) -> PkgInstalado
@@ -853,6 +873,8 @@ end
 # instalado
 func resolutor_actualizar() -> Bool
     _reset_plan()
+    var cortes: [Int] = []
+    resolutor_cortes = cortes
     var antes: [PkgInstalado] = []
     for i in _instalados
         antes.push(i)
@@ -871,11 +893,18 @@ func resolutor_actualizar() -> Bool
                 if mal == "too-complex"
                     return false
                 end
+                # lo nuevo necesita algo que aún no se ha pedido: que plan2 lo pida y vuelva
+                if str_starts(mal, "missing ") and not (mal in resolutor_pedidos)
+                    _rs_volver(copia)
+                    resolutor_error = mal
+                    return false
+                end
                 if mal != ""
                     _rs_volver(copia)
                     resolutor_error = ""
                     _paso("=", i.nombre, i.repo, mal, "", 1, nil)
                 end
+                _corte()
             end
         end
     end
@@ -918,6 +947,7 @@ func resolutor_actualizar() -> Bool
                     end
                     _planeados = q
                 end
+                _corte()
             end
         end
     end

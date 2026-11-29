@@ -6,6 +6,10 @@
 # expect-out: ultima: Instalar Prueba 2.0
 # expect-out: cerrada: A=nuevo diario=no
 # expect-out: deshecha 0 fallos: A=viejo B=no C=si recibo=1.0
+# expect-out: tanda, el segundo falla: A=nuevo D=no E=no recibo=2.0
+# expect-out: tanda, deshecho el segundo (0 fallos): A=nuevo D=viejo E=no recibo=2.0 diario=si
+# expect-out: tanda cerrada: Actualizar en tanda (2 programas) A=nuevo F=si
+# expect-out: tanda deshecha entera 0 fallos: A=viejo B=no C=si recibo=1.0 D=viejo F=no
 import "../src/transaccion.dash"
 
 func si_no(b: Bool) -> String
@@ -57,4 +61,28 @@ Main
     Print "cerrada: A=" + file_read_text("RAM:Dest/A") + " diario=" + si_no(tr_pendiente())
     f = tr_deshacer(tr_copias() + "/Diario")
     Print "deshecha " + str_from_int(f, 10) + " fallos: " + estado()
+    # una tanda (lo pidió el usuario, 2026-11-28): una transacción con una marca por programa; el que falla se deshace
+    # solo desde su marca y la tanda sigue; al final, se deshace entera
+    file_write_text("RAM:Dest/D", "viejo")
+    file_write_text("RAM:Nuevo/D", "nuevo")
+    tr_empezar("Actualizar en tanda (2 programas)")
+    tr_poner("RAM:Nuevo/A", "RAM:Dest/A")
+    tr_poner("RAM:Nuevo/B", "RAM:Dest/Sub/B")
+    tr_borrar("RAM:Dest/C")
+    tr_recibo("Prueba")
+    var fs: [String] = ["RAM:Dest/A", "RAM:Dest/Sub/B"]
+    recibo_guardar(recibo_nuevo(7, "Prueba", "2.0", "RAM:Dest/", fs))
+    m = tr_marca()
+    tr_poner("RAM:Nuevo/D", "RAM:Dest/D")
+    tr_poner("RAM:Nuevo/B", "RAM:Dest/Otro/E")
+    tr_borrar("RAM:Dest/D")
+    Print "tanda, el segundo falla: A=" + file_read_text("RAM:Dest/A") + " D=" + si_no(file_exists("RAM:Dest/D")) + " E=no recibo=" + recibo_de("Prueba").version
+    f = tr_deshacer_desde(m)
+    Print "tanda, deshecho el segundo (" + str_from_int(f, 10) + " fallos): A=" + file_read_text("RAM:Dest/A") + " D=" + file_read_text("RAM:Dest/D") + " E=" + si_no(file_exists("RAM:Dest/Otro/E")) + " recibo=" + recibo_de("Prueba").version + " diario=" + si_no(tr_pendiente())
+    # sigue: el tercero va bien
+    tr_poner("RAM:Nuevo/B", "RAM:Dest/F")
+    tr_cerrar()
+    Print "tanda cerrada: " + tr_ultima() + " A=" + file_read_text("RAM:Dest/A") + " F=" + si_no(file_exists("RAM:Dest/F"))
+    f = tr_deshacer(tr_copias() + "/Diario")
+    Print "tanda deshecha entera " + str_from_int(f, 10) + " fallos: " + estado() + " D=" + file_read_text("RAM:Dest/D") + " F=" + si_no(file_exists("RAM:Dest/F"))
 end
