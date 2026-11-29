@@ -1,0 +1,287 @@
+# Mi equipo (idea de Israel Ortuño, 2026-11-28): Hangar dice en llano qué Amiga tiene (procesador, chipset, gráficos,
+# memoria, sistema, MUI, red, sonido) y propone lo que le falta para un sistema completo.
+#
+# La lista de lo que se propone vive en el servicio (GET /amiga/v1/equipo) y la decide FreeMEM: solo programas
+# libres que Hangar instala. Baja entera y se mira aquí: no sale ningún dato del equipo hacia el servidor.
+#
+#   EQUIPO <TAB> n
+#   paquete <TAB> título <TAB> versión <TAB> motivo <TAB> aplica <TAB> falta <TAB> descripción corta
+#
+# "aplica": la máquina para la que vale, con la gramática de Requires y separada por comas (todo tiene que cumplirse;
+# "no X" es que no lo tenga: "no 68020" es un 68000 o un 68010). "falta": lo que tiene que haber; si no lo hay, se
+# propone (alternativas con |: "MUI 3.8 | pkg:zune68"). Lo instalado con Hangar no se propone nunca. "motivo": una
+# palabra que el programa sabe decir en sus siete idiomas (equipo_motivo); si no la conoce, la descripción corta.
+
+import "plan2.dash"
+
+struct ReglaEquipo
+    paquete: String
+    titulo: String
+    version: String
+    motivo: String
+    aplica: String
+    falta: String
+    corto: String
+end
+
+struct ReglasEquipo
+    reglas: [ReglaEquipo]
+    error: String
+end
+
+func api_equipo() -> ReglasEquipo
+    var rs: [ReglaEquipo] = []
+    v = ReglasEquipo(rs, "")
+    r = cert_get(api_base + "/equipo", API_ESPERA_MS)
+    e = api_error(r)
+    if e != ""
+        v.error = e
+        return v
+    end
+    return equipo_leer(http_texto(r))
+end
+
+func equipo_leer(texto: String) -> ReglasEquipo
+    var rs: [ReglaEquipo] = []
+    v = ReglasEquipo(rs, "")
+    lineas = str_split(texto, "\n")
+    if lineas.length == 0 or not str_starts(lineas[0], "EQUIPO")
+        v.error = tr(1003, "respuesta rara: ") + corta_eq(lineas[0], 40)
+        return v
+    end
+    lineas.push("")      # al menos dos: (1..0) contaría hacia atrás
+    for i in (1..lineas.length - 1)
+        c = str_split(lineas[i], "\t")
+        if c.length >= 7 and c[0] != ""
+            v.reglas.push(ReglaEquipo(c[0], c[1], c[2], c[3], c[4], c[5], c[6]))
+        end
+    end
+    return v
+end
+
+func corta_eq(t: String, n: Int) -> String
+    if t.length <= n
+        return t
+    end
+    return t[:n - 3] + "..."
+end
+
+# Una condición de "aplica": "no X" o X
+func _eq_cumple(t: String) -> Bool
+    w = str_trim(t)
+    no = false
+    if str_starts(str_lower(w), "no ")
+        no = true
+        w = str_trim(w[3:])
+    end
+    o = formato_opcion(w)
+    if o.tipo == ""
+        return false       # lo que no se entiende: la regla no vale (no se propone nada a ciegas)
+    end
+    si = resolutor_cumple(o)
+    if no
+        return not si
+    end
+    return si
+end
+
+# Si una regla propone su paquete en esta máquina. Antes: equipo_empezar()
+func equipo_propone(r: ReglaEquipo) -> Bool
+    if recibo_de(r.paquete).id != 0
+        return false
+    end
+    if str_trim(r.aplica) != ""
+        for c in str_split(r.aplica, ",")
+            if not _eq_cumple(c)
+                return false
+            end
+        end
+    end
+    if str_trim(r.falta) == ""
+        return false
+    end
+    for a in formato_lista(r.falta, true, false)
+        if not a.vale
+            return false
+        end
+        for o in a.opciones
+            if o.tipo == ""
+                return false
+            end
+        end
+        if not resolutor_alt_cumplida(a)
+            return true
+        end
+    end
+    return false
+end
+
+# La máquina de verdad y lo instalado, para mirar las reglas (sin red)
+func equipo_empezar()
+    plan2_solo_mirar()
+end
+
+# El porqué de una regla, en el idioma de Hangar
+func equipo_motivo(r: ReglaEquipo) -> String
+    m = r.motivo
+    if m == "web"
+        return tr(1735, "para webs seguras (https) y bajar por https")
+    elif m == "mui"
+        return tr(1736, "la piden muchos programas con ventanas (MUI)")
+    elif m == "mui-clases"
+        return tr(1737, "piezas de MUI que piden muchos programas")
+    elif m == "texto"
+        return tr(1738, "letras y acentos de otros idiomas en programas MUI")
+    elif m == "archivos"
+        return tr(1739, "para abrir archivos comprimidos (LZX, ZIP, DMS...)")
+    elif m == "ventanas"
+        return tr(1740, "ventanas de elegir y preguntar de muchos programas")
+    elif m == "sonido"
+        return tr(1741, "sonido para programas y juegos que usan AHI")
+    elif m == "imagenes"
+        return tr(1742, "para ver PNG, JPEG o GIF en MultiView y otros")
+    elif m == "equipo"
+        return tr(1743, "reconoce tarjetas y procesador (Scout, SysInfo...)")
+    end
+    return r.corto
+end
+
+# ---------------------------------------------------------------------------------------------------------------
+# Lo que hay, en llano
+
+func _eq_ver(nombre: String) -> String
+    v = library_version(nombre)
+    if v < 0
+        return ""
+    end
+    r = library_revision(nombre)
+    if r < 0
+        return str_from_int(v, 10)
+    end
+    return str_from_int(v, 10) + "." + str_from_int(r, 10)
+end
+
+# El AmigaOS por la versión de exec (o de version.library)
+func equipo_os(v: Int) -> String
+    if v >= 47
+        return "3.2"
+    elif v == 46
+        return "3.1.4"
+    elif v == 45
+        return "3.9"
+    elif v == 44
+        return "3.5"
+    elif v == 40
+        return "3.1"
+    elif v == 39
+        return "3.0"
+    elif v == 37 or v == 38
+        return "2.04"
+    elif v == 36
+        return "2.0"
+    elif v == 34
+        return "1.3"
+    end
+    return "?"
+end
+
+func _eq_mb(kb: Int) -> String
+    if kb < 1024
+        return str_from_int(kb, 10) + " KB"
+    end
+    m = kb / 1024
+    d = (kb % 1024) * 10 / 1024
+    if d == 0 or m >= 10
+        return str_from_int(m, 10) + " MB"
+    end
+    return str_from_int(m, 10) + "," + str_from_int(d, 10) + " MB"
+end
+
+# Dos columnas: qué (etiquetas) y lo que hay
+struct EquipoTexto
+    que: String
+    hay: String
+end
+
+func _eq_linea(t: EquipoTexto, que: String, hay: String)
+    if t.que != ""
+        t.que = t.que + "\n"
+        t.hay = t.hay + "\n"
+    end
+    t.que = t.que + que
+    t.hay = t.hay + " " + hay       # que no se pegue a su etiqueta
+end
+
+func equipo_texto() -> EquipoTexto
+    t = EquipoTexto("", "")
+    # procesador y FPU
+    c = cpu_model()
+    if c == 0
+        c = 68000
+    end
+    f = fpu_model()
+    p = str_from_int(c, 10)
+    if f == 0
+        p = p + tr(1744, ", sin FPU")
+    elif f == c
+        p = p + tr(1745, ", con FPU")
+    else
+        p = p + tr(1746, ", con FPU ") + str_from_int(f, 10)
+    end
+    _eq_linea(t, tr(1747, "Procesador:"), p)
+    # chipset y gráficos
+    g = chipset_model()
+    if library_version("picasso96api.library") >= 0
+        g = g + tr(1748, ", tarjeta gráfica (Picasso96)")
+    elif library_version("cybergraphics.library") >= 0
+        g = g + tr(1749, ", tarjeta gráfica (CyberGraphX)")
+    else
+        g = g + tr(1750, ", sin tarjeta gráfica")
+    end
+    _eq_linea(t, tr(1751, "Gráficos:"), g)
+    _eq_linea(t, tr(1752, "Memoria:"), _eq_mb(mem_chip_total() / 1024) + " chip, " + _eq_mb(mem_fast_total() / 1024) + " fast")
+    # sistema: Kickstart (exec) y Workbench (version.library)
+    ex = library_version("exec.library")
+    s = "AmigaOS " + equipo_os(ex) + " (Kickstart " + _eq_ver("exec.library")
+    wb = _eq_ver("version.library")
+    if wb != ""
+        s = s + ", Workbench " + wb
+    end
+    _eq_linea(t, tr(1753, "Sistema:"), s + ")")
+    m = library_version("muimaster.library")
+    if m < 0
+        _eq_linea(t, "MUI:", tr(1754, "no está"))
+    else
+        mv = "muimaster " + _eq_ver("muimaster.library")
+        if m == 19
+            mv = "3.8 (" + mv + ")"
+        elif m == 20
+            mv = "4 (" + mv + ")"
+        elif m >= 21
+            mv = "5 (" + mv + ")"
+        end
+        _eq_linea(t, "MUI:", mv)
+    end
+    # red y AmiSSL
+    r = tr(1755, "sin red")
+    if library_version("bsdsocket.library") >= 0
+        r = tr(1756, "TCP/IP")
+    end
+    a = library_version("amisslmaster.library")
+    if a >= 0
+        r = r + ", AmiSSL " + _eq_ver("amisslmaster.library")
+    else
+        r = r + tr(1757, ", sin AmiSSL")
+    end
+    _eq_linea(t, tr(1758, "Red:"), r)
+    if file_exists("DEVS:ahi.device")
+        av = inventario_version("DEVS:ahi.device").version
+        if av == ""
+            av = "?"
+        end
+        _eq_linea(t, tr(1759, "Sonido:"), "AHI " + av)
+    else
+        _eq_linea(t, tr(1759, "Sonido:"), tr(1760, "sin AHI (solo Paula)"))
+    end
+    return t
+end

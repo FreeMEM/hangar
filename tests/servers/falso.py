@@ -185,6 +185,21 @@ TANDA_ROTO = {"8040"}
 # y el de tgordo, despacio (unos 10 s)
 TANDA_LENTO = {"8031"}
 
+# Mi equipo (tests/punta6.py y test_equipo, idea de Israel Ortuño): lo que propone el servicio. eqlib pone una librería
+# en LIBS: y necesita eqdep; eqdos no pide nada; eq000 es solo para un 68000 y eqmui solo sin MUI (en el A1200 con
+# MUI no salen); eqnada no está en el repositorio (se queda fuera, y se dice)
+_EQLIB = b"\0\0\x03\xf3$VER: hangareq.library 1.0 (28.11.26)\0" + bytes(200)
+_punta2("8050", "main", "eqlib", "1.0", [("EQL/EQL", b"eqlib 1.0"), ("EQL/hangareq.library", _EQLIB)],
+        "Install: system LIBS:hangareq.library\nProvides: hangareq.library 1.0\nRequires: pkg:eqdep\n")
+_punta2("8051", "main", "eqdep", "1.0", [("EQD/EQD", b"eqdep 1.0")])
+_punta2("8052", "main", "eqdos", "1.0", [("EQ2/EQ2", b"eqdos 1.0")])
+EQUIPO = ("EQUIPO\t5\n"
+          "eqlib\tEqLib\t1.0\tweb\t68020\thangareq.library 1\tUna librería de prueba\n"
+          "eqdos\tEqDos\t1.0\traro\t\tpkg:eqdos\tEl segundo, sin motivo conocido\n"
+          "eq000\tEq000\t1.0\tarchivos\tno 68020\tpkg:eq000\tSolo para 68000\n"
+          "eqmui\tEqMui\t1.0\tmui\t\tMUI 3.8\tSolo sin MUI\n"
+          "eqnada\tEqNada\t1.0\tsonido\t\tpkg:eqnada\tNo está en el repositorio\n")
+
 # Lo de Aminet que su autor publica también en Hangar (tests/test_autor.dash, lo contó Ferrán García): Trasfondo, del
 # mismo autor y verificado, pasa a main; mcp no (en main es de otro autor) y fantasma tampoco (su autor no está
 # verificado). id: (fuente, nombre, versión, autor, verificado)
@@ -367,6 +382,8 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             return self.responder(200, LISTA)
         if u.path in ("/amiga/v1/novedades", "/amiga/v1/autores", "/amiga/v1/todo") or u.path.startswith("/amiga/v1/categoria/"):
             return self.responder(200, LISTA)
+        if u.path == "/amiga/v1/equipo":
+            return self.responder(200, EQUIPO)
         if u.path == "/amiga/v1/categorias":
             return self.responder(200, "CATEGORIAS\t2\ncomm/misc\t1\nmus/play\t1\n")
         if u.path == "/amiga/v1/ficha/4050":

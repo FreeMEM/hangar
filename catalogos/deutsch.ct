@@ -1943,3 +1943,141 @@ Aktualisieren...
 MSG_1734
 Markieren oder nicht (Aktualisieren)
 ; Marcar o desmarcar (Actualizar)
+MSG_1735
+für sichere Webseiten (https) und Downloads über https
+; para webs seguras (https) y bajar por https
+MSG_1736
+viele Programme mit Fenstern brauchen es (MUI)
+; la piden muchos programas con ventanas (MUI)
+MSG_1737
+MUI-Teile, die viele Programme brauchen
+; piezas de MUI que piden muchos programas
+MSG_1738
+Buchstaben und Akzente anderer Sprachen in MUI-Programmen
+; letras y acentos de otros idiomas en programas MUI
+MSG_1739
+zum Öffnen von Archiven (LZX, ZIP, DMS...)
+; para abrir archivos comprimidos (LZX, ZIP, DMS...)
+MSG_1740
+Auswahl- und Fragefenster vieler Programme
+; ventanas de elegir y preguntar de muchos programas
+MSG_1741
+Ton für Programme und Spiele, die AHI nutzen
+; sonido para programas y juegos que usan AHI
+MSG_1742
+um PNG, JPEG oder GIF in MultiView u. a. zu sehen
+; para ver PNG, JPEG o GIF en MultiView y otros
+MSG_1743
+erkennt Karten und Prozessor (Scout, SysInfo...)
+; reconoce tarjetas y procesador (Scout, SysInfo...)
+MSG_1744
+, ohne FPU
+; , sin FPU
+MSG_1745
+, mit FPU
+; , con FPU
+MSG_1746
+, mit FPU 
+; , con FPU 
+MSG_1747
+Prozessor:
+; Procesador:
+MSG_1748
+, Grafikkarte (Picasso96)
+; , tarjeta gráfica (Picasso96)
+MSG_1749
+, Grafikkarte (CyberGraphX)
+; , tarjeta gráfica (CyberGraphX)
+MSG_1750
+, ohne Grafikkarte
+; , sin tarjeta gráfica
+MSG_1751
+Grafik:
+; Gráficos:
+MSG_1752
+Speicher:
+; Memoria:
+MSG_1753
+System:
+; Sistema:
+MSG_1754
+nicht da
+; no está
+MSG_1755
+kein Netz
+; sin red
+MSG_1756
+
+; TCP/IP
+MSG_1757
+, ohne AmiSSL
+; , sin AmiSSL
+MSG_1758
+Netz:
+; Red:
+MSG_1759
+Ton:
+; Sonido:
+MSG_1760
+ohne AHI (nur Paula)
+; sin AHI (solo Paula)
+MSG_1762
+Mein Amiga...
+; Mi equipo...
+MSG_1763
+installieren: 
+; instalar 
+MSG_1764
+Es gibt nichts, was sich installieren lässt
+; No hay nada que se pueda instalar
+MSG_1765
+Installieren
+; Instalar
+MSG_1766
+Installieren (
+; Instalar (
+MSG_1767
+Installiert
+; Instalados
+MSG_1768
+installiert
+; instalado
+MSG_1769
+installiert
+; instalados
+MSG_1770
+Nichts wurde installiert
+; No se instaló nada
+MSG_1771
+Mein Amiga
+; Mi equipo
+MSG_1772
+Rechner wird angesehen...
+; Mirando el equipo...
+MSG_1773
+Mein Amiga
+; Mi equipo
+MSG_1774
+Was fehlt, laut Hangar (Doppelklick markiert):
+; Lo que le falta, según Hangar (doble clic marca o no):
+MSG_1775
+Markierte _installieren...
+; _Instalar lo marcado...
+MSG_1776
+_Schließen
+; _Cerrar
+MSG_1777
+Liste nicht erhalten: 
+; No se pudo pedir la lista: 
+MSG_1778
+Nichts: Er hat alles, was Hangar vorschlagen kann.
+; Nada: tiene todo lo que Hangar sabe proponer.
+MSG_1779
+Aus Mein Amiga installieren
+; Instalar lo de Mi equipo
+MSG_1780
+Vorbereiten...
+; Preparando...
+MSG_1781
+Installieren nicht möglich: 
+; No se puede instalar: 

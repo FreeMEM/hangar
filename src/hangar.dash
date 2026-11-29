@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.24.0"
+@version "Hangar 0.25.0"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -15,8 +15,9 @@ import "plan2.dash"
 import "instalador.dash"
 import "elegir.dash"
 import "comunidad.dash"
+import "equipo.dash"
 
-const VERSION = "0.24.0"
+const VERSION = "0.25.0"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -85,6 +86,10 @@ const ID_TANDA = 81           # el botón "Actualizar (N)..."
 const ID_TD_CAMBIAR = 82      # la ventana de antes de empezar: cambiar la decisión elegida (o doble clic)
 const ID_TD_EMPEZAR = 83
 const ID_TD_CANCELAR = 84
+const ID_EQUIPO = 85          # menú: Mi equipo
+const ID_EQ_MARCAR = 86       # su ventana: marcar o desmarcar lo elegido (o doble clic)
+const ID_EQ_INSTALAR = 87
+const ID_EQ_CERRAR = 88
 
 # Lo que se baja: aquí se queda cada versión (para volver a ella) y aquí se descomprime antes de ponerla en su sitio
 const CACHE = "PROGDIR:Cache"
@@ -3023,6 +3028,7 @@ var tanda_config_nuevo: [String] = []  # ajustes cambiados por el usuario que se
 var tanda_guion: Bool = true           # lo de Aminet que trae su propio instalador: usarlo
 var tanda_config_nuevos: Int = 0       # ajustes del usuario que se quedaron (el nuevo, al lado como .new)
 var tanda_a_medias: [String] = []      # lo que debía ir al sistema y no fue
+var tanda_instalar: Bool = false       # la tanda instala cosas nuevas (Mi equipo), no actualiza: sus textos
 
 func _marca(b: Bool) -> String
     if b
@@ -3431,7 +3437,11 @@ end
 func ventana_tanda(ds: [Decision], n: Int) -> Int
     var linea_dec: [Int] = []
     ls = _tanda_lineas(ds, linea_dec)
-    w = mui_window_begin("Hangar: " + tr(1684, "actualizar ") + cuantos(n, tr(1685, "programa"), tr(1686, "programas")), 0)
+    que = tr(1684, "actualizar ")
+    if tanda_instalar
+        que = tr(1763, "instalar ")
+    end
+    w = mui_window_begin("Hangar: " + que + cuantos(n, tr(1685, "programa"), tr(1686, "programas")), 0)
         mui_text(tr(1687, "Esto es lo que se va a hacer. Revisa lo de abajo:\nluego no se pregunta nada."))
         l = mui_list()
         mui_hgroup_begin()
@@ -3494,7 +3504,11 @@ func tanda_preparar_y_hacer()
     us = tanda_unidades()
     n = tanda_cuantas(us)
     if us.length == 0 or n == 0
-        estado(tr(1693, "Todo está al día"))
+        if tanda_instalar
+            estado(tr(1764, "No hay nada que se pueda instalar"))
+        else
+            estado(tr(1693, "Todo está al día"))
+        end
         return
     end
     ds = tanda_decisiones()
@@ -3566,7 +3580,13 @@ end
 # deshace todo, según politica). Al final, el resumen.
 func tanda_hacer(politica: Int)
     us = tanda_unidades()
-    pv_abrir(tr(1695, "Actualizar en tanda"), ventana_o_nada())
+    titulo = tr(1695, "Actualizar en tanda")
+    diario = tr(1697, "Actualizar en tanda (")
+    if tanda_instalar
+        titulo = tr(1765, "Instalar")
+        diario = tr(1766, "Instalar (")
+    end
+    pv_abrir(titulo, ventana_o_nada())
     bajadas = CACHE
     nuevo_dir = NUEVO
     falta = plan2_falta_espacio()
@@ -3577,7 +3597,7 @@ func tanda_hacer(politica: Int)
         return
     end
     total = tanda_cuantas(us)
-    if not tr_empezar(tr(1697, "Actualizar en tanda (") + cuantos(total, tr(1698, "programa"), tr(1699, "programas")) + ")")
+    if not tr_empezar(diario + cuantos(total, tr(1698, "programa"), tr(1699, "programas")) + ")")
         pv_cerrar()
         preguntar(tr(1078, "Hay una instalación a medias de antes.\nSe deshace ahora; luego vuelve a intentarlo."), tr(1365, "_Vale"))
         tr_recuperar()
@@ -3601,6 +3621,9 @@ func tanda_hacer(politica: Int)
         fin = _fin_unidad(us, k)
         p = resolutor_pasos[fin - 1]
         if p.tipo == "=" or p.entrada == nil
+            if tanda_instalar
+                sin_tocar.push(_nombre_paso(p.nombre) + ": " + p.motivo)
+            end
             k = k + 1
             continue
         end
@@ -3694,7 +3717,7 @@ func tanda_hacer(politica: Int)
     pv_cerrar()
     despues_de_progreso()
     progreso(0)
-    if not deshecha and hechos.length > 0
+    if not deshecha and hechos.length > 0 and not tanda_instalar
         if hechos.length >= n_nuevas
             poner_nuevas(0)
         else
@@ -3718,7 +3741,11 @@ func tanda_hacer(politica: Int)
     if deshecha
         t = tr(1707, "Algo falló y se deshizo toda la tanda: todo está como antes.\n")
     elif hechos.length > 0
-        t = "\33b" + tr(1708, "Actualizados") + " (" + str_from_int(hechos.length, 10) + "):\33n"
+        hs = tr(1708, "Actualizados")
+        if tanda_instalar
+            hs = tr(1767, "Instalados")
+        end
+        t = "\33b" + hs + " (" + str_from_int(hechos.length, 10) + "):\33n"
         for x in _hasta(hechos, 8)
             t = t + "\n  " + x
         end
@@ -3751,6 +3778,9 @@ func tanda_hacer(politica: Int)
     end
     if hechos.length > 0 and not deshecha
         resultado = tr(1716, "Tanda hecha: ") + cuantos(hechos.length, tr(1717, "actualizado"), tr(1718, "actualizados"))
+        if tanda_instalar
+            resultado = tr(1716, "Tanda hecha: ") + cuantos(hechos.length, tr(1768, "instalado"), tr(1769, "instalados"))
+        end
         if fallos.length > 0
             resultado = resultado + ", " + cuantos(fallos.length, tr(1719, "falló"), tr(1720, "fallaron"))
         end
@@ -3775,6 +3805,9 @@ func tanda_hacer(politica: Int)
         end
     else
         resultado = tr(1729, "No se actualizó nada")
+        if tanda_instalar
+            resultado = tr(1770, "No se instaló nada")
+        end
         preguntar(t, tr(1730, "_Vale"))
     end
     estado(resultado)
@@ -3785,6 +3818,132 @@ func tanda_hacer(politica: Int)
     end
     hangar_puesto = false
     refrescar()
+end
+
+# ---------------------------------------------------------------------------------------------------------------
+# Mi equipo (idea de Israel Ortuño): lo que hay, en llano, y lo que falta, marcado de serie, para instalarlo en tanda
+
+func ventana_equipo()
+    if cli
+        return
+    end
+    pv_abrir(tr(1771, "Mi equipo"), ventana_o_nada())
+    estado(tr(1772, "Mirando el equipo..."))
+    t = equipo_texto()
+    re = api_equipo()
+    var props: [ReglaEquipo] = []
+    if re.error == ""
+        equipo_empezar()
+        for r in re.reglas
+            latido()
+            if equipo_propone(r)
+                props.push(r)
+            end
+        end
+    end
+    pv_cerrar()
+    despues_de_progreso()
+    var marcados: [Bool] = []
+    w = mui_window_begin("Hangar: " + tr(1773, "Mi equipo"), 0)
+        mui_hgroup_begin()
+            mui_text("\33r" + t.que)
+            mui_text(t.hay)
+            mui_space()
+        mui_group_end()
+        mui_text("\33b" + tr(1774, "Lo que le falta, según Hangar (doble clic marca o no):"))
+        l = mui_list()
+        mui_hgroup_begin()
+            bi = mui_button(tr(1775, "_Instalar lo marcado..."))
+            mui_space()
+            bc = mui_button(tr(1776, "_Cerrar"))
+        mui_group_end()
+    mui_window_end()
+    if re.error != ""
+        mui_list_add(l, tr(1777, "No se pudo pedir la lista: ") + re.error)
+    elif props.length == 0
+        mui_list_add(l, tr(1778, "Nada: tiene todo lo que Hangar sabe proponer."))
+    end
+    for r in props
+        marcados.push(true)
+        mui_list_add(l, _eq_linea_lista(r, true))
+    end
+    mui_set_enabled(bi, props.length > 0)
+    mui_on_double(l, ID_EQ_MARCAR)
+    mui_on_press(bi, ID_EQ_INSTALAR)
+    mui_on_press(bc, ID_EQ_CERRAR)
+    mui_on_close(w, ID_EQ_CERRAR)
+    mui_window_size(w, 90, 0)
+    mui_window_modal(w)
+    mui_window_open(w)
+    estado("")
+    var otros: [Int] = []
+    instalar = false
+    seguir = true
+    while seguir
+        ev = mui_wait_event()
+        if ev == ID_EQ_MARCAR
+            i = mui_get_value(l)
+            if i >= 0 and i < props.length
+                marcados[i] = not marcados[i]
+                mui_list_remove(l, i)
+                mui_list_insert(l, i, _eq_linea_lista(props[i], marcados[i]))
+                mui_set_value(l, i)
+                n = 0
+                for m in marcados
+                    if m
+                        n = n + 1
+                    end
+                end
+                mui_set_enabled(bi, n > 0)
+            end
+        elif ev == ID_EQ_INSTALAR
+            instalar = true
+            seguir = false
+        elif ev == ID_EQ_CERRAR or ev == -1
+            seguir = false
+        elif ev > 0
+            otros.push(ev)
+        end
+    end
+    mui_window_dispose(w)
+    for x in otros
+        mui_post_event(x)
+    end
+    if not instalar
+        return
+    end
+    var nombres: [String] = []
+    i = 0
+    while i < props.length
+        if marcados[i]
+            nombres.push(props[i].paquete)
+        end
+        i = i + 1
+    end
+    if nombres.length == 0
+        return
+    end
+    mv = movidos_al_dia()
+    pv_abrir(tr(1779, "Instalar lo de Mi equipo"), ventana_o_nada())
+    estado(tr(1780, "Preparando..."))
+    bien = plan2_varios(nombres)
+    pv_cerrar()
+    despues_de_progreso()
+    if not bien
+        estado(tr(1781, "No se puede instalar: ") + plan2_error)
+        return
+    end
+    tanda_instalar = true
+    tanda_preparar_y_hacer()
+    tanda_instalar = false
+end
+
+func _eq_linea_lista(r: ReglaEquipo, marcado: Bool) -> String
+    t = _marca(marcado) + r.titulo
+    if r.version != ""
+        t = t + " " + r.version
+    end
+    return t + ": " + equipo_motivo(r)
 end
 
 # Los n primeros de una lista, y "y N más" si hay más
@@ -4870,6 +5029,7 @@ Main
             mui_menu_item(tr(1288, "Actualizar todo..."), "U", ID_ACTUALIZAR_TODO)
             mui_menu_item(tr(1289, "Actualizar Hangar..."), "", ID_HANGAR)
             mui_menu_item(tr(1290, "Verificar lo instalado..."), "K", ID_VERIFICAR)
+            mui_menu_item(tr(1762, "Mi equipo..."), "", ID_EQUIPO)
             mui_menu_item(tr(1494, "Dónde mirar el disco..."), "D", ID_DISCO)
             mui_menu_item(tr(1291, "Limpiar la caché"), "L", ID_LIMPIAR)
             mui_menu_item(tr(1454, "Certificados aceptados..."), "", ID_CERTIFICADOS)
@@ -4946,7 +5106,9 @@ Main
                         # la ficha arriba (sola, MUI la centraba en todo el alto de la pestaña); debajo, un solo
                         # botón para lo de la comunidad (valorar, comentarios, mandar una captura: su ventana). Una
                         # pestaña más o una fila de tres botones ensanchaban la ventana más que la pantalla de 640
-                        mui_vgroup_begin()
+                        # con barras: una ficha de siete u ocho líneas no cabía en 256 de alto y la ventana entera
+                        # se hacía más grande que la pantalla
+                        mui_scroll_begin()
                             w_datos = mui_text("")
                             mui_hgroup_begin()
                                 w_comentarios = mui_button(tr(1606, "_Opiniones..."))
@@ -5197,6 +5359,8 @@ Main
             limpiar_cache()
         elif ev == ID_CERTIFICADOS
             ventana_certificados()
+        elif ev == ID_EQUIPO
+            ventana_equipo()
         elif ev == ID_VERIFICAR
             consulta = "v:"
             verificar()

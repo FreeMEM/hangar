@@ -1943,3 +1943,141 @@ Päivitä...
 MSG_1734
 Merkitse tai poista (Päivitä)
 ; Marcar o desmarcar (Actualizar)
+MSG_1735
+suojatuille sivuille (https) ja https-latauksiin
+; para webs seguras (https) y bajar por https
+MSG_1736
+moni ikkunaohjelma tarvitsee sitä (MUI)
+; la piden muchos programas con ventanas (MUI)
+MSG_1737
+MUI-osia, joita moni ohjelma tarvitsee
+; piezas de MUI que piden muchos programas
+MSG_1738
+muiden kielten kirjaimet ja aksentit MUI-ohjelmissa
+; letras y acentos de otros idiomas en programas MUI
+MSG_1739
+pakattujen arkistojen avaamiseen (LZX, ZIP, DMS...)
+; para abrir archivos comprimidos (LZX, ZIP, DMS...)
+MSG_1740
+monen ohjelman valinta- ja kysymysikkunat
+; ventanas de elegir y preguntar de muchos programas
+MSG_1741
+ääni AHI:ta käyttäville ohjelmille ja peleille
+; sonido para programas y juegos que usan AHI
+MSG_1742
+PNG-, JPEG- ja GIF-kuviin MultiView'ssa ym.
+; para ver PNG, JPEG o GIF en MultiView y otros
+MSG_1743
+tunnistaa kortit ja suorittimen (Scout, SysInfo...)
+; reconoce tarjetas y procesador (Scout, SysInfo...)
+MSG_1744
+, ei FPU:ta
+; , sin FPU
+MSG_1745
+, FPU
+; , con FPU
+MSG_1746
+, FPU 
+; , con FPU 
+MSG_1747
+Suoritin:
+; Procesador:
+MSG_1748
+, näytönohjain (Picasso96)
+; , tarjeta gráfica (Picasso96)
+MSG_1749
+, näytönohjain (CyberGraphX)
+; , tarjeta gráfica (CyberGraphX)
+MSG_1750
+, ei näytönohjainta
+; , sin tarjeta gráfica
+MSG_1751
+Grafiikka:
+; Gráficos:
+MSG_1752
+Muisti:
+; Memoria:
+MSG_1753
+Järjestelmä:
+; Sistema:
+MSG_1754
+ei asennettu
+; no está
+MSG_1755
+ei verkkoa
+; sin red
+MSG_1756
+
+; TCP/IP
+MSG_1757
+, ei AmiSSL:ää
+; , sin AmiSSL
+MSG_1758
+Verkko:
+; Red:
+MSG_1759
+Ääni:
+; Sonido:
+MSG_1760
+ei AHI:ta (vain Paula)
+; sin AHI (solo Paula)
+MSG_1762
+Oma Amiga...
+; Mi equipo...
+MSG_1763
+asenna 
+; instalar 
+MSG_1764
+Mitään ei voi asentaa
+; No hay nada que se pueda instalar
+MSG_1765
+Asenna
+; Instalar
+MSG_1766
+Asenna (
+; Instalar (
+MSG_1767
+Asennettu
+; Instalados
+MSG_1768
+asennettu
+; instalado
+MSG_1769
+asennettu
+; instalados
+MSG_1770
+Mitään ei asennettu
+; No se instaló nada
+MSG_1771
+Oma Amiga
+; Mi equipo
+MSG_1772
+Tutkitaan konetta...
+; Mirando el equipo...
+MSG_1773
+Oma Amiga
+; Mi equipo
+MSG_1774
+Mitä puuttuu Hangarin mukaan (tuplaklikkaus valitsee):
+; Lo que le falta, según Hangar (doble clic marca o no):
+MSG_1775
+_Asenna valitut...
+; _Instalar lo marcado...
+MSG_1776
+_Sulje
+; _Cerrar
+MSG_1777
+Listaa ei saatu: 
+; No se pudo pedir la lista: 
+MSG_1778
+Ei mitään: siinä on kaikki, mitä Hangar osaa ehdottaa.
+; Nada: tiene todo lo que Hangar sabe proponer.
+MSG_1779
+Asenna Oma Amiga -listasta
+; Instalar lo de Mi equipo
+MSG_1780
+Valmistellaan...
+; Preparando...
+MSG_1781
+Ei voi asentaa: 
+; No se puede instalar: 

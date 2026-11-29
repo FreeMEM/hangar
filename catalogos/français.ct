@@ -1943,3 +1943,141 @@ Mettre à jour...
 MSG_1734
 Cocher ou décocher (Mettre à jour)
 ; Marcar o desmarcar (Actualizar)
+MSG_1735
+pour les sites sécurisés (https) et télécharger en https
+; para webs seguras (https) y bajar por https
+MSG_1736
+beaucoup de programmes à fenêtres en ont besoin (MUI)
+; la piden muchos programas con ventanas (MUI)
+MSG_1737
+des éléments MUI demandés par beaucoup de programmes
+; piezas de MUI que piden muchos programas
+MSG_1738
+lettres et accents d'autres langues dans les programmes MUI
+; letras y acentos de otros idiomas en programas MUI
+MSG_1739
+pour ouvrir les archives (LZX, ZIP, DMS...)
+; para abrir archivos comprimidos (LZX, ZIP, DMS...)
+MSG_1740
+fenêtres de choix et de questions de beaucoup de programmes
+; ventanas de elegir y preguntar de muchos programas
+MSG_1741
+le son pour les programmes et jeux qui utilisent AHI
+; sonido para programas y juegos que usan AHI
+MSG_1742
+pour voir PNG, JPEG ou GIF dans MultiView et ailleurs
+; para ver PNG, JPEG o GIF en MultiView y otros
+MSG_1743
+reconnaît cartes et processeur (Scout, SysInfo...)
+; reconoce tarjetas y procesador (Scout, SysInfo...)
+MSG_1744
+, sans FPU
+; , sin FPU
+MSG_1745
+, avec FPU
+; , con FPU
+MSG_1746
+, avec FPU 
+; , con FPU 
+MSG_1747
+Processeur :
+; Procesador:
+MSG_1748
+, carte graphique (Picasso96)
+; , tarjeta gráfica (Picasso96)
+MSG_1749
+, carte graphique (CyberGraphX)
+; , tarjeta gráfica (CyberGraphX)
+MSG_1750
+, sans carte graphique
+; , sin tarjeta gráfica
+MSG_1751
+Graphisme :
+; Gráficos:
+MSG_1752
+Mémoire :
+; Memoria:
+MSG_1753
+Système :
+; Sistema:
+MSG_1754
+absent
+; no está
+MSG_1755
+pas de réseau
+; sin red
+MSG_1756
+
+; TCP/IP
+MSG_1757
+, sans AmiSSL
+; , sin AmiSSL
+MSG_1758
+Réseau :
+; Red:
+MSG_1759
+Son :
+; Sonido:
+MSG_1760
+sans AHI (Paula seule)
+; sin AHI (solo Paula)
+MSG_1762
+Mon Amiga...
+; Mi equipo...
+MSG_1763
+installer 
+; instalar 
+MSG_1764
+Rien ne peut être installé
+; No hay nada que se pueda instalar
+MSG_1765
+Installer
+; Instalar
+MSG_1766
+Installer (
+; Instalar (
+MSG_1767
+Installés
+; Instalados
+MSG_1768
+installé
+; instalado
+MSG_1769
+installés
+; instalados
+MSG_1770
+Rien n'a été installé
+; No se instaló nada
+MSG_1771
+Mon Amiga
+; Mi equipo
+MSG_1772
+Examen de la machine...
+; Mirando el equipo...
+MSG_1773
+Mon Amiga
+; Mi equipo
+MSG_1774
+Ce qui manque, selon Hangar (double-clic coche) :
+; Lo que le falta, según Hangar (doble clic marca o no):
+MSG_1775
+_Installer la sélection...
+; _Instalar lo marcado...
+MSG_1776
+_Fermer
+; _Cerrar
+MSG_1777
+Impossible d'obtenir la liste : 
+; No se pudo pedir la lista: 
+MSG_1778
+Rien : il a tout ce que Hangar sait proposer.
+; Nada: tiene todo lo que Hangar sabe proponer.
+MSG_1779
+Installer depuis Mon Amiga
+; Instalar lo de Mi equipo
+MSG_1780
+Préparation...
+; Preparando...
+MSG_1781
+Installation impossible : 
+; No se puede instalar: 

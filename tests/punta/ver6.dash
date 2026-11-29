@@ -1,0 +1,35 @@
+# Para tests/punta6.py (Mi equipo): qué quedó instalado (recibos y disco) y la librería de LIBS:
+import "../../src/recibos.dash"
+import "../../src/elegir.dash"
+
+func leer(ruta: String) -> String
+    if not file_exists(ruta)
+        return "-"
+    end
+    t = file_read_text(ruta)
+    if t.length > 20
+        return t[:20]
+    end
+    return t
+end
+
+func cadena(ruta: String) -> String
+    if not file_exists(ruta)
+        return "-"
+    end
+    for c in id_cadenas(ruta, "hangareq.library")
+        return c
+    end
+    return "?"
+end
+
+Main
+    recibos_cajon = "PROGDIR:Base"
+    t = ""
+    for n in ["eqlib", "eqdep", "eqdos", "eqnada", "eq000", "eqmui"]
+        t = t + n + "=" + version_ver(recibo_de(n).version) + " "
+    end
+    Print "recibos: " + t
+    Print "disco: EQL=" + leer("RAM:P/EQL/EQL") + " EQD=" + leer("RAM:P/EQD/EQD") + " EQ2=" + leer("RAM:P/EQ2/EQ2")
+    Print "libs: [" + cadena("LIBS:hangareq.library") + "]"
+end

@@ -243,6 +243,37 @@ func _plan2_actualizar_pedir(pedidos: [String]) -> Bool
     return true
 end
 
+# La máquina de verdad y lo instalado, sin red: para mirar las reglas de Mi equipo
+func plan2_solo_mirar()
+    _plan2_empezar()
+    _plan2_instalados()
+end
+
+# El plan para instalar varios a la vez (Mi equipo): sus entradas se piden al servidor y lo que falte, después
+func plan2_varios(nombres: [String]) -> Bool
+    plan2_error = ""
+    _plan2_empezar()
+    for n in nombres
+        latido()
+        api2_traer(n)
+    end
+    _plan2_instalados()
+    var pedidos: [String] = []
+    vueltas = 0
+    while vueltas < 16
+        if resolutor_instalar_varios(nombres)
+            return true
+        end
+        if not _plan2_actualizar_pedir(pedidos)
+            plan2_error = resolutor_error
+            return false
+        end
+        vueltas = vueltas + 1
+    end
+    plan2_error = resolutor_error
+    return false
+end
+
 # El plan para ponerlo todo al día
 func plan2_actualizar() -> Bool
     plan2_error = ""

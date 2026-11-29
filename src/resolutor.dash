@@ -338,6 +338,22 @@ func _lib_maquina(nombre: String) -> String
         if v < 0 and (str_ends(nombre, ".mcc") or str_ends(nombre, ".mcp"))
             v = library_version("mui/" + nombre)
         end
+        # un device o un datatype no se abre con OpenLibrary: su $VER: en el disco
+        if v < 0
+            ruta = ""
+            if str_ends(nombre, ".device")
+                ruta = "DEVS:" + nombre
+            elif str_ends(nombre, ".datatype")
+                ruta = "SYS:Classes/DataTypes/" + nombre
+            end
+            if ruta != "" and file_exists(ruta)
+                iv = inventario_version(ruta).version
+                if iv == ""
+                    return "0"
+                end
+                return iv
+            end
+        end
         if v < 0
             return ""
         end
@@ -867,6 +883,63 @@ func resolutor_instalar(pedido: String) -> Bool
         resolutor_error = _rs_rompe()
     end
     return resolutor_error == ""
+end
+
+# El plan para instalar varios a la vez (Mi equipo): cada uno con lo que necesita y su corte en resolutor_cortes, como
+# en resolutor_actualizar. Lo ya instalado no se toca; lo que no se puede, se queda fuera ("=") y se dice por qué.
+func resolutor_instalar_varios(pedidos: [String]) -> Bool
+    _reset_plan()
+    var cortes: [Int] = []
+    resolutor_cortes = cortes
+    for pedido in pedidos
+        nombre = pedido
+        repo = ""
+        a = str_find(pedido, "@")
+        if a >= 0
+            nombre = pedido[:a]
+            repo = pedido[a + 1:]
+        end
+        if _instalado(nombre) == nil and _planeado(nombre) == nil
+            copia = _rs_copiar()
+            x = _elegir(nombre, repo, "")
+            mal = resolutor_error
+            if mal == "" and x == nil
+                mal = "missing pkg " + nombre
+            end
+            if mal == ""
+                _resolver(x, "explicit", nil, false)
+                mal = resolutor_error
+                if mal == ""
+                    mal = _rs_rompe()
+                end
+            end
+            if mal == "too-complex"
+                return false
+            end
+            # lo que aún no se ha pedido al servidor: que plan2 lo pida y vuelva
+            if str_starts(mal, "missing ") and not (mal in resolutor_pedidos)
+                _rs_volver(copia)
+                resolutor_error = mal
+                return false
+            end
+            if mal != ""
+                _rs_volver(copia)
+                resolutor_error = ""
+                _paso("=", nombre, repo, mal, "", 1, nil)
+            end
+            _corte()
+        end
+    end
+    return resolutor_error == ""
+end
+
+# Si la máquina (y lo instalado) cumple una opción o una alternativa: para las reglas de Mi equipo
+func resolutor_cumple(o: Opcion) -> Bool
+    return _cumple(o)
+end
+
+func resolutor_alt_cumplida(a: Alternativa) -> Bool
+    return _alt_cumplida(a)
 end
 
 # El plan para ponerlo todo al día: lo instalado (sin lo retenido) desde su repositorio, y lo que sustituye a algo

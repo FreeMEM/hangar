@@ -1943,3 +1943,141 @@ Atualizar...
 MSG_1734
 Marcar ou desmarcar (Atualizar)
 ; Marcar o desmarcar (Actualizar)
+MSG_1735
+para sites seguros (https) e transferências por https
+; para webs seguras (https) y bajar por https
+MSG_1736
+muitos programas com janelas precisam (MUI)
+; la piden muchos programas con ventanas (MUI)
+MSG_1737
+peças do MUI que muitos programas pedem
+; piezas de MUI que piden muchos programas
+MSG_1738
+letras e acentos de outras línguas em programas MUI
+; letras y acentos de otros idiomas en programas MUI
+MSG_1739
+para abrir arquivos comprimidos (LZX, ZIP, DMS...)
+; para abrir archivos comprimidos (LZX, ZIP, DMS...)
+MSG_1740
+janelas de escolher e perguntar de muitos programas
+; ventanas de elegir y preguntar de muchos programas
+MSG_1741
+som para programas e jogos que usam AHI
+; sonido para programas y juegos que usan AHI
+MSG_1742
+para ver PNG, JPEG ou GIF no MultiView e outros
+; para ver PNG, JPEG o GIF en MultiView y otros
+MSG_1743
+reconhece placas e processador (Scout, SysInfo...)
+; reconoce tarjetas y procesador (Scout, SysInfo...)
+MSG_1744
+, sem FPU
+; , sin FPU
+MSG_1745
+, com FPU
+; , con FPU
+MSG_1746
+, com FPU 
+; , con FPU 
+MSG_1747
+Processador:
+; Procesador:
+MSG_1748
+, placa gráfica (Picasso96)
+; , tarjeta gráfica (Picasso96)
+MSG_1749
+, placa gráfica (CyberGraphX)
+; , tarjeta gráfica (CyberGraphX)
+MSG_1750
+, sem placa gráfica
+; , sin tarjeta gráfica
+MSG_1751
+Gráficos:
+; Gráficos:
+MSG_1752
+Memória:
+; Memoria:
+MSG_1753
+Sistema:
+; Sistema:
+MSG_1754
+não está
+; no está
+MSG_1755
+sem rede
+; sin red
+MSG_1756
+
+; TCP/IP
+MSG_1757
+, sem AmiSSL
+; , sin AmiSSL
+MSG_1758
+Rede:
+; Red:
+MSG_1759
+Som:
+; Sonido:
+MSG_1760
+sem AHI (só Paula)
+; sin AHI (solo Paula)
+MSG_1762
+O meu Amiga...
+; Mi equipo...
+MSG_1763
+instalar 
+; instalar 
+MSG_1764
+Não há nada que se possa instalar
+; No hay nada que se pueda instalar
+MSG_1765
+Instalar
+; Instalar
+MSG_1766
+Instalar (
+; Instalar (
+MSG_1767
+Instalados
+; Instalados
+MSG_1768
+instalado
+; instalado
+MSG_1769
+instalados
+; instalados
+MSG_1770
+Não se instalou nada
+; No se instaló nada
+MSG_1771
+O meu Amiga
+; Mi equipo
+MSG_1772
+A ver o equipamento...
+; Mirando el equipo...
+MSG_1773
+O meu Amiga
+; Mi equipo
+MSG_1774
+O que falta, segundo o Hangar (duplo clique marca):
+; Lo que le falta, según Hangar (doble clic marca o no):
+MSG_1775
+_Instalar o marcado...
+; _Instalar lo marcado...
+MSG_1776
+_Fechar
+; _Cerrar
+MSG_1777
+Não foi possível obter a lista: 
+; No se pudo pedir la lista: 
+MSG_1778
+Nada: tem tudo o que o Hangar sabe propor.
+; Nada: tiene todo lo que Hangar sabe proponer.
+MSG_1779
+Instalar d'O meu Amiga
+; Instalar lo de Mi equipo
+MSG_1780
+A preparar...
+; Preparando...
+MSG_1781
+Não se pode instalar: 
+; No se puede instalar: 
