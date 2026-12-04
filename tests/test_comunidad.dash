@@ -9,9 +9,9 @@
 # expect-out: Comentario 20 en España
 # expect-out: pagina 1: 900 [Comentario 0 en España|con dos líneas||y una en blanco]
 # expect-out: capturas 2 - 0: 501 160x128 [] 502 160x100 [Eva Peña]
-# expect-out: url http://127.0.0.1:47131/amiga/v1/captura/502.iff
-# expect-out: grande http://127.0.0.1:47131/amiga/v1/captura-grande/502.iff?ancho=608&alto=204&doble=1
-# expect-out: grande http://127.0.0.1:47131/amiga/v1/captura-grande/7.iff?ancho=768&alto=548
+# expect-out: url http://127.0.0.1:47131/amiga/v1/captura/502-0123456789abcdef.iff
+# expect-out: grande http://127.0.0.1:47131/amiga/v1/captura-grande/502-0123456789abcdef.iff?ancho=608&alto=204&doble=1
+# expect-out: grande http://127.0.0.1:47131/amiga/v1/captura-grande/501.iff?ancho=768&alto=548
 import "../src/comunidad.dash"
 
 func lineas(t: String) -> String
@@ -36,7 +36,8 @@ Main
     Print "pagina 1: " + str_from_int(cs.lista[0].id, 10) + " [" + lineas(cs.lista[0].texto) + "]"
     ks = api_capturas(4050)
     Print "capturas " + str_from_int(ks.lista.length, 10) + " " + ks.puedo + " " + str_from_int(ks.mias, 10) + ": " + str_from_int(ks.lista[0].id, 10) + " " + str_from_int(ks.lista[0].ancho, 10) + "x" + str_from_int(ks.lista[0].alto, 10) + " [" + ks.lista[0].enviada_por + "] " + str_from_int(ks.lista[1].id, 10) + " " + str_from_int(ks.lista[1].ancho, 10) + "x" + str_from_int(ks.lista[1].alto, 10) + " [" + ks.lista[1].enviada_por + "]"
-    Print "url " + api_url_captura(502)
-    Print "grande " + api_url_captura_grande(502, 608, 204, true)
-    Print "grande " + api_url_captura_grande(7, 768, 548, false)
+    # la 502 trae su nombre firmado; la 501, como un servidor de antes, no (va por número)
+    Print "url " + api_url_captura(ks.lista[1].nombre)
+    Print "grande " + api_url_captura_grande(ks.lista[1].nombre, 608, 204, true)
+    Print "grande " + api_url_captura_grande(ks.lista[0].nombre, 768, 548, false)
 end

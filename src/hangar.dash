@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.25.0"
+@version "Hangar 0.27.0"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -17,7 +17,7 @@ import "elegir.dash"
 import "comunidad.dash"
 import "equipo.dash"
 
-const VERSION = "0.25.0"
+const VERSION = "0.27.0"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -526,7 +526,7 @@ func ver_ficha(i: Int)
         # un nombre distinto cada vez: Dtpic de MUI puede quedarse con lo que cargó de un nombre ya visto
         file_delete(captura_anterior)
         captura_anterior = "T:hangar_captura_" + str_from_int(f.id, 10) + ".iff"
-        if bajar(api_url_miniatura(f.id), captura_anterior) == ""
+        if bajar(api_url_miniatura(f), captura_anterior) == ""
             mui_set_text(w_imagen, captura_anterior)
             hay_captura = true
         end
@@ -1207,11 +1207,15 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
     guion = ""
     if con_guion
         guion = str_trim(f.instala[10:])
-    elif f.instala == "" or str_starts(str_lower(f.instala), "system")
+    elif not f.declarado and (f.instala == "" or str_starts(str_lower(f.instala), "system"))
         # lo de Aminet no dice cómo se instala (o solo lo que Hangar dedujo de sus librerías: Install: system): si trae
         # su guion de Installer, se ofrece (como lo haría el usuario; el guion sabe renombrar una librería por CPU) y
-        # Hangar apunta todo lo que copie, para quitarlo entero y saber dónde está
+        # Hangar apunta todo lo que copie, para quitarlo entero y saber dónde está. Con un manifiesto escrito a mano
+        # (AmiSSL 6: su Install-AmiSSL lo dejaría todo en Work:AmiSSL, fuera del recibo), manda su Install
         g = guion_del_paquete(nuevo_dir, puestos)
+        if g != "" and instalador_ruta() == ""
+            g = ""      # sin Installer en el Amiga no hay que preguntar: fallaría seguro; se copia sin él
+        end
         if g != "" and tanda
             # en una tanda ya está decidido (ventana de antes de empezar)
             if tanda_guion
@@ -4425,7 +4429,7 @@ func captura_mover(paso: Int)
     mui_set_text(w_imagen, "T:hangar_vacia.iff")
     file_delete(captura_anterior)
     captura_anterior = "T:hangar_captura_" + str_from_int(f.id, 10) + "_" + str_from_int(c.id, 10) + ".iff"
-    e = bajar(api_url_captura(c.id), captura_anterior)
+    e = bajar(api_url_captura(c.nombre), captura_anterior)
     if e == ""
         mui_set_text(w_imagen, captura_anterior)
     end
@@ -4480,7 +4484,7 @@ func captura_grande()
     doble = screen_width() >= screen_height() * 2
     estado(tr(1613, "Bajando la captura grande..."))
     fichero = "T:hangar_grande_" + str_from_int(c.id, 10) + ".iff"
-    e = bajar(api_url_captura_grande(c.id, ancho, alto, doble), fichero)
+    e = bajar(api_url_captura_grande(c.nombre, ancho, alto, doble), fichero)
     progreso(0)
     if e != ""
         file_delete(fichero)

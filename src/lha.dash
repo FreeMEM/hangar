@@ -21,8 +21,21 @@ const _LHA_NT = 19
 const _LHA_NPT = 128
 const _LHA_CBIT = 9
 
+# El archivo no se tiene entero en memoria: se lee por ventanas de 32 KB y cada fichero sale al disco a trozos por un
+# anillo de 64 KB (la ventana más grande, la de -lh7-). Con 8 MB de fast, un .lha de 4 MB con una librería de 3,7 MB
+# (AmiSSL 6) cabe: antes hacía falta el archivo y el fichero enteros a la vez
+const _LHA_VENT = 32768
+const _LHA_ANILLO = 65536
+
 # Estado del lector de bits y de las tablas (un solo fichero a la vez)
-var _l_ent: Pointer = nil    # el archivo entero
+var _l_ent: Pointer = nil    # la ventana del archivo: sus bytes de _l_base a _l_base + _l_vlen
+var _l_fd: Int = 0
+var _l_base: Int = 0
+var _l_vlen: Int = 0
+var _l_sal: Pointer = nil    # el anillo de salida
+var _l_sfd: Int = 0          # el fichero que se escribe
+var _l_crc: Int = 0          # su CRC, según sale
+var _l_escrito_mal: Bool = false
 var _l_pos: Int = 0
 var _l_fin: Int = 0
 var _l_bitbuf: Int = 0
@@ -73,14 +86,50 @@ func _lha_preparar()
     end
 end
 
+# Pone la ventana en la posición p del archivo (en trozos de 32 KB, como el SHA-256 y la carga de antes: una sola
+# lectura de varios MB salía mal en algún Amiga; Emu68 en una Pi 3, lo contó Ingloriond)
+func _lha_ventana(p: Int) -> Bool
+    _l_base = p
+    _l_vlen = 0
+    if p < 0 or p >= _l_total
+        return false
+    end
+    if file_seek(_l_fd, p, -1) < 0     # OFFSET_BEGINNING
+        return false
+    end
+    n = file_read(_l_fd, _l_ent, _LHA_VENT)
+    if n <= 0
+        return false
+    end
+    _l_vlen = n
+    return true
+end
+
+# El byte de la posición p del archivo (0 fuera de él)
+func _lha_en(p: Int) -> Int
+    if p < _l_base or p >= _l_base + _l_vlen
+        if not _lha_ventana(p)
+            return 0
+        end
+    end
+    return buffer_get_byte(_l_ent, p - _l_base)
+end
+
 func _lha_byte() -> Int
     if _l_pos >= _l_fin
         _l_pos = _l_pos + 1
         return 0
     end
-    b = buffer_get_byte(_l_ent, _l_pos)
+    i = _l_pos - _l_base
+    if i < 0 or i >= _l_vlen
+        if not _lha_ventana(_l_pos)
+            _l_pos = _l_pos + 1
+            return 0
+        end
+        i = 0
+    end
     _l_pos = _l_pos + 1
-    return b
+    return buffer_get_byte(_l_ent, i)
 end
 
 func _lha_llenar(n: Int)
@@ -372,8 +421,19 @@ func _lha_dec_p() -> Int
     return j
 end
 
-# Descomprime n bytes (-lh5/6/7-) desde la posición "desde" del archivo al búfer "sal"
-func _lha_descomprimir(desde: Int, comprimido: Int, sal: Pointer, n: Int, dicbit: Int) -> Bool
+# Los n primeros bytes del anillo, al fichero y al CRC
+func _lha_volcar(n: Int)
+    if n <= 0
+        return
+    end
+    _l_crc = _lha_crc_mas(_l_crc, _l_sal, n)
+    if file_write(_l_sfd, _l_sal, n) != n
+        _l_escrito_mal = true
+    end
+end
+
+# Descomprime n bytes (-lh5/6/7-) desde la posición "desde" del archivo al fichero abierto, por el anillo
+func _lha_descomprimir(desde: Int, comprimido: Int, n: Int, dicbit: Int) -> Bool
     _l_pos = desde
     _l_fin = desde + comprimido
     _l_bitbuf = 0
@@ -388,6 +448,7 @@ func _lha_descomprimir(desde: Int, comprimido: Int, sal: Pointer, n: Int, dicbit
     end
     _lha_llenar(16)
     cuenta = 0
+    r = 0            # dónde va el siguiente byte en el anillo; lleno, se vuelca y vuelve a 0 (lo de antes sigue ahí)
     # cada 32 KB: la barra y la ventana al día, y Cancelar (un fichero grande tarda en un 68020)
     proximo = 32768
     while cuenta < n
@@ -404,32 +465,75 @@ func _lha_descomprimir(desde: Int, comprimido: Int, sal: Pointer, n: Int, dicbit
             return false
         end
         if c <= 255
-            buffer_set_byte(sal, cuenta, c)
+            buffer_set_byte(_l_sal, r, c)
             cuenta = cuenta + 1
+            r = r + 1
+            if r == _LHA_ANILLO
+                _lha_volcar(r)
+                r = 0
+            end
         else
             largo = c - 253
-            origen = cuenta - _lha_dec_p() - 1
-            if _l_mal or origen < 0
+            atras = _lha_dec_p() + 1
+            if _l_mal or atras > cuenta
                 return false
             end
+            origen = (r - atras) & (_LHA_ANILLO - 1)
             if cuenta + largo > n
                 largo = n - cuenta
             end
             for k in (1..largo)
-                buffer_set_byte(sal, cuenta, buffer_get_byte(sal, origen))
+                buffer_set_byte(_l_sal, r, buffer_get_byte(_l_sal, origen))
                 cuenta = cuenta + 1
-                origen = origen + 1
+                r = r + 1
+                if r == _LHA_ANILLO
+                    _lha_volcar(r)
+                    r = 0
+                end
+                origen = (origen + 1) & (_LHA_ANILLO - 1)
             end
+        end
+        if _l_escrito_mal
+            return false
         end
         if _l_pos > _l_fin + 4
             return false     # se pasó del final: archivo roto
         end
     end
+    _lha_volcar(r)
+    return not _l_escrito_mal
+end
+
+# -lh0-: n bytes tal cual desde la posición "desde" del archivo al fichero abierto
+func _lha_copiar(desde: Int, n: Int) -> Bool
+    if file_seek(_l_fd, desde, -1) < 0
+        return false
+    end
+    _l_vlen = 0          # el fichero ya no está donde dice la ventana
+    hecho = 0
+    while hecho < n
+        t = n - hecho
+        if t > _LHA_ANILLO
+            t = _LHA_ANILLO
+        end
+        if file_read(_l_fd, _l_sal, t) != t
+            return false
+        end
+        _lha_volcar(t)
+        if _l_escrito_mal
+            return false
+        end
+        hecho = hecho + t
+        pv_parte(desde + hecho, _l_total)
+        latido()
+        if pv_cancelado
+            return false
+        end
+    end
     return true
 end
 
-func _lha_crc(b: Pointer, n: Int) -> Int
-    crc = 0
+func _lha_crc_mas(crc: Int, b: Pointer, n: Int) -> Int
     if n > 0
         for i in (0..n - 1)
             crc = _l_crc_tabla[(crc ^ buffer_get_byte(b, i)) & 0xFF] ^ (crc >> 8)
@@ -439,7 +543,7 @@ func _lha_crc(b: Pointer, n: Int) -> Int
 end
 
 func _lha_w16(p: Int) -> Int
-    return buffer_get_byte(_l_ent, p) | (buffer_get_byte(_l_ent, p + 1) << 8)
+    return _lha_en(p) | (_lha_en(p + 1) << 8)
 end
 
 func _lha_w32(p: Int) -> Int
@@ -450,7 +554,7 @@ func _lha_texto(p: Int, n: Int) -> String
     r = ""
     if n > 0
         for i in (0..n - 1)
-            c = buffer_get_byte(_l_ent, p + i)
+            c = _lha_en(p + i)
             if c == 0
                 return r     # Amiga LhA: "nombre\0comentario"
             end
@@ -497,32 +601,62 @@ func _lha_cajones(destino: String, ruta: String)
     end
 end
 
-# Extrae el archivo entero en el cajón "destino" ("Work:Prog/" o "RAM:"; se añade "/" si hace falta)
-# El archivo entero en _l_ent, leído en trozos de 32 KB como el SHA-256 (api_sha256_fichero): una sola lectura
-# de varios MB salía mal en algún Amiga (Emu68 en una Pi 3: "cabecera de nivel 51" con un .lha bueno; lo contó
-# Ingloriond)
-func _lha_cargar(archivo: String, total: Int) -> Bool
-    fd = file_open(archivo, 1005)
-    if fd == 0
-        return false
+# Lo que se reservó para extraer, devuelto
+func _lha_soltar()
+    if _l_ent != nil
+        buffer_free(_l_ent)
+        _l_ent = nil
     end
-    trozo = buffer_alloc(32768)
-    if trozo == nil
-        file_close(fd)
-        return false
+    if _l_sal != nil
+        buffer_free(_l_sal)
+        _l_sal = nil
     end
-    hecho = 0
-    n = file_read(fd, trozo, 32768)
-    while n > 0 and hecho + n <= total
-        buffer_copy(_l_ent, hecho, trozo, 0, n)
-        hecho = hecho + n
-        n = file_read(fd, trozo, 32768)
+    if _l_fd != 0
+        file_close(_l_fd)
+        _l_fd = 0
     end
-    buffer_free(trozo)
-    file_close(fd)
-    return hecho == total
+    _l_vlen = 0
 end
 
+# Un fichero del archivo, de la posición "datos" a "ruta" dentro de "destino": "" si fue bien; si no, el error (y lo
+# escrito a medias se borra)
+func _lha_sacar(destino: String, ruta: String, datos: Int, comprimido: Int, original: Int, dicbit: Int, crc: Int) -> String
+    _lha_cajones(destino, ruta)
+    _l_sfd = file_open(destino + ruta, 1006)       # MODE_NEWFILE
+    if _l_sfd == 0
+        return tr(1331, "no se puede escribir ") + destino + ruta
+    end
+    _l_crc = 0
+    _l_escrito_mal = false
+    bien = true
+    if dicbit == 0
+        if comprimido != original
+            bien = false
+        else
+            bien = _lha_copiar(datos, original)
+        end
+    else
+        bien = _lha_descomprimir(datos, comprimido, original, dicbit)
+    end
+    file_close(_l_sfd)
+    _l_sfd = 0
+    error = ""
+    if pv_cancelado
+        error = tr(1621, "cancelado")
+    elif _l_escrito_mal
+        error = tr(1331, "no se puede escribir ") + destino + ruta
+    elif not bien
+        error = tr(1329, "datos rotos en ") + ruta
+    elif crc >= 0 and _l_crc != crc
+        error = tr(1330, "CRC malo en ") + ruta
+    end
+    if error != ""
+        file_delete(destino + ruta)
+    end
+    return error
+end
+
+# Extrae el archivo entero en el cajón "destino" ("Work:Prog/" o "RAM:"; se añade "/" si hace falta)
 func lha_extraer(archivo: String, destino: String) -> String
     _lha_preparar()
     var nuevos: [String] = []
@@ -537,17 +671,20 @@ func lha_extraer(archivo: String, destino: String) -> String
     if total <= 0
         return tr(1318, "no se puede leer ") + archivo
     end
-    _l_ent = buffer_alloc(total)
-    if _l_ent == nil
+    _l_total = total
+    _l_ent = buffer_alloc(_LHA_VENT)
+    _l_sal = buffer_alloc(_LHA_ANILLO)
+    if _l_ent == nil or _l_sal == nil
+        _lha_soltar()
         return tr(1319, "no hay memoria para ") + archivo
     end
-    if not _lha_cargar(archivo, total)
-        buffer_free(_l_ent)
+    _l_fd = file_open(archivo, 1005)
+    if _l_fd == 0
+        _lha_soltar()
         return tr(1320, "no se puede leer ") + archivo
     end
     error = ""
     p = 0
-    _l_total = total
     while p + 22 <= total and error == ""
         pv_parte(p, total)
         latido()
@@ -555,14 +692,14 @@ func lha_extraer(archivo: String, destino: String) -> String
             error = tr(1620, "cancelado")
             break
         end
-        h0 = buffer_get_byte(_l_ent, p)
+        h0 = _lha_en(p)
         if h0 == 0
             break    # fin del archivo
         end
         metodo = _lha_texto(p + 2, 5)
         comprimido = _lha_w32(p + 7)
         original = _lha_w32(p + 11)
-        nivel = buffer_get_byte(_l_ent, p + 20)
+        nivel = _lha_en(p + 20)
         nombre = ""
         cajon = ""
         crc = -1
@@ -570,7 +707,7 @@ func lha_extraer(archivo: String, destino: String) -> String
         ext = 0
         tam_ext = 0
         if nivel == 0 or nivel == 1
-            largo_nombre = buffer_get_byte(_l_ent, p + 21)
+            largo_nombre = _lha_en(p + 21)
             nombre = _lha_texto(p + 22, largo_nombre)
             crc = _lha_w16(p + 22 + largo_nombre)
             datos = p + h0 + 2
@@ -589,7 +726,7 @@ func lha_extraer(archivo: String, destino: String) -> String
         end
         # cabeceras extendidas: tipo (1), datos, tamaño de la siguiente (2)
         while tam_ext >= 3 and ext + tam_ext <= total
-            tipo = buffer_get_byte(_l_ent, ext)
+            tipo = _lha_en(ext)
             if tipo == 1
                 nombre = _lha_texto(ext + 1, tam_ext - 3)
             elif tipo == 2
@@ -630,40 +767,13 @@ func lha_extraer(archivo: String, destino: String) -> String
                 error = tr(1325, "método ") + metodo + tr(1326, " no soportado (") + ruta + ")"
                 break
             end
-            sal = buffer_alloc(original + 1)
-            if sal == nil
-                error = tr(1328, "no hay memoria para ") + ruta
-                break
+            error = _lha_sacar(destino, ruta, datos, comprimido, original, dicbit, crc)
+            if error == ""
+                lha_escritos.push(destino + ruta)
             end
-            bien = true
-            if dicbit == 0
-                if comprimido != original
-                    bien = false
-                else
-                    buffer_copy(sal, 0, _l_ent, datos, original)
-                end
-            else
-                bien = _lha_descomprimir(datos, comprimido, sal, original, dicbit)
-            end
-            if not bien and pv_cancelado
-                error = tr(1621, "cancelado")
-            elif not bien
-                error = tr(1329, "datos rotos en ") + ruta
-            elif crc >= 0 and _lha_crc(sal, original) != crc
-                error = tr(1330, "CRC malo en ") + ruta
-            else
-                _lha_cajones(destino, ruta)
-                if file_save(destino + ruta, sal, original) != original
-                    error = tr(1331, "no se puede escribir ") + destino + ruta
-                else
-                    lha_escritos.push(destino + ruta)
-                end
-            end
-            buffer_free(sal)
         end
         p = datos + comprimido
     end
-    buffer_free(_l_ent)
-    _l_ent = nil
+    _lha_soltar()
     return error
 end

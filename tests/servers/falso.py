@@ -427,7 +427,7 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             t = ESTADO_COMUNIDAD.get("comentario", "")
             return self.responder(200, "COMENTARIOS\t1\t0\t20\tsi\n1\tYo\t2026-11-27 10:00 UTC\tsi\n" + "".join(" " + l + "\n" for l in t.split("\n")))
         if u.path == "/amiga/v1/capturas/4050":
-            return self.responder(200, f"CAPTURAS\t2\t{puede}\t{1 if con_token else 0}\n501\t160\t128\t\n502\t160\t100\tEva Peña\n")
+            return self.responder(200, f"CAPTURAS\t2\t{puede}\t{1 if con_token else 0}\n501\t160\t128\t\n502\t160\t100\tEva Peña\t502-0123456789abcdef\n")
         if u.path == "/amiga/v1/recibida":
             d = ESTADO_COMUNIDAD.get("captura", b"")
             return self.responder(200, f"RECIBIDA\t{len(d)}\t{_hashlib.sha256(d).hexdigest()}\t{ESTADO_COMUNIDAD.get('tipo', '')}\n")

@@ -354,6 +354,7 @@ func ficha_de_entrada(x: EntradaRepo) -> Ficha
     f.config = e.config
     f.variantes = e.variantes
     f.elecciones = e.elecciones
+    f.declarado = e.declarado
     f.epoch = e.epoch
     f.repo = x.repo
     return f

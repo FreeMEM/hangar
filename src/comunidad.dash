@@ -39,6 +39,7 @@ struct Captura
     ancho: Int
     alto: Int
     enviada_por: String
+    nombre: String = ""   # su número con la firma ("27123-03b7..."): lo que va en la dirección (servicio 2026-12-04)
 end
 
 struct Capturas
@@ -156,9 +157,14 @@ func api_leer_capturas(texto: String) -> Capturas
     cs.mias = Int(cab[3])
     lineas.push("")      # al menos dos: (1..0) contaría hacia atrás
     for i in (1..lineas.length - 1)
-        p = str_split(lineas[i] + "\t\t\t", "\t")
+        p = str_split(lineas[i] + "\t\t\t\t", "\t")
         if lineas[i] != ""
-            cs.lista.push(Captura(Int(p[0]), Int(p[1]), Int(p[2]), p[3]))
+            # un servidor de antes no da el nombre firmado: el número
+            nombre = p[4]
+            if nombre == ""
+                nombre = p[0]
+            end
+            cs.lista.push(Captura(Int(p[0]), Int(p[1]), Int(p[2]), p[3], nombre))
         end
     end
     return cs
@@ -175,16 +181,16 @@ func api_capturas(id: Int) -> Capturas
     return api_leer_capturas(http_texto(r))
 end
 
-# Una captura en IFF (160 x 128 como mucho)
-func api_url_captura(img: Int) -> String
-    return api_base + "/captura/" + str_from_int(img, 10) + ".iff"
+# Una captura en IFF (160 x 128 como mucho), por su nombre firmado (Captura.nombre)
+func api_url_captura(nombre: String) -> String
+    return api_base + "/captura/" + nombre + ".iff"
 end
 
 # La captura grande (hasta 640 x 512, 256 colores) a la medida de una caja de la pantalla de ancho x alto: el servidor
 # la reduce si no cabe y la pone al doble si cabe así. doble: los píxeles de la pantalla son el doble de altos que de
 # anchos (640 x 256), y la manda de la mitad de alto para que no se vea estirada
-func api_url_captura_grande(img: Int, ancho: Int, alto: Int, doble: Bool) -> String
-    u = api_base + "/captura-grande/" + str_from_int(img, 10) + ".iff?ancho=" + str_from_int(ancho, 10) + "&alto=" + str_from_int(alto, 10)
+func api_url_captura_grande(nombre: String, ancho: Int, alto: Int, doble: Bool) -> String
+    u = api_base + "/captura-grande/" + nombre + ".iff?ancho=" + str_from_int(ancho, 10) + "&alto=" + str_from_int(alto, 10)
     if doble
         u = u + "&doble=1"
     end
