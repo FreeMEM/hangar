@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.27.0"
+@version "Hangar 0.28.0"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -16,8 +16,9 @@ import "instalador.dash"
 import "elegir.dash"
 import "comunidad.dash"
 import "equipo.dash"
+import "amipkg.dash"
 
-const VERSION = "0.27.0"
+const VERSION = "0.28.0"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -1263,6 +1264,8 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
                 end
             end
         end
+        # y lo que instaló amipkg (sus recibos): tampoco se pisa
+        amipkg_leer()
         for x in puestos
             d = destino + prefijo + x[nuevo_dir.length:]
             bajo = str_lower(d)
@@ -1273,6 +1276,11 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
                     return false
                 end
                 i = i + 1
+            end
+            de_amipkg = amipkg_dueno(d)
+            if de_amipkg != ""
+                estado_texto = tr(1106, "No se instala ") + f.nombre + ": " + d + " es de " + de_amipkg + " (amipkg)"
+                return false
             end
         end
     end
@@ -2842,6 +2850,7 @@ func dejar_de(r: Recibo, quitar_sis: Bool) -> [String]
 end
 
 func quitar_paquete(r: Recibo) -> Bool
+    amipkg_leer()
     i = 0
     while i < r.ficheros.length
         f = r.ficheros[i]
@@ -2857,6 +2866,10 @@ func quitar_paquete(r: Recibo) -> Bool
         i = i + 1
         # lo suyo en el sistema que se deja (desinstalar): ni se borra ni vuelve su .old
         if quitar_dejar.length > 0 and str_lower(f) in quitar_dejar
+            continue
+        end
+        # lo pisó después amipkg (está en sus recibos): ya es suyo; ni se borra ni vuelve su .old
+        if amipkg_dueno(f) != ""
             continue
         end
         if not guardar and not tr_borrar(f)

@@ -1,0 +1,93 @@
+# Lo que instaló amipkg (de Thomas Lübker), leído de sus recibos, para que Hangar no lo pise ni lo borre: "un fichero,
+# un dueño" cuenta también sus paquetes.
+#
+#   <prefijo>db/installed.txt       id|version|indexVersion|installEpoch
+#   <prefijo>db/files/<id>.files    ruta absoluta|sha256 (el sha puede faltar)
+#
+# El prefijo de amipkg es su propio cajón si tiene db, y si no AMIPKG: o AMIGAIMAGER:. Su cajón no lo sabemos: se
+# miran las dos asignaciones. Son datos de fuera: con topes de tamaño, de líneas y de largo, el id solo con letras
+# sencillas (va en una ruta), y nunca se borra nada por lo que digan; solo sirven para no tocar.
+
+var amipkg_prefijos: [String] = ["AMIPKG:", "AMIGAIMAGER:"]
+var amipkg_f: [String] = []     # sus ficheros, en minúsculas
+var amipkg_n: [String] = []     # el id de amipkg de cada uno
+
+func amipkg_id_bueno(id: String) -> Bool
+    if id.length == 0 or id.length > 63 or str_find(id, "..") >= 0
+        return false
+    end
+    letras = "abcdefghijklmnopqrstuvwxyz0123456789._+-"
+    b = str_lower(id)
+    i = 0
+    while i < b.length
+        if str_find(letras, b[i]) < 0
+            return false
+        end
+        i = i + 1
+    end
+    return true
+end
+
+# Lo que va antes del primer "|", sin espacios ("" si la línea no vale)
+func _amipkg_campo(linea: String) -> String
+    p = str_find(linea, "|")
+    if p >= 0
+        linea = linea[:p]
+    end
+    return str_trim(linea)
+end
+
+# Lee sus recibos y llena amipkg_f y amipkg_n; da cuántos ficheros. Sin amipkg, 0 sin preguntar por el disco
+func amipkg_leer() -> Int
+    var f: [String] = []
+    var n: [String] = []
+    amipkg_f = f
+    amipkg_n = n
+    base = ""
+    dos_requesters(false)
+    for p in amipkg_prefijos
+        if base == "" and file_exists(p + "db/installed.txt")
+            base = p
+        end
+    end
+    if base == "" or file_size(base + "db/installed.txt") > 65536
+        dos_requesters(true)
+        return 0
+    end
+    lineas = 0
+    for l in str_split(file_read_text(base + "db/installed.txt"), "\n")
+        id = _amipkg_campo(l)
+        lineas = lineas + 1
+        if lineas > 2000
+            break
+        end
+        ruta = base + "db/files/" + id + ".files"
+        if amipkg_id_bueno(id) and file_exists(ruta) and file_size(ruta) <= 1048576
+            for g in str_split(file_read_text(ruta), "\n")
+                d = _amipkg_campo(g)
+                if amipkg_f.length >= 50000
+                    break
+                end
+                if d.length > 0 and d.length <= 255 and str_find(d, ":") > 0
+                    amipkg_f.push(str_lower(d))
+                    amipkg_n.push(id)
+                end
+            end
+        end
+    end
+    dos_requesters(true)
+    return amipkg_f.length
+end
+
+# El id de amipkg dueño de esa ruta (lo leído con amipkg_leer), o ""
+func amipkg_dueno(ruta: String) -> String
+    b = str_lower(ruta)
+    i = 0
+    while i < amipkg_f.length
+        if amipkg_f[i] == b
+            return amipkg_n[i]
+        end
+        i = i + 1
+    end
+    return ""
+end

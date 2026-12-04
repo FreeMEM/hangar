@@ -37,6 +37,7 @@ def main():
     compilar(R / "src" / "hangar.dash", b / "Hangar")
     compilar(R / "tests" / "punta" / "tocar.dash", b / "tocar")
     compilar(R / "tests" / "punta" / "ver.dash", b / "ver")
+    compilar(R / "tests" / "punta" / "amipkg.dash", b / "amipkg")
     # la clave pública de prueba del servidor falso
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from cryptography.hazmat.primitives import serialization
@@ -59,13 +60,19 @@ def main():
         ("Hangar", "DESHAZ SI"),
         ("Hangar", "LISTA"),
         ("ver", ""),
+        # amipkg (A7): lo que dicen sus recibos no se borra al quitar ni se pisa al instalar
+        ("amipkg", ""),
+        ("Hangar", "QUITA A SI"),
+        ("Hangar", "INSTALA A SI DESTINO=RAM:P/"),
+        ("ver", ""),
     ]
 
     def en_disco(hd):
         ss = hd / "S" / "Startup-Sequence"
         lineas = ss.read_text(encoding="latin-1").splitlines()
         i = next(k for k, l in enumerate(lineas) if l.startswith("DH0:p0"))
-        lineas[i:i] = [f"SetEnv Hangar/servidor http://127.0.0.1:{PUERTO}/amiga/v1",
+        lineas[i:i] = ["MakeDir RAM:AP", "Assign AMIPKG: RAM:AP",
+                       f"SetEnv Hangar/servidor http://127.0.0.1:{PUERTO}/amiga/v1",
                        f"SetEnv Hangar/clave prueba0000000000 {publica}"]
         ss.write_text("\n".join(lineas) + "\n", encoding="latin-1")
 
@@ -92,6 +99,10 @@ def main():
         (9, 0, ["* K 1.0"]),
         (11, 0, ["* A 1.0", "+ b 1.0", "+ c 1.2", "* K 1.0"]),
         (12, None, ["A=si B=si C=si T=no"]),
+        (13, 0, ["amipkg listo"]),
+        (14, 0, ["A quitado"]),
+        (15, None, ["RAM:P/A/A es de kpkg (amipkg)"]),
+        (16, None, ["A=si"]),
     ]
     fallos = 0
     for i, rc, textos in esperado:

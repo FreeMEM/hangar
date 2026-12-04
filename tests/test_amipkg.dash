@@ -1,0 +1,32 @@
+# Test: los recibos de amipkg (src/amipkg.dash). Sin amipkg no hay nada (y no pregunta por el disco); con sus recibos,
+# sus ficheros cuentan como suyos (sin mirar mayúsculas), y lo que no vale se salta: un id con "..", una ruta sin
+# volumen, una línea vacía.
+# expect-out: sin amipkg 0
+# expect-out: ids si si no no no
+# expect-out: leidos 3
+# expect-out: dueno [forja] [forja] [lupa] [] []
+import "../src/amipkg.dash"
+
+Main
+    amipkg_prefijos = ["NOEXISTE:"]
+    Print "sin amipkg " + str_from_int(amipkg_leer(), 10)
+    var ids: [String] = ["forja", "mui38", "../x", "", "a b"]
+    t = "ids"
+    for id in ids
+        if amipkg_id_bueno(id)
+            t = t + " si"
+        else
+            t = t + " no"
+        end
+    end
+    Print t
+    dir_create("RAM:AP")
+    dir_create("RAM:AP/db")
+    dir_create("RAM:AP/db/files")
+    file_write_text("RAM:AP/db/installed.txt", "forja|0.8.1|63428|1764849000\n../x|1|1|1\n\nlupa|1.1.9|63428|1764849001\n")
+    file_write_text("RAM:AP/db/files/forja.files", "SYS:Programs/forja/Forja/Forja|65e4f8\nSYS:Programs/forja/Forja.info|\nrelativa/sin/volumen|aa\n")
+    file_write_text("RAM:AP/db/files/lupa.files", "Work:Lupa/Lupa\n")
+    amipkg_prefijos = ["NOEXISTE:", "RAM:AP/"]
+    Print "leidos " + str_from_int(amipkg_leer(), 10)
+    Print "dueno [" + amipkg_dueno("sys:programs/FORJA/forja/forja") + "] [" + amipkg_dueno("SYS:Programs/forja/Forja.info") + "] [" + amipkg_dueno("Work:Lupa/Lupa") + "] [" + amipkg_dueno("Work:Otra") + "] [" + amipkg_dueno("relativa/sin/volumen") + "]"
+end

@@ -1,0 +1,9 @@
+# Para tests/punta.py: recibos de amipkg (AMIPKG: es RAM:AP, la asignación la pone el Startup-Sequence) que dicen que
+# RAM:P/A/A es suyo, como si amipkg lo hubiera pisado después de Hangar
+Main
+    dir_create("AMIPKG:db")
+    dir_create("AMIPKG:db/files")
+    file_write_text("AMIPKG:db/installed.txt", "kpkg|1.0|63428|1764849000\n")
+    file_write_text("AMIPKG:db/files/kpkg.files", "RAM:P/A/A|\n")
+    Print "amipkg listo"
+end
