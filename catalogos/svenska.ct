@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (28.11.2026)
+## version $VER: Hangar.catalog 1.0 (04.12.2026)
 ## language svenska
 ## codeset 0
 ;
@@ -2078,3 +2078,9 @@ Förbereder...
 MSG_1781
 Kan inte installera: 
 ; No se puede instalar: 
+MSG_1782
+Väntar på servern
+; Esperando al servidor
+MSG_1783
+Pratar med servern...
+; Hablando con el servidor...

@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (28.11.2026)
+## version $VER: Hangar.catalog 1.0 (04.12.2026)
 ## language français
 ## codeset 0
 ;
@@ -2078,3 +2078,9 @@ Préparation...
 MSG_1781
 Installation impossible : 
 ; No se puede instalar: 
+MSG_1782
+En attente du serveur
+; Esperando al servidor
+MSG_1783
+Connexion au serveur...
+; Hablando con el servidor...

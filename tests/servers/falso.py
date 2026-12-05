@@ -3,6 +3,7 @@
 python3 falso.py PUERTO [DIRECTORIO]: además sirve los ficheros de DIRECTORIO (los .lha de las pruebas).
 """
 import http.server
+import os
 import sys
 import urllib.parse
 from pathlib import Path
@@ -305,6 +306,10 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             time.sleep(0.3)
 
     def do_GET(self):
+        # FALSO_LENTO=N: cada petición GET tarda N segundos (tests/punta7.py: la red no congela la ventana)
+        if os.environ.get("FALSO_LENTO"):
+            import time
+            time.sleep(float(os.environ["FALSO_LENTO"]))
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
         if u.path.startswith("/repo/") and u.path.endswith(("/keys", "/keys.sig")):

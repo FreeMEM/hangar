@@ -55,11 +55,7 @@ func _com_cabeceras() -> String
 end
 
 func _com_una(url: String, metodo: String, cuerpo: String, extra: String) -> Respuesta
-    c = http_empezar_metodo(url, metodo, cuerpo, "text/plain; charset=iso-8859-1", extra, API_ESPERA_MS)
-    while not http_avanzar(c)
-        time_delay(1)
-    end
-    return c.respuesta
+    return cert_esperar(http_empezar_metodo(url, metodo, cuerpo, "text/plain; charset=iso-8859-1", extra, API_ESPERA_MS))
 end
 
 # Una petición a la API con el token (preguntando por un certificado que no se puede comprobar)

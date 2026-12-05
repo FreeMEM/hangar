@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.28.0"
+@version "Hangar 0.28.1"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -18,7 +18,7 @@ import "comunidad.dash"
 import "equipo.dash"
 import "amipkg.dash"
 
-const VERSION = "0.28.0"
+const VERSION = "0.28.1"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -169,6 +169,7 @@ func estado(t: String)
         end
         return
     end
+    esp_texto = t
     if t == ""
         mui_set_text(w_ventana, "Hangar " + VERSION)
     else
@@ -186,6 +187,7 @@ var paso_de: String = ""     # en la ventana de progreso, tras el paso: " (2 de 
 # se escribe y vale el primero solo con SI (si no, el último: no se hace)
 func preguntar(texto: String, botones: String) -> Int
     if not cli
+        espera_pausa()
         if pv_ventana != 0
             return mui_request(pv_ventana, "Hangar", texto, botones)
         end
@@ -402,7 +404,14 @@ func poner_lista(l: Lista, anadir: Bool)
     end
 end
 
+# en una espera: sus peticiones (la ficha, sus capturas...) no abren y cierran la ventana de progreso cada una
 func cargar(anadir: Bool)
+    espera_empezar()
+    _cargar(anadir)
+    espera_acabar()
+end
+
+func _cargar(anadir: Bool)
     estado("Buscando...")
     tipo = consulta[:2]
     resto = consulta[2:]
@@ -419,7 +428,14 @@ func cargar(anadir: Bool)
     end
 end
 
+# en una espera: sus peticiones (la ficha, sus capturas...) no abren y cierran la ventana de progreso cada una
 func ver_ficha(i: Int)
+    espera_empezar()
+    _ver_ficha(i)
+    espera_acabar()
+end
+
+func _ver_ficha(i: Int)
     if i < 0 or i >= actuales.length
         limpiar_ficha()
         return
@@ -2511,6 +2527,13 @@ func contar_versiones(callado: Bool)
         poner_nuevas(0)
         return
     end
+    # todas sus peticiones en una espera: la ventana de progreso no se abre y se cierra entre una y otra
+    espera_empezar()
+    _contar_versiones(callado)
+    espera_acabar()
+end
+
+func _contar_versiones(callado: Bool)
     if not callado
         estado(tr(1182, "Mirando si hay versiones nuevas..."))
     end
@@ -5221,6 +5244,7 @@ Main
         Print tr(1308, "Hangar: no se pudo abrir la ventana")
     else
         cert_ventana = w_ventana
+        esp_principal = w_ventana
         mui_set_active(w_ventana, w_buscar)
         if cortada >= 0
             preguntar(tr(1309, "Una instalación se cortó a mitad la última vez.\nSe ha deshecho: todo está como antes."), tr(1384, "_Vale"))
@@ -5265,6 +5289,7 @@ Main
                 # sin ventana para preguntar: lo que diría va al título; con SI se acepta
                 cli = true
                 cert_ventana = 0
+                esp_principal = 0
                 cli_si = false
                 cli_sistema = false
                 cli_destino = ""
@@ -5273,6 +5298,7 @@ Main
                 rc = orden(partir(o))
                 cli = false
                 cert_ventana = w_ventana
+                esp_principal = w_ventana
                 rexx_reply(rc, cli_ultimo)
                 refrescar()
                 o = rexx_get()
@@ -5334,22 +5360,29 @@ Main
                 destino_cambiado()
             end
         elif ev == ID_MIRAR
+            # lo del arranque, en una espera (la ventana de progreso no se abre y se cierra entre una cosa y otra)
+            espera_empezar()
             contar_versiones(mirar_callado)
             mirar_callado = false
             # el propio Hangar: si se instaló con Hangar ya sale en Actualizar (N); si no, se pregunta aquí
             if recibo_de("hangar").id == 0
                 mirar_hangar(false)
             end
+            espera_acabar()
         elif ev == ID_HANGAR
             mirar_hangar(true)
         elif ev == ID_CONTAR
             contar_versiones(true)
         elif ev == ID_COMENTARIOS
             ventana_comentarios()
-        elif ev == ID_CAPTURA_ANT
-            captura_mover(-1)
-        elif ev == ID_CAPTURA_SIG
-            captura_mover(1)
+        elif ev == ID_CAPTURA_ANT or ev == ID_CAPTURA_SIG
+            espera_empezar()
+            if ev == ID_CAPTURA_ANT
+                captura_mover(-1)
+            else
+                captura_mover(1)
+            end
+            espera_acabar()
         elif ev == ID_CAPTURA_GRANDE
             captura_grande()
         elif ev == ID_WEB

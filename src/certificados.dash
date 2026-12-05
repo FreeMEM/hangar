@@ -273,14 +273,24 @@ end
 
 # Como http_get (con sus redirecciones), sin dejar la ventana sin atender mientras espera (latido)
 func _cert_get(direccion: String, espera_ms: Int) -> Respuesta
-    if pv_ventana == 0
+    if pv_ventana == 0 and esp_principal == 0
         return http_get(direccion, espera_ms)
     end
-    c = http_empezar(direccion, espera_ms)
+    return cert_esperar(http_empezar(direccion, espera_ms))
+end
+
+# Espera a que acabe una petición sin dejar la ventana sin atender: la de progreso, si tarda (espera_latido), y
+# Cancelar la corta
+func cert_esperar(c: Carga) -> Respuesta
+    espera_empezar()
     while not http_avanzar(c)
-        latido()
+        espera_latido()
+        if espera_cancelada()
+            http_cancelar(c)
+        end
         time_delay(1)
     end
+    espera_acabar()
     return c.respuesta
 end
 
@@ -294,10 +304,5 @@ func cert_post(direccion: String, cuerpo: String, tipo: String, espera_ms: Int) 
 end
 
 func _cert_post(direccion: String, cuerpo: String, tipo: String, espera_ms: Int) -> Respuesta
-    c = http_empezar_post(direccion, cuerpo, tipo, espera_ms)
-    while not http_avanzar(c)
-        latido()
-        time_delay(1)
-    end
-    return c.respuesta
+    return cert_esperar(http_empezar_post(direccion, cuerpo, tipo, espera_ms))
 end

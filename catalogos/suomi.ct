@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (28.11.2026)
+## version $VER: Hangar.catalog 1.0 (04.12.2026)
 ## language suomi
 ## codeset 0
 ;
@@ -2078,3 +2078,9 @@ Valmistellaan...
 MSG_1781
 Ei voi asentaa: 
 ; No se puede instalar: 
+MSG_1782
+Odotetaan palvelinta
+; Esperando al servidor
+MSG_1783
+Yhdistetään palvelimeen...
+; Hablando con el servidor...

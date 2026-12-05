@@ -25,6 +25,7 @@ var _pv_barra: Int = 0
 var _pv_total: Int = 0
 var _pv_boton: Int = 0
 var pv_cancelado: Bool = false
+var _esp_propia: Bool = false     # la ventana abierta es la de una espera de red (espera_latido): se cierra al acabar
 var pv_salir: Bool = false        # MUI pidió salir (Exchange, Ctrl-C) mientras: se dice al acabar
 var _pv_se_puede: Bool = true     # Cancelar, activo (no mientras se copia al disco o corre un Installer)
 var _pv_ultimo: Int = 0           # cuándo atendió por última vez (time_ms)
@@ -41,6 +42,9 @@ var _pv_b: Int = 100
 
 # Abre la ventana (padre: la principal; 0 = sin ventana, no hace nada)
 func pv_abrir(titulo: String, padre: Int)
+    if pv_ventana != 0 and _esp_propia
+        pv_cerrar()  # la de una espera de red: la que se abre ahora es otra cosa (instalar...), con su título
+    end
     if pv_ventana != 0
         return       # ya abierta (lo de dentro de algo que ya la abrió): sigue la misma
     end
@@ -95,6 +99,7 @@ func pv_cerrar()
     latido_ya()
     mui_window_dispose(pv_ventana)
     pv_ventana = 0
+    _esp_propia = false
     for x in _pv_otros
         mui_post_event(x)
     end
@@ -252,4 +257,70 @@ func latido_ya()
         end
         mui_set_text(_pv_detalle, _pv_corta(t, 70))
     end
+end
+
+# Que la red no congele la ventana principal (lo pidió el usuario, 2026-12-04: "se queda congelado y no se sabe qué
+# está haciendo"). Una petición que tarda más de ESPERA_ANTES_MS abre la ventana de progreso: la principal duerme
+# (puntero de espera, no se pulsa nada a medias), se ve qué hace y cuánto lleva, la barra va y viene y Cancelar corta
+# la petición. Lo rápido no abre nada. Dentro de algo que ya abrió la ventana (instalar...) sigue la suya. Una
+# pregunta (preguntar) la cierra antes (espera_pausa).
+#
+#   espera_empezar()            # varias peticiones seguidas en una sola espera (sin abrir y cerrar entre ellas)
+#   ... cert_get / cert_post: llaman a espera_latido() mientras esperan y miran espera_cancelada()
+#   espera_acabar()
+
+const ESPERA_ANTES_MS = 1000
+
+var esp_principal: Int = 0        # la ventana principal (la pone hangar.dash al abrirla); 0 en el Shell y las pruebas
+var esp_texto: String = ""        # lo que está haciendo (el estado de la principal)
+var _esp_nivel: Int = 0           # esperas anidadas
+var _esp_desde: Int = 0
+
+func espera_empezar()
+    if _esp_nivel == 0
+        _esp_desde = time_ms()
+        _esp_propia = false
+    end
+    _esp_nivel = _esp_nivel + 1
+end
+
+func espera_acabar()
+    if _esp_nivel == 0
+        return
+    end
+    _esp_nivel = _esp_nivel - 1
+    if _esp_nivel == 0 and _esp_propia
+        _esp_propia = false
+        pv_cerrar()
+    end
+end
+
+# En cada vuelta de la espera: pasado un momento, la ventana; luego, atenderla
+func espera_latido()
+    if _esp_nivel > 0 and pv_ventana == 0 and esp_principal != 0 and time_ms() - _esp_desde >= ESPERA_ANTES_MS
+        pv_abrir(tr(1782, "Esperando al servidor"), esp_principal)
+        if pv_ventana != 0
+            _esp_propia = true
+            t = esp_texto
+            if t == ""
+                t = tr(1783, "Hablando con el servidor...")
+            end
+            pv_paso(t)
+            _pv_desde = _esp_desde
+        end
+    end
+    latido()
+end
+
+# Antes de una pregunta: la ventana de la espera se cierra (se vuelve a abrir si después tarda otra vez)
+func espera_pausa()
+    if _esp_propia
+        pv_cerrar()
+    end
+    _esp_desde = time_ms()
+end
+
+# Cancelar pulsado en la ventana de la espera (no en la de una instalación: esa lo mira ella)
+func espera_cancelada() -> Bool
+    return _esp_propia and pv_cancelado
 end
