@@ -474,6 +474,11 @@ func _entrada_vacia() -> Entrada
     return Entrada("", 0, "", 1, 0, 0, "", "", 0, "", "", "", "", "", "", "", "", "", s, "", "", "", "", "", v, 0)
 end
 
+# Una entrada vacía, para hacerla a mano (las fuentes propias)
+func formato_entrada_vacia() -> Entrada
+    return _entrada_vacia()
+end
+
 # Un campo "Nombre: valor" (en minúsculas el nombre); "" si la línea no lo es
 func _campo(l: String) -> String
     p = str_find(l, ":")

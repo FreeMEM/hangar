@@ -202,6 +202,11 @@ func api_categorias() -> [String]
     return r
 end
 
+# Una ficha vacía, con su error (las de las fuentes propias se hacen a mano)
+func ficha_vacia(error: String) -> Ficha
+    return _ficha_vacia(error)
+end
+
 func _ficha_vacia(error: String) -> Ficha
     var ns: [Necesidad] = []
     return Ficha(0, "", "", "", "", 0, "", "", "", "", "", "", "", 0, "", error, ns, "", "", "", 1, "", "", "", "", "", "", "", 0)
@@ -317,6 +322,10 @@ func api_leer_ficha(texto: String) -> Ficha
 end
 
 func api_ficha(id: Int) -> Ficha
+    # los números de 0 para abajo no son del catálogo (los de las fuentes propias): no se preguntan al servicio
+    if id <= 0
+        return _ficha_vacia(tr(1800, "no es del catálogo de Hangar"))
+    end
     r = cert_get(api_base + "/ficha/" + str_from_int(id, 10), API_ESPERA_MS)
     e = _api_error(r)
     if e != ""
@@ -507,6 +516,9 @@ end
 # Avisa al servidor de que se ha bajado un programa, para su contador de descargas (lo de Aminet y GitHub no pasa
 # por Hangar); sin esperar mucho y sin que importe si falla
 func api_avisar_descarga(id: Int, version: String)
+    if id <= 0
+        return
+    end
     r = cert_get(api_base + "/descargado/" + str_from_int(id, 10) + "?v=" + str_replace(version, " ", "%20"), 5000)
 end
 

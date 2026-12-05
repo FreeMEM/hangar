@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (04.12.2026)
+## version $VER: Hangar.catalog 1.0 (05.12.2026)
 ## language français
 ## codeset 0
 ;
@@ -2084,3 +2084,123 @@ En attente du serveur
 MSG_1783
 Connexion au serveur...
 ; Hablando con el servidor...
+MSG_1784
+ce n'est pas un dépôt GitHub (tapez Auteur/Dépôt ou son adresse)
+; eso no es un repositorio de GitHub (escribe Autor/Repo o su dirección)
+MSG_1785
+ est déjà dans vos sources
+;  ya está en tus fuentes
+MSG_1786
+impossible d'enregistrer 
+; no se pudo guardar 
+MSG_1787
+GitHub n'a pas donné la liste des versions publiées
+; GitHub no dio la lista de releases
+MSG_1788
+De GitHub : 
+; De GitHub: 
+MSG_1789
+la version ne dit pas d'où télécharger le .lha
+; la release no dice de dónde bajar el .lha
+MSG_1790
+la version publiée n'a pas de numéro compréhensible : 
+; la release no tiene una versión que se pueda leer: 
+MSG_1791
+n'a aucune version avec un .lha
+; no tiene ninguna release con un .lha
+MSG_1792
+GitHub demande AmiSSL (https) ; installez-le depuis Hangar
+; para GitHub hace falta AmiSSL (https); instálalo desde Hangar
+MSG_1793
+GitHub ne connaît pas 
+; GitHub no conoce 
+MSG_1794
+GitHub ne répond plus pour l'instant (il demande d'attendre une heure)
+; GitHub no contesta más por ahora (pide esperar una hora)
+MSG_1795
+GitHub a répondu 
+; GitHub contestó 
+MSG_1796
+\n\nCe que vous installez depuis cette\nsource vient directement de GitHub : il\nne passe pas par les contrôles de Hangar\n(la relecture et l'antivirus du\nservice).\n\nEt même ces contrôles ne garantissent\npas qu'un programme soit sûr. Ajoutez-la\nseulement si vous faites confiance à son\nauteur.
+; \n\nLo que instales de esta fuente viene\ndirecto de GitHub: no pasa por los\ncontroles de Hangar (la revisión y el\nantivirus del servicio).\n\nY ni siquiera esos controles garantizan\nque un programa sea seguro. Añádela solo\nsi te fías de su autor.
+MSG_1797
+Ceci vient de vos propres sources,\ndirectement de GitHub :\n
+; Esto viene de tus fuentes propias,\ndirecto de GitHub:\n
+MSG_1798
+\n\nCela ne passe pas par les contrôles de\nHangar (la relecture et l'antivirus du\nservice), et ces contrôles ne\ngarantissent pas non plus qu'un\nprogramme soit sûr.\nL'installer ?
+; \n\nNo pasa por los controles de Hangar (la\nrevisión y el antivirus del servicio), y\nesos controles tampoco garantizan que un\nprograma sea seguro.\n¿Lo instalo?
+MSG_1799
+ n'est plus dans vos propres sources
+;  ya no está en tus fuentes propias
+MSG_1800
+ce n'est pas dans le catalogue de Hangar
+; no es del catálogo de Hangar
+MSG_1801
+_Installer|_Annuler
+; _Instalar|_Cancelar
+MSG_1802
+Sources propres...
+; Fuentes propias...
+MSG_1803
+Hangar : sources propres
+; Hangar: fuentes propias
+MSG_1804
+Dépôts GitHub que vous ajoutez vous-même, seulement sur\ncet Amiga. Hangar installe la dernière version qui a\nun .lha. Ils ne passent pas par les contrôles de Hangar.
+; Repositorios de GitHub que añades tú, solo en este\nAmiga. Hangar instala la última release que traiga\nun .lha. No pasan por los controles de Hangar.
+MSG_1805
+GitHub :
+; GitHub:
+MSG_1806
+_Ajouter
+; _Añadir
+MSG_1807
+_Installer la choisie
+; _Instalar la elegida
+MSG_1808
+_Retirer la choisie
+; _Quitar la elegida
+MSG_1809
+_Fermer
+; _Cerrar
+MSG_1810
+_OK
+; _Vale
+MSG_1811
+_L'ajouter|_Annuler
+; _Añadirla|_Cancelar
+MSG_1812
+Source ajoutée : 
+; Fuente añadida: 
+MSG_1813
+Pour l'utiliser, il faut AmiSSL : GitHub ne répond\nqu'en https. Installez-le depuis Hangar (cherchez AmiSSL).
+; Para usarla hace falta AmiSSL: GitHub solo contesta\npor https. Instálalo desde Hangar (búscalo como AmiSSL).
+MSG_1814
+Source retirée (ce qui en a été installé reste) : 
+; Fuente quitada (lo instalado de ella se queda): 
+MSG_1815
+(aucune)
+; (ninguna)
+MSG_1816
+installé : 
+; instalado: 
+MSG_1817
+pas installé
+; sin instalar
+MSG_1818
+De vos propres sources (sans les contrôles de Hangar)
+; De tus fuentes propias (sin los controles de Hangar)
+MSG_1819
+Pour l'utiliser, il faut AmiSSL (GitHub ne répond qu'en https).
+; Para usarla hace falta AmiSSL (GitHub solo contesta por https).
+MSG_1820
+ n'est pas dans vos propres sources (FUENTE les liste)
+;  no está en tus fuentes propias (FUENTE las lista)
+MSG_1821
+FUENTE seule les liste ; FUENTE ADD Auteur/Dépôt, FUENTE REMOVE Auteur/Dépôt, FUENTE INSTALL Auteur/Dépôt
+; FUENTE sola las lista; FUENTE AÑADE Autor/Repo, FUENTE QUITA Autor/Repo, FUENTE INSTALA Autor/Repo
+MSG_1822
+Impossible de consulter une de vos sources : 
+; No se pudo mirar una fuente propia: 
+MSG_1823
+_L'ajouter|*_Annuler
+; _Añadirla|*_Cancelar

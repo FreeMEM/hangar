@@ -1,0 +1,420 @@
+# Fuentes propias: repositorios de GitHub que el usuario añade solo en su Amiga, como las sources.list de Ubuntu (lo
+# pidió Ferrán García). No pasan por el servicio de Hangar: el Amiga pregunta él mismo a GitHub (https: hace falta
+# AmiSSL) por la última release que trae un .lha, y la instala como un paquete más, sin manifiesto (como lo de Aminet
+# que no lo trae: su Installer si lo tiene, o su cajón).
+#
+#   ENVARC:Hangar/fuentes      una por línea: "github Autor/Repo" ("#" empieza un comentario)
+#
+# Para el resolutor y la base, cada una es el repositorio "github:autor/repo" con prioridad 5: por debajo de main (20)
+# y de aminet (10), así que un nombre pedido sin "@" nunca sale de una fuente propia, y lo de una fuente propia se
+# actualiza solo de ella (la base apunta de dónde vino). Al servicio no se le pregunta nunca por lo de estas fuentes.
+#
+# Lo de estas fuentes no pasa por los controles del servicio (revisión y antivirus): se avisa al añadir una y antes
+# de instalar o actualizar algo de ella (fuente_aviso_anadir, fuente_aviso_instalar).
+
+import "api.dash"
+import "formato.dash"
+import "lib/json.dash"
+
+const FUENTE_PRIORIDAD = 5
+var fuentes_fichero: String = "ENVARC:Hangar/fuentes"
+var fuentes_api: String = "https://api.github.com"      # ENV:Hangar/github lo cambia (las pruebas)
+var fuente_error: String = ""
+
+# Lo que se sabe de la última release de una fuente
+struct FuenteRelease
+    error: String           # "" si vale
+    entrada: Entrada
+    etiqueta: String        # la etiqueta de la release (v1.2)
+    fichero: String         # el nombre del .lha
+end
+
+# "https://github.com/Autor/Repo(.git)(/...)", "github.com/Autor/Repo" o "Autor/Repo" -> "Autor/Repo"; "" si no vale
+func fuente_normalizar(t: String) -> String
+    u = str_trim(t)
+    while str_ends(u, "/")
+        u = u[:u.length - 1]
+    end
+    for pre in ["https://", "http://"]
+        if str_starts(str_lower(u), pre)
+            u = u[pre.length:]
+        end
+    end
+    if str_starts(str_lower(u), "www.")
+        u = u[4:]
+    end
+    if str_starts(str_lower(u), "github.com/")
+        u = u[11:]
+    end
+    partes = str_split(u, "/")
+    if partes.length < 2
+        return ""
+    end
+    o = partes[0]
+    r = partes[1]
+    if str_ends(str_lower(r), ".git")
+        r = r[:r.length - 4]
+    end
+    if not _fuente_trozo(o) or not _fuente_trozo(r)
+        return ""
+    end
+    return o + "/" + r
+end
+
+func _fuente_trozo(s: String) -> Bool
+    if s.length == 0 or s.length > 100 or str_starts(s, ".")
+        return false
+    end
+    letras = "abcdefghijklmnopqrstuvwxyz0123456789-_."
+    b = str_lower(s)
+    i = 0
+    while i < b.length
+        if str_find(letras, b[i:i + 1]) < 0
+            return false
+        end
+        i = i + 1
+    end
+    return true
+end
+
+# Las fuentes guardadas, como "Autor/Repo" (sin repetir, sin mirar mayúsculas)
+func fuentes_leer() -> [String]
+    var r: [String] = []
+    if not file_exists(fuentes_fichero)
+        return r
+    end
+    for l0 in str_split(file_read_text(fuentes_fichero), "\n")
+        l = l0
+        h = str_find(l, "#")
+        if h >= 0
+            l = l[:h]
+        end
+        l = str_trim(l)
+        if str_starts(str_lower(l), "github ")
+            ar = fuente_normalizar(l[7:])
+            if ar != "" and fuente_indice(r, ar) < 0
+                r.push(ar)
+            end
+        end
+    end
+    return r
+end
+
+func fuente_indice(l: [String], ar: String) -> Int
+    i = 0
+    while i < l.length
+        if str_lower(l[i]) == str_lower(ar)
+            return i
+        end
+        i = i + 1
+    end
+    return -1
+end
+
+func fuentes_guardar(l: [String]) -> Bool
+    t = "# Fuentes propias de Hangar: solo en este Amiga, sin pasar por el servicio de Hangar.\n# Una por línea: github Autor/Repo\n"
+    for ar in l
+        t = t + "github " + ar + "\n"
+    end
+    p = str_find(fuentes_fichero, ":")
+    if p > 0
+        b = str_find(fuentes_fichero[p + 1:], "/")
+        if b > 0
+            dir_create(fuentes_fichero[:p + 1 + b])
+        end
+    end
+    ok = file_write_text(fuentes_fichero, t)
+    # y en ENV: (lo que se usa hasta reiniciar)
+    if str_starts(fuentes_fichero, "ENVARC:")
+        dir_create("ENV:Hangar")
+        file_write_text("ENV:" + fuentes_fichero[7:], t)
+    end
+    return ok
+end
+
+# Añade una fuente: "" si se añadió; si no, el motivo
+func fuente_anadir(t: String) -> String
+    ar = fuente_normalizar(t)
+    if ar == ""
+        return tr(1784, "eso no es un repositorio de GitHub (escribe Autor/Repo o su dirección)")
+    end
+    l = fuentes_leer()
+    if fuente_indice(l, ar) >= 0
+        return ar + tr(1785, " ya está en tus fuentes")
+    end
+    l.push(ar)
+    if not fuentes_guardar(l)
+        return tr(1786, "no se pudo guardar ") + fuentes_fichero
+    end
+    return ""
+end
+
+func fuente_quitar(ar: String) -> Bool
+    l = fuentes_leer()
+    i = fuente_indice(l, ar)
+    if i < 0
+        return false
+    end
+    var n: [String] = []
+    j = 0
+    while j < l.length
+        if j != i
+            n.push(l[j])
+        end
+        j = j + 1
+    end
+    return fuentes_guardar(n)
+end
+
+# El repositorio (para el resolutor y la base) de una fuente: "github:autor/repo"
+func fuente_repo(ar: String) -> String
+    return "github:" + str_lower(ar)
+end
+
+func es_fuente_propia(repo: String) -> Bool
+    return str_starts(repo, "github:")
+end
+
+# La fuente guardada de un repositorio "github:autor/repo" (con sus mayúsculas); "" si ya no está en la lista
+func fuente_de_repo(repo: String) -> String
+    for ar in fuentes_leer()
+        if fuente_repo(ar) == repo
+            return ar
+        end
+    end
+    return ""
+end
+
+# El nombre del paquete: el del repo, en minúsculas y con lo que no vale cambiado por "-" (26 como mucho)
+func fuente_nombre(ar: String) -> String
+    p = str_find(ar, "/")
+    n = str_lower(ar[p + 1:])
+    letras = "abcdefghijklmnopqrstuvwxyz0123456789-_.+"
+    t = ""
+    i = 0
+    while i < n.length and t.length < 26
+        c = n[i:i + 1]
+        if str_find(letras, c) < 0
+            c = "-"
+        end
+        if t.length == 0 and str_find("abcdefghijklmnopqrstuvwxyz0123456789", c) < 0
+            c = ""
+        end
+        t = t + c
+        i = i + 1
+    end
+    for f in [".info", ".new", ".old", ".pkg"]
+        if str_ends(t, f)
+            t = t[:t.length - f.length] + "-" + f[1:]
+        end
+    end
+    if t == ""
+        t = "github"
+    end
+    return t
+end
+
+# El número de un paquete de una fuente propia: negativo (los del catálogo son positivos: nunca se confunden ni se
+# preguntan al servicio) y siempre el mismo para la misma fuente
+func fuente_id(ar: String) -> Int
+    h = sha256_text("github:" + str_lower(ar))
+    n = 0
+    i = 0
+    while i < 7
+        n = n * 16 + str_find("0123456789abcdef", str_lower(h[i:i + 1]))
+        i = i + 1
+    end
+    return -(n + 2)
+end
+
+# Una etiqueta que el autor mueve con cada compilación ("nightly", "latest"...): no es una versión
+func _fuente_rodante(tag: String) -> Bool
+    t = str_lower(str_trim(tag))
+    if t in ["latest", "continuous", "tip", "dev", "unstable"]
+        return true
+    end
+    return str_find(t, "nightly") >= 0 or str_find(t, "snapshot") >= 0
+end
+
+# Si una etiqueta trae alguna cifra (una versión de verdad, no "estable" ni "nightly-builds")
+func _fuente_con_cifra(tag: String) -> Bool
+    i = 0
+    while i < tag.length
+        c = str_code(tag, i)
+        if c >= 48 and c <= 57
+            return true
+        end
+        i = i + 1
+    end
+    return false
+end
+
+# Si una release vale en la pasada n: 1, las normales con versión en la etiqueta; 2, también las de prueba
+# (prerelease: muchos programas del Amiga salen así); 3, cualquiera que no sea borrador ni rodante (su versión, la fecha)
+func _fuente_release_vale(rel: Json, n: Int) -> Bool
+    tag = json_get_str(rel, "tag_name")
+    if json_get_bool(rel, "draft") or _fuente_rodante(tag)
+        return false
+    end
+    if n == 3
+        return true
+    end
+    if not _fuente_con_cifra(tag)
+        return false
+    end
+    return n == 2 or not json_get_bool(rel, "prerelease")
+end
+
+# La versión de una etiqueta: sin la v ni prefijos como "release-"; lo que no vale en una versión pasa a "."; si no
+# queda una versión, la fecha de la release (2026.11.26)
+func fuente_version_de(tag: String, fecha: String) -> String
+    t = str_trim(tag)
+    r = t
+    for pre in ["release-", "release_", "release", "version-", "version", "rel-"]
+        if r.length > pre.length and str_lower(r[:pre.length]) == pre
+            r = r[pre.length:]
+            break
+        end
+    end
+    while r.length > 0 and (r[0:1] == "v" or r[0:1] == "V")
+        r = r[1:]
+    end
+    v = ""
+    i = 0
+    while i < r.length
+        c = r[i:i + 1]
+        if str_find("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-+~", c) < 0
+            c = "."
+        end
+        v = v + c
+        i = i + 1
+    end
+    if v.length > 64
+        v = v[:64]
+    end
+    if not formato_version_valida(v) and fecha.length >= 10
+        v = fecha[0:4] + "." + fecha[5:7] + "." + fecha[8:10]
+    end
+    return v
+end
+
+# El .lha de una release: de los que dicen 68k, m68k, amigaos3 u os3 (si hay), el de nombre más corto (el normal
+# cuando hay variantes); nil si no trae ninguno
+func fuente_elegir_lha(assets: Json) -> Json
+    var lha: [Json] = []
+    var de68k: [Json] = []
+    i = 0
+    while i < json_length(assets)
+        a = json_at(assets, i)
+        n = str_lower(json_get_str(a, "name"))
+        if str_ends(n, ".lha") or str_ends(n, ".lzh")
+            lha.push(a)
+            if str_find(n, "68k") >= 0 or str_find(n, "amigaos3") >= 0 or str_find(n, "os3") >= 0
+                de68k.push(a)
+            end
+        end
+        i = i + 1
+    end
+    c = lha
+    if de68k.length > 0
+        c = de68k
+    end
+    var mejor: Json = nil
+    for a in c
+        if mejor == nil or json_get_str(a, "name").length < json_get_str(mejor, "name").length
+            mejor = a
+        end
+    end
+    return mejor
+end
+
+# De la lista de releases de GitHub (su JSON), la entrada del paquete: la más reciente que traiga un .lha, mejor una
+# normal con versión en la etiqueta; si no hay, una de prueba; si tampoco, cualquiera que no sea borrador ni rodante
+# (YAM: su "nightly-builds", de prueba y sin versión, va antes que la 2.9p1)
+func fuente_de_releases(ar: String, texto: String) -> FuenteRelease
+    r = FuenteRelease("", nil, "", "")
+    j = json_parse(texto)
+    if j == nil or j.kind != JSON_ARRAY
+        r.error = tr(1787, "GitHub no dio la lista de releases")
+        return r
+    end
+    for pasada in (1..3)
+        i = 0
+        while i < json_length(j)
+            rel = json_at(j, i)
+            tag = json_get_str(rel, "tag_name")
+            if _fuente_release_vale(rel, pasada)
+                a = fuente_elegir_lha(json_get(rel, "assets"))
+                if a != nil
+                    e = formato_entrada_vacia()
+                    e.nombre = fuente_nombre(ar)
+                    e.version = fuente_version_de(tag, json_get_str(rel, "published_at"))
+                    e.id = fuente_id(ar)
+                    e.arquitectura = api2_arquitectura_fuente()
+                    e.url = json_get_str(a, "browser_download_url")
+                    e.tamano = json_get_int(a, "size")
+                    d = str_lower(json_get_str(a, "digest"))
+                    if str_starts(d, "sha256:") and d.length == 71
+                        e.sha256 = d[7:]
+                    end
+                    p = str_find(ar, "/")
+                    e.autor = utf8_to_latin1(ar[:p])
+                    e.corto = tr(1788, "De GitHub: ") + ar
+                    e.declarado = false
+                    r.entrada = e
+                    r.etiqueta = utf8_to_latin1(tag)
+                    r.fichero = utf8_to_latin1(json_get_str(a, "name"))
+                    if not str_starts(e.url, "https://") and not str_starts(e.url, "http://")
+                        r.error = tr(1789, "la release no dice de dónde bajar el .lha")
+                    elif not formato_version_valida(e.version)
+                        r.error = tr(1790, "la release no tiene una versión que se pueda leer: ") + r.etiqueta
+                    end
+                    return r
+                end
+            end
+            i = i + 1
+        end
+    end
+    r.error = tr(1791, "no tiene ninguna release con un .lha")
+    return r
+end
+
+func api2_arquitectura_fuente() -> String
+    return "m68k-amigaos"
+end
+
+# Sin AmiSSL no hay https: GitHub solo contesta por https (las pruebas, por http, sí)
+func fuentes_sin_ssl() -> Bool
+    return str_starts(fuentes_api, "https://") and library_version("amisslmaster.library") < 0
+end
+
+# Pregunta a GitHub por la última release de una fuente
+func fuente_release(ar: String) -> FuenteRelease
+    if fuentes_sin_ssl()
+        return FuenteRelease(tr(1792, "para GitHub hace falta AmiSSL (https); instálalo desde Hangar"), nil, "", "")
+    end
+    r = cert_get(fuentes_api + "/repos/" + ar + "/releases?per_page=5", API_ESPERA_MS)
+    if r.error != ""
+        return FuenteRelease(r.error, nil, "", "")
+    end
+    if r.estado == 404
+        return FuenteRelease(tr(1793, "GitHub no conoce ") + ar, nil, "", "")
+    end
+    if r.estado == 403 or r.estado == 429
+        return FuenteRelease(tr(1794, "GitHub no contesta más por ahora (pide esperar una hora)"), nil, "", "")
+    end
+    if r.estado != 200
+        return FuenteRelease(tr(1795, "GitHub contestó ") + str_from_int(r.estado, 10), nil, "", "")
+    end
+    return fuente_de_releases(ar, http_texto(r))
+end
+
+# El aviso al añadir una fuente (obligatorio: lo pidió el usuario)
+func fuente_aviso_anadir(ar: String) -> String
+    return "\33c" + ar + tr(1796, "\n\nLo que instales de esta fuente viene\ndirecto de GitHub: no pasa por los\ncontroles de Hangar (la revisión y el\nantivirus del servicio).\n\nY ni siquiera esos controles garantizan\nque un programa sea seguro. Añádela solo\nsi te fías de su autor.")
+end
+
+# El aviso antes de instalar o actualizar algo de una fuente propia
+func fuente_aviso_instalar(lista: String) -> String
+    return tr(1797, "Esto viene de tus fuentes propias,\ndirecto de GitHub:\n") + lista + tr(1798, "\n\nNo pasa por los controles de Hangar (la\nrevisión y el antivirus del servicio), y\nesos controles tampoco garantizan que un\nprograma sea seguro.\n¿Lo instalo?")
+end

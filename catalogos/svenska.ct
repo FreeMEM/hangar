@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (04.12.2026)
+## version $VER: Hangar.catalog 1.0 (05.12.2026)
 ## language svenska
 ## codeset 0
 ;
@@ -2084,3 +2084,123 @@ Väntar på servern
 MSG_1783
 Pratar med servern...
 ; Hablando con el servidor...
+MSG_1784
+det är inget GitHub-förråd (skriv Ägare/Repo eller dess adress)
+; eso no es un repositorio de GitHub (escribe Autor/Repo o su dirección)
+MSG_1785
+ finns redan bland dina källor
+;  ya está en tus fuentes
+MSG_1786
+kunde inte spara 
+; no se pudo guardar 
+MSG_1787
+GitHub gav inte listan över utgåvor
+; GitHub no dio la lista de releases
+MSG_1788
+Från GitHub: 
+; De GitHub: 
+MSG_1789
+utgåvan säger inte var .lha-filen hämtas
+; la release no dice de dónde bajar el .lha
+MSG_1790
+utgåvan har ingen begriplig version: 
+; la release no tiene una versión que se pueda leer: 
+MSG_1791
+har ingen utgåva med en .lha
+; no tiene ninguna release con un .lha
+MSG_1792
+GitHub kräver AmiSSL (https); installera det från Hangar
+; para GitHub hace falta AmiSSL (https); instálalo desde Hangar
+MSG_1793
+GitHub känner inte till 
+; GitHub no conoce 
+MSG_1794
+GitHub svarar inte mer just nu (ber dig vänta en timme)
+; GitHub no contesta más por ahora (pide esperar una hora)
+MSG_1795
+GitHub svarade 
+; GitHub contestó 
+MSG_1796
+\n\nDet du installerar från den här källan\nkommer direkt från GitHub: det går inte\ngenom Hangars kontroller (granskningen\noch tjänstens virusskanning).\n\nOch inte ens de kontrollerna garanterar\natt ett program är säkert. Lägg bara\ntill den om du litar på upphovspersonen.
+; \n\nLo que instales de esta fuente viene\ndirecto de GitHub: no pasa por los\ncontroles de Hangar (la revisión y el\nantivirus del servicio).\n\nY ni siquiera esos controles garantizan\nque un programa sea seguro. Añádela solo\nsi te fías de su autor.
+MSG_1797
+Det här kommer från dina egna källor,\ndirekt från GitHub:\n
+; Esto viene de tus fuentes propias,\ndirecto de GitHub:\n
+MSG_1798
+\n\nDet går inte genom Hangars kontroller\n(granskningen och tjänstens\nvirusskanning), och de kontrollerna\ngaranterar inte heller att ett program\när säkert.\nInstallera?
+; \n\nNo pasa por los controles de Hangar (la\nrevisión y el antivirus del servicio), y\nesos controles tampoco garantizan que un\nprograma sea seguro.\n¿Lo instalo?
+MSG_1799
+ finns inte längre bland dina egna källor
+;  ya no está en tus fuentes propias
+MSG_1800
+finns inte i Hangars katalog
+; no es del catálogo de Hangar
+MSG_1801
+_Installera|_Avbryt
+; _Instalar|_Cancelar
+MSG_1802
+Egna källor...
+; Fuentes propias...
+MSG_1803
+Hangar: egna källor
+; Hangar: fuentes propias
+MSG_1804
+GitHub-förråd som du själv lägger till, bara på den här\nAmigan. Hangar installerar den senaste utgåvan som har\nen .lha. De går inte genom Hangars kontroller.
+; Repositorios de GitHub que añades tú, solo en este\nAmiga. Hangar instala la última release que traiga\nun .lha. No pasan por los controles de Hangar.
+MSG_1805
+GitHub:
+; GitHub:
+MSG_1806
+_Lägg till
+; _Añadir
+MSG_1807
+_Installera den valda
+; _Instalar la elegida
+MSG_1808
+_Ta bort den valda
+; _Quitar la elegida
+MSG_1809
+_Stäng
+; _Cerrar
+MSG_1810
+_OK
+; _Vale
+MSG_1811
+_Lägg till|_Avbryt
+; _Añadirla|_Cancelar
+MSG_1812
+Källa tillagd: 
+; Fuente añadida: 
+MSG_1813
+För att använda den behövs AmiSSL: GitHub svarar bara\növer https. Installera det från Hangar (sök efter AmiSSL).
+; Para usarla hace falta AmiSSL: GitHub solo contesta\npor https. Instálalo desde Hangar (búscalo como AmiSSL).
+MSG_1814
+Källa borttagen (det du installerat från den blir kvar): 
+; Fuente quitada (lo instalado de ella se queda): 
+MSG_1815
+(ingen)
+; (ninguna)
+MSG_1816
+installerad: 
+; instalado: 
+MSG_1817
+inte installerad
+; sin instalar
+MSG_1818
+Från dina egna källor (utan Hangars kontroller)
+; De tus fuentes propias (sin los controles de Hangar)
+MSG_1819
+För att använda den behövs AmiSSL (GitHub svarar bara över https).
+; Para usarla hace falta AmiSSL (GitHub solo contesta por https).
+MSG_1820
+ finns inte bland dina egna källor (FUENTE listar dem)
+;  no está en tus fuentes propias (FUENTE las lista)
+MSG_1821
+FUENTE ensam listar dem; FUENTE ADD Ägare/Repo, FUENTE REMOVE Ägare/Repo, FUENTE INSTALL Ägare/Repo
+; FUENTE sola las lista; FUENTE AÑADE Autor/Repo, FUENTE QUITA Autor/Repo, FUENTE INSTALA Autor/Repo
+MSG_1822
+Kunde inte kontrollera en av dina egna källor: 
+; No se pudo mirar una fuente propia: 
+MSG_1823
+_Lägg till|*_Avbryt
+; _Añadirla|*_Cancelar

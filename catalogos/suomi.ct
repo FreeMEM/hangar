@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (04.12.2026)
+## version $VER: Hangar.catalog 1.0 (05.12.2026)
 ## language suomi
 ## codeset 0
 ;
@@ -2084,3 +2084,123 @@ Odotetaan palvelinta
 MSG_1783
 Yhdistetään palvelimeen...
 ; Hablando con el servidor...
+MSG_1784
+tämä ei ole GitHub-tietovarasto (kirjoita Omistaja/Repo tai sen osoite)
+; eso no es un repositorio de GitHub (escribe Autor/Repo o su dirección)
+MSG_1785
+ on jo lähteissäsi
+;  ya está en tus fuentes
+MSG_1786
+ei voitu tallentaa: 
+; no se pudo guardar 
+MSG_1787
+GitHub ei antanut julkaisuluetteloa
+; GitHub no dio la lista de releases
+MSG_1788
+GitHubista: 
+; De GitHub: 
+MSG_1789
+julkaisu ei kerro, mistä .lha ladataan
+; la release no dice de dónde bajar el .lha
+MSG_1790
+julkaisulla ei ole ymmärrettävää versiota: 
+; la release no tiene una versión que se pueda leer: 
+MSG_1791
+ei ole yhtään julkaisua, jossa on .lha
+; no tiene ninguna release con un .lha
+MSG_1792
+GitHub vaatii AmiSSL:n (https); asenna se Hangarilla
+; para GitHub hace falta AmiSSL (https); instálalo desde Hangar
+MSG_1793
+GitHub ei tunne: 
+; GitHub no conoce 
+MSG_1794
+GitHub ei vastaa nyt enempää (pyytää odottamaan tunnin)
+; GitHub no contesta más por ahora (pide esperar una hora)
+MSG_1795
+GitHub vastasi 
+; GitHub contestó 
+MSG_1796
+\n\nTästä lähteestä asentamasi tulee suoraan\nGitHubista: se ei kulje Hangarin\ntarkistusten läpi (palvelun tarkastus ja\nvirustorjunta).\n\nEivätkä edes ne tarkistukset takaa, että\nohjelma on turvallinen. Lisää se vain,\njos luotat sen tekijään.
+; \n\nLo que instales de esta fuente viene\ndirecto de GitHub: no pasa por los\ncontroles de Hangar (la revisión y el\nantivirus del servicio).\n\nY ni siquiera esos controles garantizan\nque un programa sea seguro. Añádela solo\nsi te fías de su autor.
+MSG_1797
+Tämä tulee omista lähteistäsi, suoraan\nGitHubista:\n
+; Esto viene de tus fuentes propias,\ndirecto de GitHub:\n
+MSG_1798
+\n\nSe ei kulje Hangarin tarkistusten läpi\n(palvelun tarkastus ja virustorjunta),\neivätkä nekään tarkistukset takaa, että\nohjelma on turvallinen.\nAsennetaanko?
+; \n\nNo pasa por los controles de Hangar (la\nrevisión y el antivirus del servicio), y\nesos controles tampoco garantizan que un\nprograma sea seguro.\n¿Lo instalo?
+MSG_1799
+ ei ole enää omissa lähteissäsi
+;  ya no está en tus fuentes propias
+MSG_1800
+ei ole Hangarin luettelossa
+; no es del catálogo de Hangar
+MSG_1801
+_Asenna|_Peruuta
+; _Instalar|_Cancelar
+MSG_1802
+Omat lähteet...
+; Fuentes propias...
+MSG_1803
+Hangar: omat lähteet
+; Hangar: fuentes propias
+MSG_1804
+GitHub-tietovarastot, jotka lisäät itse, vain tähän\nAmigaan. Hangar asentaa uusimman julkaisun, jossa\non .lha. Ne eivät kulje Hangarin tarkistusten läpi.
+; Repositorios de GitHub que añades tú, solo en este\nAmiga. Hangar instala la última release que traiga\nun .lha. No pasan por los controles de Hangar.
+MSG_1805
+GitHub:
+; GitHub:
+MSG_1806
+_Lisää
+; _Añadir
+MSG_1807
+_Asenna valittu
+; _Instalar la elegida
+MSG_1808
+_Poista valittu
+; _Quitar la elegida
+MSG_1809
+_Sulje
+; _Cerrar
+MSG_1810
+_OK
+; _Vale
+MSG_1811
+_Lisää|_Peruuta
+; _Añadirla|_Cancelar
+MSG_1812
+Lähde lisätty: 
+; Fuente añadida: 
+MSG_1813
+Sen käyttö vaatii AmiSSL:n: GitHub vastaa vain\nhttps:llä. Asenna se Hangarilla (hae AmiSSL).
+; Para usarla hace falta AmiSSL: GitHub solo contesta\npor https. Instálalo desde Hangar (búscalo como AmiSSL).
+MSG_1814
+Lähde poistettu (siitä asennettu jää): 
+; Fuente quitada (lo instalado de ella se queda): 
+MSG_1815
+(ei yhtään)
+; (ninguna)
+MSG_1816
+asennettu: 
+; instalado: 
+MSG_1817
+ei asennettu
+; sin instalar
+MSG_1818
+Omista lähteistäsi (ilman Hangarin tarkistuksia)
+; De tus fuentes propias (sin los controles de Hangar)
+MSG_1819
+Sen käyttö vaatii AmiSSL:n (GitHub vastaa vain https:llä).
+; Para usarla hace falta AmiSSL (GitHub solo contesta por https).
+MSG_1820
+ ei ole omissa lähteissäsi (FUENTE luettelee ne)
+;  no está en tus fuentes propias (FUENTE las lista)
+MSG_1821
+FUENTE yksinään luettelee ne; FUENTE ADD Omistaja/Repo, FUENTE REMOVE Omistaja/Repo, FUENTE INSTALL Omistaja/Repo
+; FUENTE sola las lista; FUENTE AÑADE Autor/Repo, FUENTE QUITA Autor/Repo, FUENTE INSTALA Autor/Repo
+MSG_1822
+Omaa lähdettä ei voitu tarkistaa: 
+; No se pudo mirar una fuente propia: 
+MSG_1823
+_Lisää|*_Peruuta
+; _Añadirla|*_Cancelar

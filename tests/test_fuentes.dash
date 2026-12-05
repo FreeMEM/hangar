@@ -1,0 +1,95 @@
+# Test: las fuentes propias (src/fuentes.dash). Las direcciones de GitHub se entienden de varias formas y lo que no
+# vale se rechaza; la lista se guarda sin repetir; el nombre del paquete y la versión salen limpios; de las releases
+# se salta el borrador y la "nightly" y vale el .lha de 68k con su huella; antes una normal con versión que una de prueba
+# o una sin cifras (YAM); el número es negativo y siempre el mismo.
+# expect-out: norm [Ferran/Lupa2] [Ferran/Lupa2] [Ferran/Lupa2] [] [] []
+# expect-out: lista 2 [Ferran/Lupa2] [Otro/x.y] err [si] [si] [si]
+# expect-out: quitada 1 [Otro/x.y]
+# expect-out: nombres [lupa2] [mi-prog] [x-info] [github]
+# expect-out: versiones [1.2] [0.16] [2.0.beta.3] [2026.11.26] [1.0]
+# expect-out: rel [lupa2] [1.1] [Lupa2-68k.lha] [https://x/68k] [120] [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] [no] []
+# expect-out: sin lha [no tiene ninguna release con un .lha]
+# expect-out: yam [2.9p1] [YAM29p1-AmigaOS3.lha] prueba [2.0b1] fecha [2026.12.01]
+# expect-out: id si si
+# expect-out: repo [github:ferran/lupa2] si no
+import "../src/fuentes.dash"
+
+Main
+    t = "norm"
+    for x in ["https://github.com/Ferran/Lupa2.git", "github.com/Ferran/Lupa2/releases", "Ferran/Lupa2", "Ferran", "../x/y", "a b/c"]
+        t = t + " [" + fuente_normalizar(x) + "]"
+    end
+    Print t
+    fuentes_fichero = "RAM:fu/fuentes"
+    file_delete(fuentes_fichero)
+    a = fuente_anadir("https://github.com/Ferran/Lupa2")
+    b = fuente_anadir("Otro/x.y")
+    c = fuente_anadir("ferran/lupa2")
+    d = fuente_anadir("nada")
+    l = fuentes_leer()
+    sa = "no"
+    if a == ""
+        sa = "si"
+    end
+    sb = "no"
+    if b == ""
+        sb = "si"
+    end
+    sc = "no"
+    if str_find(c, "ya está") >= 0
+        sc = "si"
+    end
+    sd = "no"
+    if d != ""
+        sd = "si"
+    end
+    Print "lista " + str_from_int(l.length, 10) + " [" + l[0] + "] [" + l[1] + "] err [" + sb + "] [" + sc + "] [" + sd + "]"
+    fuente_quitar("FERRAN/LUPA2")
+    l = fuentes_leer()
+    Print "quitada " + str_from_int(l.length, 10) + " [" + l[0] + "]"
+    Print "nombres [" + fuente_nombre("Ferran/Lupa2") + "] [" + fuente_nombre("a/Mi Prog") + "] [" + fuente_nombre("a/x.info") + "] [" + fuente_nombre("a/__") + "]"
+    Print "versiones [" + fuente_version_de("v1.2", "") + "] [" + fuente_version_de("release-0.16", "") + "] [" + fuente_version_de("2.0 beta 3", "") + "] [" + fuente_version_de("estable", "2026-11-26T10:00:00Z") + "] [" + fuente_version_de("V1.0", "") + "]"
+    j = "[{\"tag_name\":\"v9\",\"draft\":true,\"assets\":[{\"name\":\"a.lha\",\"size\":1,\"browser_download_url\":\"https://x/d\"}]},"
+    j = j + "{\"tag_name\":\"nightly\",\"draft\":false,\"assets\":[{\"name\":\"a.lha\",\"size\":1,\"browser_download_url\":\"https://x/n\"}]},"
+    j = j + "{\"tag_name\":\"v1.1\",\"draft\":false,\"published_at\":\"2026-12-01T10:00:00Z\",\"assets\":["
+    j = j + "{\"name\":\"src.zip\",\"size\":5,\"browser_download_url\":\"https://x/z\"},"
+    j = j + "{\"name\":\"Lupa2-PPC.lha\",\"size\":9,\"browser_download_url\":\"https://x/ppc\"},"
+    j = j + "{\"name\":\"Lupa2-68k.lha\",\"size\":120,\"browser_download_url\":\"https://x/68k\",\"digest\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]}]"
+    r = fuente_de_releases("Ferran/Lupa2", j)
+    dec = "si"
+    if not r.entrada.declarado
+        dec = "no"
+    end
+    Print "rel [" + r.entrada.nombre + "] [" + r.entrada.version + "] [" + r.fichero + "] [" + r.entrada.url + "] [" + str_from_int(r.entrada.tamano, 10) + "] [" + r.entrada.sha256 + "] [" + dec + "] [" + r.error + "]"
+    r = fuente_de_releases("a/b", "[{\"tag_name\":\"v1\",\"draft\":false,\"assets\":[{\"name\":\"x.zip\",\"size\":1,\"browser_download_url\":\"https://x/z\"}]}]")
+    Print "sin lha [" + r.error + "]"
+    y = "[{\"tag_name\":\"nightly-builds\",\"prerelease\":true,\"draft\":false,\"published_at\":\"2020-12-27T14:58:26Z\",\"assets\":[{\"name\":\"YAM210dev-AmigaOS3.lha\",\"size\":1,\"browser_download_url\":\"https://x/n\"}]},"
+    y = y + "{\"tag_name\":\"2.10b1\",\"prerelease\":true,\"draft\":false,\"assets\":[{\"name\":\"YAM210b1-AmigaOS3.lha\",\"size\":1,\"browser_download_url\":\"https://x/b\"}]},"
+    y = y + "{\"tag_name\":\"2.9p1\",\"prerelease\":false,\"draft\":false,\"assets\":[{\"name\":\"YAM29p1-AmigaOS3-debug.lha\",\"size\":1,\"browser_download_url\":\"https://x/d\"},{\"name\":\"YAM29p1-AmigaOS3.lha\",\"size\":1,\"browser_download_url\":\"https://x/y\"},{\"name\":\"YAM29p1-MorphOS.lha\",\"size\":1,\"browser_download_url\":\"https://x/m\"}]}]"
+    r = fuente_de_releases("jens-maus/yam", y)
+    t = "yam [" + r.entrada.version + "] [" + r.fichero + "]"
+    r = fuente_de_releases("a/b", "[{\"tag_name\":\"estable\",\"draft\":false,\"published_at\":\"2026-12-01T10:00:00Z\",\"assets\":[{\"name\":\"a.lha\",\"size\":1,\"browser_download_url\":\"https://x/e\"}]},{\"tag_name\":\"v2.0b1\",\"prerelease\":true,\"draft\":false,\"assets\":[{\"name\":\"a.lha\",\"size\":1,\"browser_download_url\":\"https://x/p\"}]}]")
+    t = t + " prueba [" + r.entrada.version + "]"
+    r = fuente_de_releases("a/b", "[{\"tag_name\":\"estable\",\"draft\":false,\"published_at\":\"2026-12-01T10:00:00Z\",\"assets\":[{\"name\":\"a.lha\",\"size\":1,\"browser_download_url\":\"https://x/e\"}]}]")
+    Print t + " fecha [" + r.entrada.version + "]"
+    i1 = fuente_id("Ferran/Lupa2")
+    i2 = fuente_id("ferran/lupa2")
+    s1 = "no"
+    if i1 < -1
+        s1 = "si"
+    end
+    s2 = "no"
+    if i1 == i2
+        s2 = "si"
+    end
+    Print "id " + s1 + " " + s2
+    p1 = "no"
+    if es_fuente_propia(fuente_repo("Ferran/Lupa2"))
+        p1 = "si"
+    end
+    p2 = "no"
+    if es_fuente_propia("main")
+        p2 = "si"
+    end
+    Print "repo [" + fuente_repo("Ferran/Lupa2") + "] " + p1 + " " + p2
+end

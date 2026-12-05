@@ -278,6 +278,39 @@ def respuesta2(ruta, cuerpo_post=None):
     return datos, firma
 
 
+# Un GitHub falso para las fuentes propias (tests/punta8.py): /gh/repos/<autor>/<repo>/releases como la API de GitHub.
+# Ferran/Lupa2: un borrador y una "nightly" (se saltan) delante de la v1.0, con un .lha de PPC y otro de 68k (vale el
+# de 68k) y su "digest"; en cuanto se baja la 1.0, sale la v1.1. Ferran/SinHuella: un .lha sin "digest" (el Amiga
+# calcula la huella). FALSO_REGISTRO=fichero: cada ruta pedida, una por línea (que al servicio no se le pregunte).
+import json as _json
+GH = {"lupa2": "1.0"}
+def _gh_lha(nombre, version):
+    return _paquete(nombre, [(f"{nombre}/{nombre}", _hunk + nombre.encode() + version.encode()),
+                             (f"{nombre}/{nombre}.info", b"icono " + version.encode()), (f"{nombre}.info", b"cajon")])
+GH_LHA = {f"Lupa2-68k-{v}.lha": _gh_lha("Lupa2", v) for v in ("1.0", "1.1")}
+GH_LHA["SinHuella.lha"] = _gh_lha("SinHuella", "2")
+def _gh_asset(nombre, digest=True):
+    d = GH_LHA.get(nombre, b"x" * 10)
+    a = {"name": nombre, "size": len(d), "browser_download_url": f"{B}/gh/dl/{nombre}"}
+    if digest:
+        a["digest"] = "sha256:" + _hashlib.sha256(d).hexdigest()
+    return a
+def gh_releases(autor, repo):
+    if (autor, repo) == ("Ferran", "Lupa2"):
+        v = GH["lupa2"]
+        return [{"tag_name": "v9.9", "draft": True, "assets": [_gh_asset(f"Lupa2-68k-{v}.lha")]},
+                {"tag_name": "nightly", "draft": False, "assets": [_gh_asset(f"Lupa2-68k-{v}.lha")]},
+                # de prueba y sin versión, como la "nightly-builds" de YAM: se salta (su .lha no existe)
+                {"tag_name": "nightly-builds", "prerelease": True, "draft": False, "published_at": "2020-12-27T14:58:26Z",
+                 "assets": [_gh_asset("Lupa2-68k-noche.lha")]},
+                {"tag_name": "v3.0b1", "prerelease": True, "draft": False, "assets": [_gh_asset("Lupa2-68k-3.0b1.lha")]},
+                {"tag_name": f"v{v}", "draft": False, "published_at": "2026-12-01T10:00:00Z",
+                 "assets": [_gh_asset("lupa2-src.zip"), _gh_asset("Lupa2-PPC.lha"), _gh_asset(f"Lupa2-68k-{v}.lha")]}]
+    if (autor, repo) == ("Ferran", "SinHuella"):
+        return [{"tag_name": "release-2", "draft": False, "assets": [_gh_asset("SinHuella.lha", digest=False)]}]
+    return None
+
+
 class Manejador(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -312,6 +345,19 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             time.sleep(float(os.environ["FALSO_LENTO"]))
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
+        if os.environ.get("FALSO_REGISTRO"):
+            with open(os.environ["FALSO_REGISTRO"], "a") as reg:
+                reg.write("GET " + self.path + "\n")
+        if u.path.startswith("/gh/repos/") and u.path.endswith("/releases"):
+            partes = u.path.split("/")
+            r = gh_releases(partes[3], partes[4])
+            if r is None:
+                return self.responder(404, '{"message":"Not Found"}', "application/json")
+            return self.responder(200, _json.dumps(r), "application/json; charset=utf-8")
+        if u.path.startswith("/gh/dl/") and u.path[7:] in GH_LHA:
+            if u.path[7:] == "Lupa2-68k-1.0.lha":
+                GH["lupa2"] = "1.1"
+            return self.responder(200, GH_LHA[u.path[7:]], "application/octet-stream")
         if u.path.startswith("/repo/") and u.path.endswith(("/keys", "/keys.sig")):
             texto, firma = keys(u.path.split("/")[2])
             return self.responder(200, firma if u.path.endswith(".sig") else texto)
@@ -446,6 +492,9 @@ class Manejador(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length", 0))
         crudo = self.rfile.read(n)
+        if os.environ.get("FALSO_REGISTRO"):
+            with open(os.environ["FALSO_REGISTRO"], "a") as reg:
+                reg.write("POST " + self.path + "\n" + crudo.decode("latin-1") + "\n")
         if self.path.startswith("/pkg/v2/"):
             datos, firma = respuesta2(self.path, crudo)
             return self.responder(200, datos, "text/plain; charset=utf-8", firma2=firma)

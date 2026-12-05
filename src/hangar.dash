@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.28.1"
+@version "Hangar 0.29.0"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -18,7 +18,7 @@ import "comunidad.dash"
 import "equipo.dash"
 import "amipkg.dash"
 
-const VERSION = "0.28.1"
+const VERSION = "0.29.0"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -91,6 +91,11 @@ const ID_EQUIPO = 85          # menú: Mi equipo
 const ID_EQ_MARCAR = 86       # su ventana: marcar o desmarcar lo elegido (o doble clic)
 const ID_EQ_INSTALAR = 87
 const ID_EQ_CERRAR = 88
+const ID_FUENTES = 89         # menú: Fuentes propias (fuentes.dash), y los botones de su ventana
+const ID_FU_ANADIR = 90
+const ID_FU_QUITAR = 91
+const ID_FU_INSTALAR = 92
+const ID_FU_CERRAR = 93
 
 # Lo que se baja: aquí se queda cada versión (para volver a ella) y aquí se descomprime antes de ponerla en su sitio
 const CACHE = "PROGDIR:Cache"
@@ -435,6 +440,24 @@ func ver_ficha(i: Int)
     espera_acabar()
 end
 
+# La ficha de lo instalado de una fuente propia, sin preguntar a nadie: lo que dice su recibo y su sitio en GitHub
+func ficha_de_propia(rec: Recibo) -> Ficha
+    f = ficha_vacia("")
+    f.id = rec.id
+    f.nombre = rec.nombre
+    f.version = rec.version
+    f.corto = tr(1788, "De GitHub: ") + rec.repo[7:]
+    f.web = "https://github.com/" + rec.repo[7:]
+    f.repo = rec.repo
+    f.pkg2 = recibo_clave(rec.nombre)
+    ar = fuente_de_repo(rec.repo)
+    if ar != ""
+        f.corto = tr(1788, "De GitHub: ") + ar
+        f.web = "https://github.com/" + ar
+    end
+    return f
+end
+
 func _ver_ficha(i: Int)
     if i < 0 or i >= actuales.length
         limpiar_ficha()
@@ -444,9 +467,13 @@ func _ver_ficha(i: Int)
     var f: Ficha = nil
     if viendo_instalados and i < instalados_vistos.length and instalados_vistos[i].id == actuales[i].id and instalados_vistos[i].repo != ""
         rec = instalados_vistos[i]
-        f = api_ficha_pkg(rec.repo, recibo_clave(rec.nombre))
-        if f.error != ""
-            f = api_ficha(actuales[i].id)
+        if es_fuente_propia(rec.repo)
+            f = ficha_de_propia(rec)
+        else
+            f = api_ficha_pkg(rec.repo, recibo_clave(rec.nombre))
+            if f.error != ""
+                f = api_ficha(actuales[i].id)
+            end
         end
     else
         f = api_ficha(actuales[i].id)
@@ -467,6 +494,8 @@ func _ver_ficha(i: Int)
         o = ""
         if f.repo == "aminet"
             o = tr(1393, "De Aminet")
+        elif es_fuente_propia(f.repo)
+            o = tr(1818, "De tus fuentes propias (sin los controles de Hangar)")
         elif f.repo != ""
             o = tr(1394, "De su autor")
             if f.verificado
@@ -488,14 +517,21 @@ func _ver_ficha(i: Int)
     if f.autor != ""
         d = d + tr(1039, "Autor: ") + corta(f.autor, a - 7) + "\n"
     end
-    linea_valoracion_vista = linea_valoracion(f.valoraciones, f.media10)
-    d = d + linea_valoracion_vista
-    # (en las pestañas no: la línea ensanchaba la ventana más que la pantalla de 640; se ven en su ventana)
-    if f.n_comentarios > 0 and ficha_junta
-        d = d + ", " + cuantos(f.n_comentarios, tr(1610, "comentario"), tr(1611, "comentarios"))
+    # (lo de una fuente propia no está en el servicio: ni valoraciones ni tamaño)
+    propia = f.id <= 0
+    linea_valoracion_vista = ""
+    if not propia
+        linea_valoracion_vista = linea_valoracion(f.valoraciones, f.media10)
+        d = d + linea_valoracion_vista
+        # (en las pestañas no: la línea ensanchaba la ventana más que la pantalla de 640; se ven en su ventana)
+        if f.n_comentarios > 0 and ficha_junta
+            d = d + ", " + cuantos(f.n_comentarios, tr(1610, "comentario"), tr(1611, "comentarios"))
+        end
+        d = d + "\n"
     end
-    d = d + "\n"
-    d = d + tr(1041, "Tamaño: ") + tamano_texto(f.tamano) + "\n"
+    if not propia or f.tamano > 0
+        d = d + tr(1041, "Tamaño: ") + tamano_texto(f.tamano) + "\n"
+    end
     if f.fecha != ""
         d = d + tr(1042, "Fecha: ") + f.fecha + "\n"
     end
@@ -722,7 +758,7 @@ func elegir_origen(pedido: String) -> String
     if a > 0
         nom = nom[:a]
     end
-    if nom == "hangar" or recibo_de(nom).repo != ""
+    if nom == "hangar" or recibo_de(nom).repo != "" or (a > 0 and es_fuente_propia(pedido[a + 1:]))
         return pedido
     end
     repos = plan2_repos_de(nom)
@@ -889,6 +925,21 @@ func es_subida(p: PkgPaso) -> Bool
     return r.id != 0 and version_mayor(p.entrada.e.version, version_instalada(r))
 end
 
+# Lo de las fuentes propias no pasa por los controles de Hangar: antes de instalarlo o actualizarlo se avisa siempre y
+# se pregunta (lo pidió el usuario). true si no hay nada de ellas en el plan o se acepta
+func propias_aceptadas() -> Bool
+    propias = ""
+    for p in resolutor_pasos
+        if p.tipo != "-" and p.tipo != "=" and es_fuente_propia(p.repo)
+            propias = propias + "\n  " + p.nombre + " (" + p.repo[7:] + ")"
+        end
+    end
+    if propias == ""
+        return true
+    end
+    return preguntar(fuente_aviso_instalar(propias), tr(1801, "_Instalar|_Cancelar")) == 1
+end
+
 func hacer_plan2(titulo: String)
     if resolutor_pasos.length == 0
         estado(tr(1073, "Nada que hacer"))
@@ -907,6 +958,10 @@ func hacer_plan2(titulo: String)
             dp = str_find(a, ": ")
             resumen = resumen + tr(1074, "\n  ojo: a ") + a[:dp] + tr(1075, " puede faltarle ") + aviso_legible(a[dp + 2:]) + tr(1076, " (lo dice su readme)")
         end
+    end
+    if not propias_aceptadas()
+        estado(tr(1077, "No se hizo"))
+        return
     end
     if resolutor_pasos.length > 1 or resolutor_pasos[0].tipo != "+" or vistos.length > 0
         if preguntar(titulo + ":" + resumen, tr(1363, "_Seguir|_Cancelar")) != 1
@@ -1091,8 +1146,10 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
     if not str_ends(destino, ":") and not str_ends(destino, "/")
         destino = destino + "/"
     end
-    # sin la huella que firma Hangar no se instala: no habría forma de saber que lo bajado es lo publicado
-    if f.sha256 == ""
+    # sin la huella que firma Hangar no se instala: no habría forma de saber que lo bajado es lo publicado. Lo de una
+    # fuente propia no lo firma Hangar (ya se avisó): vale la huella que da GitHub, o lo que se baje
+    propia = es_fuente_propia(f.repo)
+    if f.sha256 == "" and not propia
         estado_texto = tr(1091, "Hangar no da la huella (SHA-256) de ") + f.nombre + tr(1092, ": no se instala")
         estado(estado_texto)
         return false
@@ -1122,7 +1179,11 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
                 else
                     pv_tramo(50, 60)
                     estado(tr(1098, "Comprobando ") + f.nombre + tr(1099, " (SHA-256)..."))
-                    if api_sha256_fichero(temporal) != f.sha256
+                    huella = api_sha256_fichero(temporal)
+                    if propia and f.sha256 == ""
+                        f.sha256 = huella
+                    end
+                    if huella != f.sha256
                         mal = tr(1100, "Lo bajado no es lo que firmó Hangar (SHA-256 distinto)")
                     else
                         mal = ""
@@ -1142,8 +1203,10 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
             estado(estado_texto)
             return false
         end
-        # bajado: al contador de descargas del servidor (el usuario, 2026-11-22)
-        api_avisar_descarga(f.id, f.version)
+        # bajado: al contador de descargas del servidor (el usuario, 2026-11-22); lo de las fuentes propias, no
+        if not propia
+            api_avisar_descarga(f.id, f.version)
+        end
     end
     # su nota en la caché: el SHA-256 comprobado, el release y el epoch (para volver a esta versión sin red)
     file_write_text(temporal[:temporal.length - 4] + ".sha", f.sha256 + "\n" + str_from_int(f.release, 10) + "\n" + str_from_int(f.epoch, 10) + "\n" + f.version + "\n")
@@ -1950,6 +2013,13 @@ func ventana_o_nada() -> Int
     return w_ventana
 end
 
+# Si al mirar versiones no se pudo preguntar a una fuente propia (GitHub no contesta, o ya no está en la lista), se dice
+func aviso_fuentes()
+    if plan2_fuentes_error != ""
+        estado(tr(1822, "No se pudo mirar una fuente propia: ") + plan2_fuentes_error)
+    end
+end
+
 func _actualizar_todo() -> Bool
     mv = movidos_al_dia()
     # el formato 2: una pregunta firmada por repositorio y el plan del resolutor
@@ -1958,6 +2028,7 @@ func _actualizar_todo() -> Bool
         estado(tr(1140, "No se puede actualizar: ") + plan2_error)
         return false
     end
+    aviso_fuentes()
     if resolutor_pasos.length > 0
         instalado_bien = false
         hacer_plan2(tr(1141, "Actualizar todo"))
@@ -2781,6 +2852,114 @@ func ventana_certificados()
     end
 end
 
+# Las fuentes propias (fuentes.dash): repositorios de GitHub que el usuario añade solo en este Amiga. Modal, como la de
+# los certificados. Instalar cierra la ventana y luego instala la última release de la elegida.
+func ventana_fuentes()
+    w = mui_window_begin(tr(1803, "Hangar: fuentes propias"), 0)
+        mui_text(tr(1804, "Repositorios de GitHub que añades tú, solo en este\nAmiga. Hangar instala la última release que traiga\nun .lha. No pasan por los controles de Hangar."))
+        l = mui_list()
+        mui_hgroup_begin()
+            mui_label(tr(1805, "GitHub:"))
+            t = mui_string("", 200)
+            ba = mui_button(tr(1806, "_Añadir"))
+        mui_group_end()
+        mui_hgroup_begin()
+            bi = mui_button(tr(1807, "_Instalar la elegida"))
+            bq = mui_button(tr(1808, "_Quitar la elegida"))
+            bc = mui_button(tr(1809, "_Cerrar"))
+        mui_group_end()
+    mui_window_end()
+    fuentes_a_lista(l)
+    mui_on_press(ba, ID_FU_ANADIR)
+    mui_on_ack(t, ID_FU_ANADIR)
+    mui_on_press(bi, ID_FU_INSTALAR)
+    mui_on_press(bq, ID_FU_QUITAR)
+    mui_on_press(bc, ID_FU_CERRAR)
+    mui_on_close(w, ID_FU_CERRAR)
+    mui_window_size(w, 90, 75)
+    mui_window_modal(w)
+    mui_window_open(w)
+    mui_set_active(w, t)
+    var otros: [Int] = []
+    instalar_esta = ""
+    sigue = true
+    while sigue
+        ev = mui_wait_event()
+        if ev == ID_FU_ANADIR
+            ar = fuente_normalizar(mui_get_text(t))
+            if str_trim(mui_get_text(t)) == ""
+                ar = "-"
+            end
+            if ar == ""
+                mui_request(w, "Hangar", tr(1784, "eso no es un repositorio de GitHub (escribe Autor/Repo o su dirección)"), tr(1810, "_Vale"))
+            elif ar != "-" and mui_request(w, "Hangar", fuente_aviso_anadir(ar), tr(1823, "_Añadirla|*_Cancelar")) == 1
+                e = fuente_anadir(ar)
+                if e != ""
+                    mui_request(w, "Hangar", e, tr(1810, "_Vale"))
+                else
+                    mui_set_text(t, "")
+                    fuentes_a_lista(l)
+                    estado(tr(1812, "Fuente añadida: ") + ar)
+                    if fuentes_sin_ssl()
+                        mui_request(w, "Hangar", tr(1813, "Para usarla hace falta AmiSSL: GitHub solo contesta\npor https. Instálalo desde Hangar (búscalo como AmiSSL)."), tr(1810, "_Vale"))
+                    end
+                end
+            end
+        elif ev == ID_FU_QUITAR or ev == ID_FU_INSTALAR
+            v = mui_get_value(l)
+            ls = fuentes_leer()
+            if v >= 0 and v < ls.length
+                if ev == ID_FU_QUITAR
+                    fuente_quitar(ls[v])
+                    fuentes_a_lista(l)
+                    estado(tr(1814, "Fuente quitada (lo instalado de ella se queda): ") + ls[v])
+                else
+                    instalar_esta = ls[v]
+                    sigue = false
+                end
+            end
+        elif ev == ID_FU_CERRAR or ev == -1
+            sigue = false
+        elif ev > 0
+            otros.push(ev)
+        end
+    end
+    mui_window_dispose(w)
+    for x in otros
+        mui_post_event(x)
+    end
+    if instalar_esta != ""
+        instalar_fuente(instalar_esta)
+    end
+end
+
+# Una línea por fuente: la fuente y lo instalado de ella
+func fuentes_a_lista(l: Int)
+    mui_list_clear(l)
+    for ar in fuentes_leer()
+        mui_list_add(l, ar + "   " + fuente_estado(ar))
+    end
+    if mui_list_count(l) == 0
+        mui_list_add(l, tr(1815, "(ninguna)"))
+    end
+end
+
+# Lo instalado de una fuente ("instalado: nombre 1.2"), o "sin instalar"
+func fuente_estado(ar: String) -> String
+    rec = recibo_de(fuente_nombre(ar))
+    if rec.id != 0 and rec.repo == fuente_repo(ar)
+        return tr(1816, "instalado: ") + rec.nombre + " " + rec.version
+    end
+    return tr(1817, "sin instalar")
+end
+
+# Instala (o pone al día) la última release de una fuente propia
+func instalar_fuente(ar: String)
+    instalado_bien = false
+    instalar_pkg(fuente_nombre(ar) + "@" + fuente_repo(ar))
+    refrescar()
+end
+
 # Una línea por certificado guardado: el servidor, cuándo se aceptó y su huella
 func certs_a_lista(l: Int)
     mui_list_clear(l)
@@ -3130,6 +3309,9 @@ func actualizaciones()
     bien = plan2_actualizar()
     pv_cerrar()
     despues_de_progreso()
+    if bien
+        aviso_fuentes()
+    end
     if not bien
         lista_quieta(false)
         mas_apagado()
@@ -3292,6 +3474,9 @@ func actualizar_todo_ventana()
     bien = plan2_actualizar()
     pv_cerrar()
     despues_de_progreso()
+    if bien
+        aviso_fuentes()
+    end
     if not bien
         estado(tr(1658, "No se puede actualizar: ") + plan2_error)
         return
@@ -3553,7 +3738,7 @@ func tanda_preparar_y_hacer()
     end
     ds = tanda_decisiones()
     politica = ventana_tanda(ds, n)
-    if politica < 0
+    if politica < 0 or not propias_aceptadas()
         estado(tr(1694, "No se hizo"))
         return
     end
@@ -4579,7 +4764,8 @@ end
 # La ventana de los comentarios de la ficha: la lista y el elegido entero; con una cuenta, escribir uno, borrar el
 # propio o avisar de otro
 func ventana_comentarios()
-    if ficha_actual == nil
+    # lo de las fuentes propias (número de 0 para abajo) no está en el catálogo: no hay nada que mandar al servicio
+    if ficha_actual == nil or ficha_actual.id <= 0
         return
     end
     f = ficha_actual
@@ -4800,6 +4986,68 @@ func categoria_titulo(k: Int) -> String
     return tr(1406, "Desarrollo")
 end
 
+# FUENTE (las fuentes propias, fuentes.dash): sola, la lista; AÑADE x, QUITA x, INSTALA x. Añadir e instalar avisan
+# de que no pasa por los controles de Hangar: sin SI solo se avisa
+func orden_fuente(resto: String) -> Int
+    w = str_split(str_trim(resto), " ")
+    sub = ""
+    arg = ""
+    if w.length > 0
+        sub = str_upper(w[0])
+    end
+    if w.length > 1
+        arg = w[1]
+    end
+    if sub == ""
+        for ar in fuentes_leer()
+            Print ar + "   " + fuente_estado(ar)
+        end
+        return 0
+    end
+    # AÑADE: la Ñ llega según el Shell (Latin-1 o UTF-8, o sin ella: ANADE)
+    if sub == "ADD" or (str_starts(sub, "A") and str_ends(sub, "ADE") and sub.length <= 7)
+        ar = fuente_normalizar(arg)
+        if ar == ""
+            Print tr(1784, "eso no es un repositorio de GitHub (escribe Autor/Repo o su dirección)")
+            return 10
+        end
+        if preguntar(fuente_aviso_anadir(ar), tr(1811, "_Añadirla|_Cancelar")) != 1
+            return 5
+        end
+        e = fuente_anadir(ar)
+        if e != ""
+            Print e
+            return 10
+        end
+        Print tr(1812, "Fuente añadida: ") + ar
+        if fuentes_sin_ssl()
+            Print tr(1819, "Para usarla hace falta AmiSSL (GitHub solo contesta por https).")
+        end
+        return 0
+    end
+    ar = fuente_normalizar(arg)
+    l = fuentes_leer()
+    i = fuente_indice(l, ar)
+    if ar == "" or i < 0
+        Print arg + tr(1820, " no está en tus fuentes propias (FUENTE las lista)")
+        return 10
+    end
+    ar = l[i]
+    if sub == "QUITA" or sub == "REMOVE"
+        fuente_quitar(ar)
+        Print tr(1814, "Fuente quitada (lo instalado de ella se queda): ") + ar
+        return 0
+    elif sub == "INSTALA" or sub == "INSTALL"
+        instalar_fuente(ar)
+        if instalado_bien
+            return 0
+        end
+        return 5
+    end
+    Print tr(1821, "FUENTE sola las lista; FUENTE AÑADE Autor/Repo, FUENTE QUITA Autor/Repo, FUENTE INSTALA Autor/Repo")
+    return 5
+end
+
 # Las órdenes en portugués, a su nombre de siempre (la ayuda del catálogo portugués las da así)
 func orden_portugues(q: String) -> String
     if q == "APAGA"
@@ -4946,11 +5194,14 @@ func orden(palabras: [String]) -> Int
             mui_window_activate(w_ventana)
         end
         return 0
+    elif que == "FUENTE" or que == "FUENTES" or que == "SOURCE" or que == "SOURCES"
+        return orden_fuente(resto)
     elif que == "VERSION"
         Print "Hangar " + VERSION
         return 0
     end
     Print tr(1280, "Órdenes: BUSCA texto, INSTALA nombre, QUITA nombre, ACTUALIZA, LISTA, VERIFICA, DESHAZ, RETEN nombre, SUELTA nombre, VUELVE nombre, VERSION")
+    Print tr(1821, "FUENTE sola las lista; FUENTE AÑADE Autor/Repo, FUENTE QUITA Autor/Repo, FUENTE INSTALA Autor/Repo")
     Print tr(1281, "Con SI se acepta lo que se preguntaría (sin él solo se enseña); DESTINO=Work: dónde instalar.")
     Print tr(1282, "QUITA deja lo que el programa puso en LIBS:, C:, DEVS:... (otros pueden usarlo); con SISTEMA lo quita también.")
     Print tr(1436, "Si un paquete trae varias versiones de una librería, VARIANTE=nombre elige cuál va al sistema (HB020, o su ruta).")
@@ -4987,6 +5238,11 @@ Main
     b = env_get("Hangar/servidor")
     if b != ""
         api_base = b
+    end
+    # otro sitio para la API de GitHub (las fuentes propias): el de las pruebas
+    gh = str_trim(env_get("Hangar/github"))
+    if gh != ""
+        fuentes_api = gh
     end
     # otra clave de confianza ("id hexadecimal"): para un repositorio de pruebas (tests/punta.py)
     k = str_trim(env_get("Hangar/clave"))
@@ -5073,6 +5329,7 @@ Main
             mui_menu_item(tr(1494, "Dónde mirar el disco..."), "D", ID_DISCO)
             mui_menu_item(tr(1291, "Limpiar la caché"), "L", ID_LIMPIAR)
             mui_menu_item(tr(1454, "Certificados aceptados..."), "", ID_CERTIFICADOS)
+            mui_menu_item(tr(1802, "Fuentes propias..."), "", ID_FUENTES)
             mui_menu_separator()
             # lo del programa elegido, aparte: "Retener" pegado a "Actualizar todo" se elegía sin querer
             mui_menu_item(tr(1292, "Retener o soltar el elegido"), "R", ID_RETENER)
@@ -5409,6 +5666,8 @@ Main
             limpiar_cache()
         elif ev == ID_CERTIFICADOS
             ventana_certificados()
+        elif ev == ID_FUENTES
+            ventana_fuentes()
         elif ev == ID_EQUIPO
             ventana_equipo()
         elif ev == ID_VERIFICAR

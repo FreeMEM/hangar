@@ -1388,3 +1388,83 @@ MSG_1782 (1782//)
 Esperando al servidor
 MSG_1783 (1783//)
 Hablando con el servidor...
+MSG_1784 (1784//)
+eso no es un repositorio de GitHub (escribe Autor/Repo o su dirección)
+MSG_1785 (1785//)
+ ya está en tus fuentes
+MSG_1786 (1786//)
+no se pudo guardar 
+MSG_1787 (1787//)
+GitHub no dio la lista de releases
+MSG_1788 (1788//)
+De GitHub: 
+MSG_1789 (1789//)
+la release no dice de dónde bajar el .lha
+MSG_1790 (1790//)
+la release no tiene una versión que se pueda leer: 
+MSG_1791 (1791//)
+no tiene ninguna release con un .lha
+MSG_1792 (1792//)
+para GitHub hace falta AmiSSL (https); instálalo desde Hangar
+MSG_1793 (1793//)
+GitHub no conoce 
+MSG_1794 (1794//)
+GitHub no contesta más por ahora (pide esperar una hora)
+MSG_1795 (1795//)
+GitHub contestó 
+MSG_1796 (1796//)
+\n\nLo que instales de esta fuente viene\ndirecto de GitHub: no pasa por los\ncontroles de Hangar (la revisión y el\nantivirus del servicio).\n\nY ni siquiera esos controles garantizan\nque un programa sea seguro. Añádela solo\nsi te fías de su autor.
+MSG_1797 (1797//)
+Esto viene de tus fuentes propias,\ndirecto de GitHub:\n
+MSG_1798 (1798//)
+\n\nNo pasa por los controles de Hangar (la\nrevisión y el antivirus del servicio), y\nesos controles tampoco garantizan que un\nprograma sea seguro.\n¿Lo instalo?
+MSG_1799 (1799//)
+ ya no está en tus fuentes propias
+MSG_1800 (1800//)
+no es del catálogo de Hangar
+MSG_1801 (1801//)
+_Instalar|_Cancelar
+MSG_1802 (1802//)
+Fuentes propias...
+MSG_1803 (1803//)
+Hangar: fuentes propias
+MSG_1804 (1804//)
+Repositorios de GitHub que añades tú, solo en este\nAmiga. Hangar instala la última release que traiga\nun .lha. No pasan por los controles de Hangar.
+MSG_1805 (1805//)
+GitHub:
+MSG_1806 (1806//)
+_Añadir
+MSG_1807 (1807//)
+_Instalar la elegida
+MSG_1808 (1808//)
+_Quitar la elegida
+MSG_1809 (1809//)
+_Cerrar
+MSG_1810 (1810//)
+_Vale
+MSG_1811 (1811//)
+_Añadirla|_Cancelar
+MSG_1812 (1812//)
+Fuente añadida: 
+MSG_1813 (1813//)
+Para usarla hace falta AmiSSL: GitHub solo contesta\npor https. Instálalo desde Hangar (búscalo como AmiSSL).
+MSG_1814 (1814//)
+Fuente quitada (lo instalado de ella se queda): 
+MSG_1815 (1815//)
+(ninguna)
+MSG_1816 (1816//)
+instalado: 
+MSG_1817 (1817//)
+sin instalar
+MSG_1818 (1818//)
+De tus fuentes propias (sin los controles de Hangar)
+MSG_1819 (1819//)
+Para usarla hace falta AmiSSL (GitHub solo contesta por https).
+MSG_1820 (1820//)
+ no está en tus fuentes propias (FUENTE las lista)
+MSG_1821 (1821//)
+FUENTE sola las lista; FUENTE AÑADE Autor/Repo, FUENTE QUITA Autor/Repo, FUENTE INSTALA Autor/Repo
+MSG_1822 (1822//)
+No se pudo mirar una fuente propia: 
+MSG_1823 (1823//)
+_Añadirla|*_Cancelar

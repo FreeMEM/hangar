@@ -6,6 +6,7 @@ import "api2.dash"
 import "resolutor.dash"
 import "recibos.dash"
 import "versiones.dash"
+import "fuentes.dash"
 
 # Este Amiga, para el resolutor (las librerías se miran de verdad: resolutor_libs_reales)
 func maquina_real() -> Maquina
@@ -46,6 +47,34 @@ func _plan2_empezar()
     for r in api2_repos
         resolutor_repo(r.nombre, r.prioridad, r.protegido)
     end
+    # las fuentes propias, por debajo (fuentes.dash); y las de lo instalado de una que ya se quitó de la lista: sigue
+    # siendo de ella (no le llega como actualización otro con su nombre)
+    var vistas: [String] = []
+    for ar in fuentes_leer()
+        vistas.push(fuente_repo(ar))
+        resolutor_repo(fuente_repo(ar), FUENTE_PRIORIDAD, false)
+    end
+    for rec in recibos_todos()
+        if es_fuente_propia(rec.repo) and not (rec.repo in vistas)
+            vistas.push(rec.repo)
+            resolutor_repo(rec.repo, FUENTE_PRIORIDAD, false)
+        end
+    end
+end
+
+# Mete en la caché del resolutor la última release de una fuente propia ("github:autor/repo"), preguntando a GitHub;
+# "" si se pudo, o el motivo
+func plan2_fuente_traer(repo: String) -> String
+    ar = fuente_de_repo(repo)
+    if ar == ""
+        return repo[7:] + tr(1799, " ya no está en tus fuentes propias")
+    end
+    rel = fuente_release(ar)
+    if rel.error != ""
+        return ar + ": " + rel.error
+    end
+    resolutor_meter(repo, rel.entrada)
+    return ""
 end
 
 func _plan2_instalados()
@@ -152,6 +181,19 @@ func plan2_instalar(pedido: String) -> Bool
     a = str_find(n, "@")
     if a > 0
         n = n[:a]
+    end
+    # de una fuente propia: solo a GitHub (al servicio no se le pregunta por ello)
+    if a > 0 and es_fuente_propia(pedido[a + 1:])
+        plan2_error = plan2_fuente_traer(pedido[a + 1:])
+        if plan2_error != ""
+            return false
+        end
+        _plan2_instalados()
+        if resolutor_instalar(pedido)
+            return true
+        end
+        plan2_error = resolutor_error
+        return false
     end
     e = api2_traer(n)
     # lo instalado que dice sustituir: su entrada, para comparar el autor (Replaces en Aminet)
@@ -274,19 +316,41 @@ func plan2_varios(nombres: [String]) -> Bool
     return false
 end
 
+# Lo que no se pudo mirar de las fuentes propias al ponerlo todo al día ("" si nada)
+var plan2_fuentes_error: String = ""
+
 # El plan para ponerlo todo al día
 func plan2_actualizar() -> Bool
     plan2_error = ""
     _plan2_empezar()
     # una pregunta por repositorio con todo lo instalado: lo que tiene versión más nueva
     lista = ""
+    var propias: [String] = []
     for rec in recibos_todos()
-        lista = lista + recibo_clave(rec.nombre) + " " + version_instalada(rec) + " " + str_from_int(rec.lanzamiento, 10) + "\n"
+        if es_fuente_propia(rec.repo)
+            if not (rec.repo in propias)
+                propias.push(rec.repo)
+            end
+        else
+            lista = lista + recibo_clave(rec.nombre) + " " + version_instalada(rec) + " " + str_from_int(rec.lanzamiento, 10) + "\n"
+        end
     end
-    if lista == ""
+    # lo de las fuentes propias, a GitHub (si una falla, lo demás sigue: queda dicho en plan2_fuentes_error)
+    plan2_fuentes_error = ""
+    for repo in propias
+        latido()
+        e = plan2_fuente_traer(repo)
+        if e != "" and plan2_fuentes_error == ""
+            plan2_fuentes_error = e
+        end
+    end
+    if lista == "" and propias.length == 0
         return true
     end
     for r in api2_repos
+        if lista == ""
+            break
+        end
         x = api2_actualizaciones(r, lista)
         if x.error != ""
             plan2_error = x.error
