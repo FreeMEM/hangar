@@ -212,14 +212,20 @@ FICHAS_AUTOR = {
     "6105": ("aminet", "Fantasma", "1.0", "Ana", False),
     "6106": ("github", "Fantasma", "2.0", "Ana", False),
     "6107": ("aminet", "IconPrueba_46.4", "46.4.605", "Peter Keunecke", False),
+    "6108": ("aminet", "Lupa", "1.1.12", "Pancho Manera / Pal-N Studios", False),
+    "6109": ("github", "Lupa", "1.1.9", "Pal-N Studios", True),
 }
 # lo que la de IconPrueba pone en el sistema (Choice), como IconLib
 ELIGE_AUTOR = {"6107": "elige\tLIBS:iconprueba.library = IconPrueba_46.4/Libs/iconprueba.library\n"
                        "elige\tLIBS:iconprueba.library = IconPrueba_46.4/Libs/68000/iconprueba.library\n"}
+# en el índice, las dos (la de Aminet si también la publica su autor), con el número de su versión, no el del catálogo
+# (como el servicio: /ficha-pkg las encuentra por su nombre)
+_gemelos = {_n for _f, _n, _v, _a, _ver in FICHAS_AUTOR.values() if _f == "github"}
 for _i, (_f, _n, _v, _a, _ver) in FICHAS_AUTOR.items():
-    if _f == "github":
-        REPO2["main"][_n.lower()] = (f"Name: {_n.lower()}\nVersion: {_v}\nRelease: 1\nId: {_i}\nUrl: http://x/{_n}.lha\n"
-                                    f"Size: 5\nSha256: cc\nAuthor: {_a}\n")
+    if _f == "github" or _n in _gemelos:
+        REPO2["main" if _f == "github" else "aminet"][_n.lower()] = (
+            f"Name: {_n.lower()}\nVersion: {_v}\nRelease: 1\nId: 9{_i}\nUrl: http://x/{_n}.lha\n"
+            f"Size: 5\nSha256: cc\nAuthor: {_a}\n")
 
 
 def respuesta2(ruta, cuerpo_post=None):

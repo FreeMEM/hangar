@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.29.0"
+@version "Hangar 0.30.0"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -18,7 +18,7 @@ import "comunidad.dash"
 import "equipo.dash"
 import "amipkg.dash"
 
-const VERSION = "0.29.0"
+const VERSION = "0.30.0"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -659,6 +659,7 @@ func instalar()
         plan2_id_v1 = f.id
         plan2_titulo_v1 = f.nombre
         plan2_nombre_v1 = f.pkg2
+        plan2_repo_v1 = f.repo
         i = -1
         if not cli
             i = mui_get_value(w_lista)
@@ -750,19 +751,38 @@ func _instalar_pkg(pedido: String)
     hacer_plan2(verbo + pedido)
 end
 
-# Contra la suplantación: si el nombre está en Aminet y también entre los programas de autores, se pregunta de dónde
-# (lo instalado sigue en su sitio sin preguntar; y Hangar se pone al día desde el suyo). "" si se cancela.
+# Si el nombre está en Aminet y también entre los programas de autores: si los dos son del mismo autor (verificado),
+# sin preguntar, del sitio con la versión más nueva (si empatan, de lo instalado o de su autor); si no, contra la
+# suplantación, se pregunta de dónde (lo instalado sigue en su sitio sin preguntar; y Hangar se pone al día desde el
+# suyo). "" si se cancela.
 func elegir_origen(pedido: String) -> String
     nom = pedido
     a = str_find(nom, "@")
     if a > 0
         nom = nom[:a]
     end
-    if nom == "hangar" or recibo_de(nom).repo != "" or (a > 0 and es_fuente_propia(pedido[a + 1:]))
+    rec = recibo_de(nom)
+    if nom == "hangar" or es_fuente_propia(rec.repo) or (a > 0 and es_fuente_propia(pedido[a + 1:]))
         return pedido
     end
     repos = plan2_repos_de(nom)
     if repos.length < 2
+        return pedido
+    end
+    de_autor = ""
+    for r in repos
+        if r != "aminet" and de_autor == ""
+            de_autor = r
+        end
+    end
+    if repos.length == 2 and ("aminet" in repos) and mismo_autor(de_autor, nom)
+        desde = de_autor
+        if rec.repo in repos
+            desde = rec.repo
+        end
+        return nom + "@" + origen_mas_nuevo(nom, desde, 0, "", 0)
+    end
+    if rec.repo != ""
         return pedido
     end
     var botones: [String] = []

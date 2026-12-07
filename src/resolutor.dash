@@ -187,6 +187,11 @@ func resolutor_en_cache(repo: String, nombre: String) -> Int
     return n
 end
 
+# La entrada que se instalaría de un paquete desde un repositorio, con lo que hay en la caché; nil si no está
+func resolutor_mejor(repo: String, nombre: String) -> EntradaRepo
+    return _mejor_de(repo, nombre)
+end
+
 func resolutor_instalado(i: PkgInstalado)
     _instalados.push(i)
 end

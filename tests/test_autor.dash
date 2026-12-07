@@ -1,14 +1,25 @@
 # Test: lo apuntado desde Aminet que su autor publica también en Hangar (src/plan2.dash, recibos_al_autor; lo contó
 # Ferrán García): Trasfondo, del mismo autor y verificado, pasa a su repositorio (main) con su número; MCP no (en main
 # es de otro autor, el juego de Aminet no es la commodity) ni Fantasma (su autor no está verificado). La segunda vez
-# no se pregunta nada.
+# no se pregunta nada. Lo que está en los dos sitios y es del mismo autor sale del de la versión más nueva
+# (origen_mas_nuevo; lo pidió el usuario): Lupa de Aminet (1.1.12, la de su autor es la 1.1.9; en Aminet firman dos y
+# en Hangar uno de ellos), Trasfondo de su autor;
+# MCP y Fantasma, del suyo. Al actualizar, Lupa apuntada en main pasa a la de Aminet.
 # emu-server: falso.py 47131
 # expect-out: autor: freemem | jorg sixt
+# expect-out: autores: pancho manera|pal-n studios / a|b|c|d / si no
 # expect-out: pasados 1
-# expect-out: trasfondo main 6102
+# expect-out: trasfondo main 96102
 # expect-out: mcp aminet 6103
 # expect-out: fantasma aminet 6105
 # expect-out: otra vez 0
+# expect-out: lupa desde main: aminet
+# expect-out: lupa desde aminet: aminet
+# expect-out: trasfondo desde aminet: main
+# expect-out: mcp desde main: main
+# expect-out: fantasma desde aminet: aminet
+# expect-out: ya con la 1.1.12: main
+# expect-out: ^ lupa 1.1.9 -> 1.1.12 aminet
 import "../src/plan2.dash"
 
 func apuntar(id: Int, nombre: String)
@@ -32,6 +43,15 @@ Main
     var rz: [String] = ["6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1"]
     api2_raices = rz
     Print "autor: " + autor_limpio(" FreeMEM <hola@freemem.space>") + " | " + autor_limpio("Jorg Sixt (jorg@x.de)")
+    sn = "no"
+    if autores_comunes("Pal-N Studios", "Pancho Manera / Pal-N Studios")
+        sn = "si"
+    end
+    sn2 = "no"
+    if autores_comunes("Otro", "Jorg Sixt")
+        sn2 = "si"
+    end
+    Print "autores: " + str_join(autores_de("Pancho Manera / Pal-N Studios"), "|") + " / " + str_join(autores_de("A & B, C and D <d@x.org>"), "|") + " / " + sn + " " + sn2
     apuntar(6101, "Trasfondo")
     apuntar(6103, "MCP")
     apuntar(6105, "Fantasma")
@@ -41,4 +61,25 @@ Main
         Print n + " " + r.repo + " " + str_from_int(r.id, 10)
     end
     Print "otra vez " + str_from_int(recibos_al_autor(), 10)
+    for d in [["lupa", "main"], ["lupa", "aminet"], ["trasfondo", "aminet"], ["mcp", "main"], ["fantasma", "aminet"]]
+        plan2_repos_de(d[0])
+        Print d[0] + " desde " + d[1] + ": " + origen_mas_nuevo(d[0], d[1], 0, "", 0)
+    end
+    # lo instalado ya en la versión de Aminet: no hay nada más nuevo, se queda
+    plan2_repos_de("lupa")
+    Print "ya con la 1.1.12: " + origen_mas_nuevo("lupa", "main", 0, "1.1.12", 1)
+    # al ponerlo todo al día, lo de Lupa apuntado en main (su autor) llega de Aminet
+    var fs: [String] = []
+    r = recibo_nuevo(96109, "Lupa", "1.1.9", "RAM:Prog/", fs)
+    r.repo = "main"
+    recibo_guardar(r)
+    if plan2_actualizar()
+        for l in resolutor_lineas()
+            if str_starts(l, "^ lupa")
+                Print l
+            end
+        end
+    else
+        Print "error " + plan2_error
+    end
 end

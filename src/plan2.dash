@@ -77,6 +77,10 @@ func plan2_fuente_traer(repo: String) -> String
     return ""
 end
 
+# Al ponerlo todo al día, lo que está en Aminet y también de su autor sigue al de la versión más nueva
+# (origen_mas_nuevo)
+var plan2_cruzar: Bool = false
+
 func _plan2_instalados()
     for rec in recibos_todos()
         n = recibo_clave(rec.nombre)
@@ -92,6 +96,9 @@ func _plan2_instalados()
                     end
                 end
             end
+        end
+        if plan2_cruzar and not rec.retenido
+            repo = origen_mas_nuevo(n, repo, rec.epoch, version_instalada(rec), rec.lanzamiento)
         end
         resolutor_instalado(PkgInstalado(n, rec.epoch, version_instalada(rec), rec.lanzamiento, repo, motivo_razon(rec.motivo), rec.retenido or (n in plan2_dejar)))
     end
@@ -110,6 +117,7 @@ var plan2_error: String = ""
 var plan2_id_v1: Int = 0
 var plan2_nombre_v1: String = ""
 var plan2_titulo_v1: String = ""      # su nombre del catálogo, con sus mayúsculas ("Boot_Star", no "boot_star")
+var plan2_repo_v1: String = ""        # su repositorio: si se instala de otro (el de la versión más nueva), su número no vale
 
 # Pide lo que falta según el error del resolutor; false si no hay nada más que pedir
 func _plan2_pedir(e: String, pedidos: [String]) -> Bool
@@ -253,7 +261,9 @@ func plan2_tanda(dejar: [String]) -> Bool
     plan2_error = ""
     plan2_dejar = dejar
     resolutor_olvidar_instalados()
+    plan2_cruzar = true
     _plan2_instalados()
+    plan2_cruzar = false
     var nada: [String] = []
     plan2_dejar = nada
     var pedidos: [String] = []
@@ -360,7 +370,9 @@ func plan2_actualizar() -> Bool
             resolutor_meter(r.nombre, en)
         end
     end
+    plan2_cruzar = true
     _plan2_instalados()
+    plan2_cruzar = false
     var pedidos: [String] = []
     vueltas = 0
     while vueltas < 16
@@ -408,7 +420,9 @@ func ficha_de_entrada(x: EntradaRepo) -> Ficha
         titulo = rec.nombre
     end
     if rec.id == 0 and plan2_id_v1 != 0 and e.nombre == plan2_nombre_v1
-        id = plan2_id_v1
+        if plan2_repo_v1 == "" or plan2_repo_v1 == x.repo
+            id = plan2_id_v1
+        end
         if plan2_titulo_v1 != "" and str_lower(plan2_titulo_v1) == str_lower(e.nombre)
             titulo = plan2_titulo_v1
         end
@@ -550,6 +564,110 @@ func autor_limpio(a: String) -> String
     return str_lower(str_trim(t))
 end
 
+# Los nombres de un campo de autor, limpios: "Pancho Manera / Pal-N Studios" da los dos (Lupa: en Aminet firman los
+# dos y en Hangar el estudio). Se separan por "/", "&", ",", ";" y " and "
+func autores_de(a: String) -> [String]
+    t = str_replace(a, " and ", "/")
+    for c in ["&", ",", ";"]
+        t = str_replace(t, c, "/")
+    end
+    var r: [String] = []
+    for p in str_split(t, "/")
+        n = autor_limpio(p)
+        if n != "" and not (n in r)
+            r.push(n)
+        end
+    end
+    return r
+end
+
+# Si dos campos de autor tienen algún nombre en común
+func autores_comunes(a: String, b: String) -> Bool
+    otros = autores_de(b)
+    for x in autores_de(a)
+        if x in otros
+            return true
+        end
+    end
+    return false
+end
+
+# Si lo de un programa en Aminet y lo de su autor en otro repositorio (main) son del mismo: su autor está verificado y
+# es el mismo que firma lo de Aminet (contra la suplantación: nadie cuela lo suyo con el nombre de otro). Por su nombre
+# del formato 2 (/ficha-pkg: el número de una entrada es el de su versión, no el del catálogo). Una pregunta por
+# nombre y repositorio; si el servicio no contesta, no (y se vuelve a preguntar la próxima vez). Basta un nombre en
+# común (autores_comunes)
+var _mismo_si: [String] = []
+var _mismo_no: [String] = []
+
+func mismo_autor(repo: String, nombre: String) -> Bool
+    if repo == "aminet" or es_fuente_propia(repo)
+        return false
+    end
+    k = repo + " " + nombre
+    if k in _mismo_si
+        return true
+    end
+    if k in _mismo_no
+        return false
+    end
+    suya = api_ficha_pkg(repo, nombre)
+    if suya.error != ""
+        return false
+    end
+    de_aminet = api_ficha_pkg("aminet", nombre)
+    if de_aminet.error != ""
+        return false
+    end
+    if suya.verificado and autores_comunes(suya.autor, de_aminet.autor)
+        _mismo_si.push(k)
+        return true
+    end
+    _mismo_no.push(k)
+    return false
+end
+
+# De dónde sacar un programa que está en Aminet y también de su autor (del mismo, mismo_autor): del sitio con la
+# versión más nueva en la caché del resolutor. Desde el que tiene (desde) solo se cambia si el otro es más nuevo que
+# lo de allí y que lo instalado (version, "" si nada); si empatan o hay duda, se queda. Lo pidió el usuario: "la
+# versión más nueva es la que debería siempre instalarse, sea la de aminet o la del autor"
+func origen_mas_nuevo(nombre: String, desde: String, epoch: Int, version: String, release: Int) -> String
+    if desde != "aminet" and _repo_de(desde) == nil
+        return desde
+    end
+    otro = ""
+    for r in api2_repos
+        if r.nombre != desde and (desde == "aminet" or r.nombre == "aminet") and resolutor_en_cache(r.nombre, nombre) > 0
+            if otro != ""
+                return desde
+            end
+            otro = r.nombre
+        end
+    end
+    if otro == ""
+        return desde
+    end
+    b = resolutor_mejor(otro, nombre)
+    if b == nil
+        return desde
+    end
+    a = resolutor_mejor(desde, nombre)
+    if a != nil and version_entera(b.e.epoch, b.e.version, b.e.release, a.e.epoch, a.e.version, a.e.release) <= 0
+        return desde
+    end
+    if version != "" and version_entera(b.e.epoch, b.e.version, b.e.release, epoch, version, release) <= 0
+        return desde
+    end
+    de_autor = desde
+    if desde == "aminet"
+        de_autor = otro
+    end
+    if not mismo_autor(de_autor, nombre)
+        return desde
+    end
+    return otro
+end
+
 # Lo apuntado desde Aminet que su autor publica también en Hangar con el mismo nombre (Trasfondo, de FreeMEM): pasa
 # a su repositorio, y así la ficha de Míos es la suya (no la vieja de Aminet), la lista lo marca con "*" y las
 # versiones nuevas llegan de allí (lo contó Ferrán García). Contra la suplantación, solo si su autor está
@@ -579,9 +697,7 @@ func recibos_al_autor() -> Int
                 for e in x.entradas
                     for r in cuales
                         if r.repo == "aminet" and recibo_clave(r.nombre) == e.nombre and e.id > 0
-                            suya = api_ficha(e.id)
-                            de_aminet = api_ficha(r.id)
-                            if suya.error == "" and de_aminet.error == "" and suya.verificado and autor_limpio(suya.autor) != "" and autor_limpio(suya.autor) == autor_limpio(de_aminet.autor)
+                            if mismo_autor(rp.nombre, e.nombre)
                                 r.repo = rp.nombre
                                 r.id = e.id
                                 if recibo_guardar(r)
