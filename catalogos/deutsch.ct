@@ -2204,3 +2204,15 @@ Eine eigene Quelle konnte nicht geprüft werden:
 MSG_1823
 _Hinzufügen|*_Abbrechen
 ; _Añadirla|*_Cancelar
+MSG_1824
+Nicht genug Speicher, um es zu installieren in 
+; No hay memoria para instalarlo en 
+MSG_1825
+ es braucht 
+;  hacen falta 
+MSG_1826
+ KB und frei sind 
+;  KB y quedan 
+MSG_1827
+ KB (ohne 1 MB, das für das System frei bleibt)
+;  KB (sin contar 1 MB que se deja libre para el sistema)

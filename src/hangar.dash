@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.30.0"
+@version "Hangar 0.30.1"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -18,7 +18,7 @@ import "comunidad.dash"
 import "equipo.dash"
 import "amipkg.dash"
 
-const VERSION = "0.30.0"
+const VERSION = "0.30.1"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -719,7 +719,7 @@ func _instalar_pkg(pedido: String)
     # un volumen que no existe (DESTINO=Work: en un Amiga sin Work:): el sistema pediría el disco y Hangar se quedaría
     # esperando; path_free_kb no lo pide. RAM: siempre vale
     v = volumen_de(destino_elegido())
-    if v != "" and str_upper(v) != "RAM:" and prueba_libre_kb < 0 and path_free_kb(v) < 0
+    if v != "" and not es_ram(v) and prueba_libre_kb < 0 and path_free_kb(v) < 0
         estado_texto = tr(1059, "El volumen ") + v + tr(1060, " no está: no se puede instalar en ") + destino_elegido()
         estado(estado_texto)
         return
@@ -813,8 +813,8 @@ func volumen_de(ruta: String) -> String
 end
 
 # Si el plan cabe: lo que ocupa instalado, por volumen de destino, y en la caché el .lha y lo descomprimido del mayor
-# (se borra al acabar cada uno). "" si cabe o no se sabe (sin Installed-Size, un volumen que no se puede leer, o RAM:,
-# que crece sola); si no, qué falta.
+# (se borra al acabar cada uno). "" si cabe o no se sabe (sin Installed-Size o un volumen que no se puede leer); en RAM:,
+# que crece con la memoria, si deja libre la reserva para el sistema. Si no, qué falta.
 var prueba_libre_kb: Int = -1     # gancho de prueba (ESPACIO=N): lo libre de cada volumen, en KB
 
 func _libre_kb(v: String) -> Int
@@ -822,6 +822,61 @@ func _libre_kb(v: String) -> Int
         return prueba_libre_kb
     end
     return path_free_kb(v)
+end
+
+# RAM: crece con la memoria: al instalar allí tiene que quedar memoria para el sistema. Sin ella, el Amiga se caía al
+# primer aviso que no podía dibujar (YAM en RAM: con 10 MB: división por cero dentro de intuition.library, 2026-12-05)
+const RESERVA_MEMORIA_KB = 1024
+var prueba_memoria_kb: Int = -1   # gancho de prueba (MEMORIA=N): la memoria libre, en KB
+
+func es_ram(v: String) -> Bool
+    u = str_upper(v)
+    return u == "RAM:" or u == "RAM DISK:"
+end
+
+func _memoria_libre_kb() -> Int
+    if prueba_memoria_kb >= 0
+        return prueba_memoria_kb
+    end
+    return (mem_fast_free() + mem_chip_free()) / 1024
+end
+
+# "" si caben kb en RAM: dejando la reserva; si no, qué falta
+func falta_memoria(v: String, kb: Int) -> String
+    libre = _memoria_libre_kb() - RESERVA_MEMORIA_KB
+    if libre < 0
+        libre = 0
+    end
+    if kb <= libre
+        return ""
+    end
+    return tr(1824, "No hay memoria para instalarlo en ") + v + tr(1825, " hacen falta ") + str_from_int(kb, 10) + tr(1826, " KB y quedan ") + str_from_int(libre, 10) + tr(1827, " KB (sin contar 1 MB que se deja libre para el sistema)")
+end
+
+# Si lo descomprimido cabe en el destino: con el tamaño de verdad, que de las fuentes propias y de lo que no dice su
+# Installed-Size no se sabe hasta aquí. "" si cabe o no se sabe
+func falta_sitio_puestos(destino: String, puestos: [String]) -> String
+    v = volumen_de(destino)
+    if v == ""
+        return ""
+    end
+    bytes = 0
+    for x in puestos
+        t = file_size(x)
+        if t > 0
+            bytes = bytes + t
+        end
+    end
+    # cada fichero ocupa además su cabecera y el resto de su último bloque
+    kb = (bytes + puestos.length * 512 + 1023) / 1024
+    if es_ram(v)
+        return falta_memoria(v, kb)
+    end
+    libre = _libre_kb(v)
+    if libre >= 0 and kb > libre
+        return tr(1066, "No hay sitio en ") + v + tr(1067, " hacen falta ") + str_from_int(kb, 10) + tr(1068, " KB y quedan ") + str_from_int(libre, 10) + " KB"
+    end
+    return ""
 end
 
 func plan2_falta_espacio() -> String
@@ -847,7 +902,13 @@ func plan2_falta_espacio() -> String
     i = 0
     while i < vols.length
         v = vols[i]
-        if v != "" and str_upper(v) != "RAM:"
+        if es_ram(v) and kb[i] > 0
+            fm = falta_memoria(v, kb[i])
+            if fm != ""
+                return fm
+            end
+        end
+        if v != "" and not es_ram(v)
             libre = _libre_kb(v)
             hace = kb[i]
             # el mismo volumen que la caché (lo libre coincide): se suma lo de la caché
@@ -864,7 +925,7 @@ func plan2_falta_espacio() -> String
         # en el volumen de destino, si allí cabe también esto (además de lo que se instala en él)
         vd = volumen_de(destino_elegido())
         libre_d = -1
-        if vd != "" and str_upper(vd) != "RAM:"
+        if vd != "" and not es_ram(vd)
             libre_d = _libre_kb(vd)
         end
         hace_d = cache_kb
@@ -1295,6 +1356,14 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
         end
     end
     puestos = sin_manifiesto
+    # con lo descomprimido delante, si cabe (antes de escribir nada: si no, se para limpio y todo queda como antes)
+    if not str_starts(str_lower(f.instala), "installer ")
+        fs = falta_sitio_puestos(destino, puestos)
+        if fs != ""
+            estado_texto = fs
+            return false
+        end
+    end
     var escritos: [String] = []
     var configs: [String] = []
     # de los ajustes del usuario que se quedan: su ruta y el CRC del que trae el paquete (el de la base es ese: si no,
@@ -5111,7 +5180,7 @@ func orden(palabras: [String]) -> Int
             cli_variantes.push(p[9:])
         elif str_starts(str_upper(p), "VARIANT=")
             cli_variantes.push(p[8:])
-        elif str_starts(str_upper(p), "CORTE=") or str_starts(str_upper(p), "CORTE_DESHAZ=") or str_starts(str_upper(p), "ESPACIO=")
+        elif str_starts(str_upper(p), "CORTE=") or str_starts(str_upper(p), "CORTE_DESHAZ=") or str_starts(str_upper(p), "ESPACIO=") or str_starts(str_upper(p), "MEMORIA=")
             i = i      # ganchos de la prueba de cortes, ya leídos al empezar
         else
             if resto != ""
@@ -5314,6 +5383,8 @@ Main
             tr_corte_deshacer = Int(w[13:])
         elif str_starts(w, "ESPACIO=")
             prueba_libre_kb = Int(w[8:])
+        elif str_starts(w, "MEMORIA=")
+            prueba_memoria_kb = Int(w[8:])
         end
         ai = ai + 1
     end

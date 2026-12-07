@@ -2204,3 +2204,15 @@ Could not check one of your own sources:
 MSG_1823
 _Add it|*_Cancel
 ; _Añadirla|*_Cancelar
+MSG_1824
+Not enough memory to install it in 
+; No hay memoria para instalarlo en 
+MSG_1825
+ it needs 
+;  hacen falta 
+MSG_1826
+ KB and there are 
+;  KB y quedan 
+MSG_1827
+ KB left (not counting 1 MB kept free for the system)
+;  KB (sin contar 1 MB que se deja libre para el sistema)

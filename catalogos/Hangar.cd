@@ -1468,3 +1468,11 @@ MSG_1822 (1822//)
 No se pudo mirar una fuente propia: 
 MSG_1823 (1823//)
 _Añadirla|*_Cancelar
+MSG_1824 (1824//)
+No hay memoria para instalarlo en 
+MSG_1825 (1825//)
+ hacen falta 
+MSG_1826 (1826//)
+ KB y quedan 
+MSG_1827 (1827//)
+ KB (sin contar 1 MB que se deja libre para el sistema)

@@ -2204,3 +2204,15 @@ Omaa lähdettä ei voitu tarkistaa:
 MSG_1823
 _Lisää|*_Peruuta
 ; _Añadirla|*_Cancelar
+MSG_1824
+Muisti ei riitä asentamiseen kohteeseen 
+; No hay memoria para instalarlo en 
+MSG_1825
+ tarvitaan 
+;  hacen falta 
+MSG_1826
+ kt ja jäljellä on 
+;  KB y quedan 
+MSG_1827
+ kt (ilman 1 Mt:tä, joka jätetään järjestelmälle)
+;  KB (sin contar 1 MB que se deja libre para el sistema)

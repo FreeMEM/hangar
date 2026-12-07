@@ -66,6 +66,8 @@ def main():
         ("Hangar", "INSTALA gordo SI DESTINO=DH0:G/"),
         ("Hangar", "INSTALA adiv SI DESTINO=RAM:Q/"),
         ("Hangar", "INSTALA espejo SI DESTINO=RAM:Q/"),
+        ("Hangar", "INSTALA gordor SI DESTINO=RAM:GR/ MEMORIA=3000"),
+        ("Hangar", "INSTALA gordor SI DESTINO=RAM:GR/"),
     ]
 
     def en_disco(hd):
@@ -108,6 +110,9 @@ def main():
         (17, 0, ["ojo: a adiv puede faltarle noexiste", "adiv 1.0 instalado"]),
         (18, 0, ["No se pudo bajar: el servidor respondió 404. Probando otro sitio",
                  "SHA-256 distinto). Probando otro sitio", "espejo 1.0 instalado"]),
+        # RAM: crece con la memoria: si no queda 1 MB libre para el sistema, no se empieza
+        (19, 5, ["No hay memoria para instalarlo en RAM: hacen falta 2930 KB y quedan 1976 KB (sin contar 1 MB"]),
+        (20, 0, ["gordor 1.0 instalado"]),
     ]
     fallos = 0
     for i, rc, textos in esperado:

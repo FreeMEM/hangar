@@ -2204,3 +2204,15 @@ Não foi possível ver uma fonte própria:
 MSG_1823
 _Adicioná-la|*_Cancelar
 ; _Añadirla|*_Cancelar
+MSG_1824
+Não há memória para o instalar em 
+; No hay memoria para instalarlo en 
+MSG_1825
+ são precisos 
+;  hacen falta 
+MSG_1826
+ KB e restam 
+;  KB y quedan 
+MSG_1827
+ KB (sem contar 1 MB que fica livre para o sistema)
+;  KB (sin contar 1 MB que se deja libre para el sistema)

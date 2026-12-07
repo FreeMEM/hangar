@@ -60,6 +60,9 @@ def main():
         "ACTUALIZA SI",
         "LISTA",
         "FUENTE",
+        "FUENTE AÑADE Ferran/Grande SI",
+        "FUENTE INSTALA Ferran/Grande SI DESTINO=RAM:P/ MEMORIA=1024",
+        "FUENTE INSTALA Ferran/Grande SI DESTINO=RAM:P/",
     ]
 
     def en_disco(hd):
@@ -97,6 +100,9 @@ def main():
         (12, None, ["ya no está en tus fuentes propias"]),
         (13, 0, ["lupa2 1.1", "sinhuella 2"]),
         (14, 0, ["Ferran/SinHuella   instalado: sinhuella 2"]),
+        # sin memoria para RAM: (de una fuente propia no se sabe lo que ocupa hasta descomprimirla): se para limpio
+        (16, 5, ["No hay memoria para instalarlo en RAM:", "todo está como antes"]),
+        (17, 0, ["grande 1 instalado"]),
     ]
     fallos = 0
     for i, rc, textos in esperado:

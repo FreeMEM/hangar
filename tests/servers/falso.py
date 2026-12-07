@@ -138,6 +138,8 @@ _punta2("8009", "main", "uu", "1.1", [("U/U", b"uu 1.1")], nueva=True)
 _punta2("8011", "main", "rot", "1.0", [("ROT/R", b"rot")])
 _punta2("8012", "main", "anulada", "1.0", [("AN/A", b"an")])
 _punta2("8013", "main", "gordo", "1.0", [("G/G", b"gordo")], "Installed-Size: 5000000\n")
+# falta memoria (2026-12-05): gordor dice ocupar 2930 KB, y con MEMORIA=3000 no caben en RAM: dejando 1 MB libre
+_punta2("8060", "main", "gordor", "1.0", [("GR/GR", b"gordor")], "Installed-Size: 3000000\n")
 _punta2("8014", "main", "adiv", "1.0", [("ADIV/A", b"adiv")], "Declared: no\nRequires: pkg:noexiste\n")
 _punta2("8010", "main", "zz", "1.0", [("U/U", b"zz pisa a uu")])
 # Url repetible (P6a): el primer sitio no lo tiene (404), el segundo da otra cosa (SHA-256 distinto), el tercero vale
@@ -295,6 +297,7 @@ def _gh_lha(nombre, version):
                              (f"{nombre}/{nombre}.info", b"icono " + version.encode()), (f"{nombre}.info", b"cajon")])
 GH_LHA = {f"Lupa2-68k-{v}.lha": _gh_lha("Lupa2", v) for v in ("1.0", "1.1")}
 GH_LHA["SinHuella.lha"] = _gh_lha("SinHuella", "2")
+GH_LHA["Grande.lha"] = _gh_lha("Grande", "1")
 def _gh_asset(nombre, digest=True):
     d = GH_LHA.get(nombre, b"x" * 10)
     a = {"name": nombre, "size": len(d), "browser_download_url": f"{B}/gh/dl/{nombre}"}
@@ -312,6 +315,8 @@ def gh_releases(autor, repo):
                 {"tag_name": "v3.0b1", "prerelease": True, "draft": False, "assets": [_gh_asset("Lupa2-68k-3.0b1.lha")]},
                 {"tag_name": f"v{v}", "draft": False, "published_at": "2026-12-01T10:00:00Z",
                  "assets": [_gh_asset("lupa2-src.zip"), _gh_asset("Lupa2-PPC.lha"), _gh_asset(f"Lupa2-68k-{v}.lha")]}]
+    if (autor, repo) == ("Ferran", "Grande"):
+        return [{"tag_name": "v1", "draft": False, "assets": [_gh_asset("Grande.lha")]}]
     if (autor, repo) == ("Ferran", "SinHuella"):
         return [{"tag_name": "release-2", "draft": False, "assets": [_gh_asset("SinHuella.lha", digest=False)]}]
     return None

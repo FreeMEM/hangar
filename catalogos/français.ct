@@ -2204,3 +2204,15 @@ Impossible de consulter une de vos sources :
 MSG_1823
 _L'ajouter|*_Annuler
 ; _Añadirla|*_Cancelar
+MSG_1824
+Pas assez de mémoire pour l'installer dans 
+; No hay memoria para instalarlo en 
+MSG_1825
+ il faut 
+;  hacen falta 
+MSG_1826
+ Ko et il reste 
+;  KB y quedan 
+MSG_1827
+ Ko (sans compter 1 Mo laissé libre pour le système)
+;  KB (sin contar 1 MB que se deja libre para el sistema)

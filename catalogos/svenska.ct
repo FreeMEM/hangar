@@ -2204,3 +2204,15 @@ Kunde inte kontrollera en av dina egna källor:
 MSG_1823
 _Lägg till|*_Avbryt
 ; _Añadirla|*_Cancelar
+MSG_1824
+Inte tillräckligt med minne för att installera det i 
+; No hay memoria para instalarlo en 
+MSG_1825
+ det behövs 
+;  hacen falta 
+MSG_1826
+ KB och det finns 
+;  KB y quedan 
+MSG_1827
+ KB kvar (utan 1 MB som lämnas fritt åt systemet)
+;  KB (sin contar 1 MB que se deja libre para el sistema)
