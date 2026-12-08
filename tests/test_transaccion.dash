@@ -1,6 +1,8 @@
 # Test: las transacciones (src/transaccion.dash). Una instalación que se corta a mitad (sin tr_cerrar) se deshace al
 # arrancar: lo pisado vuelve, lo nuevo se va, lo borrado vuelve y el recibo de antes también. Una que acaba bien se
 # puede deshacer después con "Deshacer la última".
+# C5: las tres últimas se pueden deshacer, una tras otra; las viejas, con tope de sitio. Un diario vacío (un corte al
+# escribirlo) no deja nada pendiente para siempre, y el que quedó en Diario.nuevo se deshace.
 # expect-out: a mitad: A=nuevo B=si C=no recibo=2.0
 # expect-out: recuperada 0 fallos: A=viejo B=no C=si recibo=1.0 diario=no
 # expect-out: ultima: Instalar Prueba 2.0
@@ -10,6 +12,12 @@
 # expect-out: tanda, deshecho el segundo (0 fallos): A=nuevo D=viejo E=no recibo=2.0 diario=si
 # expect-out: tanda cerrada: Actualizar en tanda (2 programas) A=nuevo F=si
 # expect-out: tanda deshecha entera 0 fallos: A=viejo B=no C=si recibo=1.0 D=viejo F=no
+# expect-out: historial: Paso 4 | Paso 3 | Paso 2
+# expect-out: deshechas dos: G=2 historial: Paso 2
+# expect-out: deshecha la tercera: G=1 historial: -
+# expect-out: con tope: Paso 8 | Paso 7
+# expect-out: diario vacío: pendiente=si recuperado=no empieza=si
+# expect-out: diario a medias en Diario.nuevo: H=no pendiente=no
 import "../src/transaccion.dash"
 
 func si_no(b: Bool) -> String
@@ -85,4 +93,53 @@ Main
     Print "tanda cerrada: " + tr_ultima() + " A=" + file_read_text("RAM:Dest/A") + " F=" + si_no(file_exists("RAM:Dest/F"))
     f = tr_deshacer(tr_copias() + "/Diario")
     Print "tanda deshecha entera " + str_from_int(f, 10) + " fallos: " + estado() + " D=" + file_read_text("RAM:Dest/D") + " F=" + si_no(file_exists("RAM:Dest/F"))
+    # C5: generaciones
+    file_write_text("RAM:Dest/G", "0")
+    for k in [1, 2, 3, 4]
+        file_write_text("RAM:Nuevo/G", str_from_int(k, 10))
+        tr_empezar("Paso " + str_from_int(k, 10))
+        tr_poner("RAM:Nuevo/G", "RAM:Dest/G")
+        tr_cerrar()
+    end
+    Print "historial: " + lista(tr_historial())
+    tr_deshacer_ultima()
+    tr_deshacer_ultima()
+    Print "deshechas dos: G=" + file_read_text("RAM:Dest/G") + " historial: " + lista(tr_historial())
+    tr_deshacer_ultima()
+    Print "deshecha la tercera: G=" + file_read_text("RAM:Dest/G") + " historial: " + lista(tr_historial())
+    # con tope: cada una ocupa unos 45 bytes (su diario y la copia de G); las dos viejas, 60 como mucho
+    tr_tope = 60
+    for k in [5, 6, 7, 8]
+        file_write_text("RAM:Nuevo/G", str_from_int(k, 10))
+        tr_empezar("Paso " + str_from_int(k, 10))
+        tr_poner("RAM:Nuevo/G", "RAM:Dest/G")
+        tr_cerrar()
+    end
+    Print "con tope: " + lista(tr_historial())
+    # un diario vacío
+    file_write_text(tr_diario(), "")
+    p = tr_pendiente()
+    tr_recuperar()
+    e = tr_empezar("Otra")
+    tr_cerrar()
+    Print "diario vacío: pendiente=" + si_no(p) + " recuperado=" + si_no(tr_pendiente()) + " empieza=" + si_no(e)
+    # cortado entre escribir Diario.nuevo y pasarlo a Diario
+    file_write_text("RAM:Dest/H", "h")
+    file_write_text(tr_diario() + ".nuevo", "HANGAR-DIARIO 1\nT Corte\nN RAM:Dest/H\n")
+    tr_recuperar()
+    Print "diario a medias en Diario.nuevo: H=" + si_no(file_exists("RAM:Dest/H")) + " pendiente=" + si_no(tr_pendiente())
+end
+
+func lista(l: [String]) -> String
+    if l.length == 0
+        return "-"
+    end
+    t = ""
+    for x in l
+        if t != ""
+            t = t + " | "
+        end
+        t = t + x
+    end
+    return t
 end

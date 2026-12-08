@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (05.12.2026)
+## version $VER: Hangar.catalog 1.0 (08.12.2026)
 ## language svenska
 ## codeset 0
 ;
@@ -452,12 +452,6 @@ MSG_1117
 MSG_1118
 _Kopiera|_Kopiera inte
 ; _Copiar|_No copiar
-MSG_1119
- finns redan (
-;  ya está (
-MSG_1120
-): blir kvar
-; ): se queda
 MSG_1121
 \n\nBehövs av: 
 ; \n\nLo necesita: 
@@ -1295,12 +1289,6 @@ MSG_1427
 MSG_1428
 _Kopiera|_Kopiera inte
 ; _Copiar|_No copiar
-MSG_1429
- är redan nyare (
-;  ya es más nueva (
-MSG_1430
-): den blir kvar. VARIANT= byter den.
-; ): se queda. Con VARIANTE= se cambia.
 MSG_1431
  har flera versioner av 
 ;  trae varias versiones de 
@@ -2216,3 +2204,159 @@ MSG_1826
 MSG_1827
  KB kvar (utan 1 MB som lämnas fritt åt systemet)
 ;  KB (sin contar 1 MB que se deja libre para el sistema)
+MSG_1828
+det är redan samma fil
+; ya es ese mismo fichero
+MSG_1829
+versionen på den som finns är okänd
+; no se sabe la versión de la que hay
+MSG_1830
+versionen på den nya är okänd
+; no se sabe la versión de la nueva
+MSG_1831
+den som finns är nyare (
+; la que hay es más nueva (
+MSG_1832
+okänt om den är nyare än den som finns (
+; no se sabe si es más nueva que la que hay (
+MSG_1833
+den som finns är lika eller nyare (
+; la que hay es igual o más nueva (
+MSG_1834
+ blir kvar: 
+;  se queda: 
+MSG_1835
+. Byt med VARIANTE=.
+; . Con VARIANTE= se cambia.
+MSG_1836
+): med SI kopieras den utan den.
+; ): con SI se copia sin él.
+MSG_1837
+ installeras med sin Installer, som frågar på skärmen: med SI startas den inte. Installera utan SI eller från Hangars fönster.
+;  se instala con su Installer, que pregunta en pantalla: con SI no se lanza. Instálalo sin SI o desde la ventana de Hangar.
+MSG_1840
+Det finns inget av 
+; No hay nada de 
+MSG_1841
+ i 
+;  en 
+MSG_1842
+: registreras inte. Om den finns någon annanstans, ange det med DESTINO=
+; : no se apunta. Si está en otro sitio, dilo con DESTINO=
+MSG_1843
+egen fil
+; fichero suyo
+MSG_1844
+egna filer
+; ficheros suyos
+MSG_1845
+ på disken
+;  en el disco
+MSG_1846
+ i systemet)
+;  en el sistema)
+MSG_1848
+saknas: 
+; no están: 
+MSG_1849
+.\nRegistrera den i Hangar, för att uppdatera och ta bort den? Inget annat rörs.
+; .\n¿Apuntarlo en Hangar, para actualizarlo y quitarlo? No se toca nada más.
+MSG_1850
+_Registrera|_Nej
+; _Apuntarlo|_No
+MSG_1852
+Kunde inte spara kvittot för 
+; No se pudo guardar el recibo de 
+MSG_1853
+ är redan registrerad i Hangar
+;  ya está apuntado en Hangar
+MSG_1854
+Jag vet inte var detta finns: 
+; No sé dónde está 
+MSG_1855
+: ange det med DESTINO=låda (den ovanför dess egen, som vid installation)
+; : dilo con DESTINO=cajón (el de encima del suyo, como al instalar)
+MSG_1856
+ registrerad i Hangar: 
+;  apuntado en Hangar: 
+MSG_1857
+fil
+; fichero
+MSG_1858
+filer
+; ficheros
+MSG_1859
+ADOPTA/ADOPT namn [DESTINO=låda] registrerar i Hangar det som något annat installerat (för hand, dess Installer): bara det som hittas av paketet.
+; ADOPTA nombre [DESTINO=cajón] apunta en Hangar lo que instaló otro (a mano, su Installer): solo lo que encuentra del paquete.
+MSG_1860
+från ett annat program: 
+; de otro programa: 
+MSG_1861
+Det som finns av 
+; Lo que hay de 
+MSG_1862
+ är inte lika med någon av dess senaste versioner (
+;  no es igual a ninguna de sus últimas versiones (
+MSG_1863
+annorlunda fil
+; fichero distinto
+MSG_1864
+annorlunda filer
+; ficheros distintos
+MSG_1865
+): registreras inte. INSTALA/INSTALL lägger den senaste ovanpå.
+; ): no se apunta. Con INSTALA se pone la última encima.
+MSG_1866
+ i stället för 
+;  en vez de 
+MSG_1867
+Installer lämnade en äldre: 
+; El Installer dejó una más vieja: 
+MSG_1868
+den tidigare kommer tillbaka
+; vuelve la que había
+MSG_1869
+Inte rätt skriven: 
+; No quedó bien escrito 
+MSG_1870
+ (det lästa är inte det kopierade): allt ångras
+;  (lo leído no es lo que se copió): se deshace todo
+MSG_1871
+DESHAZ/UNDO ångrar nr 1; igen, nästa.
+; DESHAZ deshace la 1; otra vez, la siguiente.
+MSG_1872
+HISTORIAL/HISTORY: det som kan ångras (de tre senaste), från den senaste till den äldsta.
+; HISTORIAL: lo que se puede deshacer (las tres últimas), de la última a la más vieja.
+MSG_1873
+Innan borttagning av 
+; Antes de quitar 
+MSG_1874
+Det gick inte bra (
+; No salió bien (
+MSG_1875
+): tas bort ändå
+; ): se quita igual
+MSG_1876
+Ingen anslutning till Hangar: det installerade visas; nytt försök var 30:e sekund
+; Sin conexión con Hangar: se ve lo instalado; se vuelve a probar cada 30 segundos
+MSG_1877
+Ansluten till Hangar igen
+; Hay conexión con Hangar otra vez
+MSG_1878
+inte en Hangar-sats (lådan Responses saknas): 
+; no es un lote de Hangar (le falta el cajón Responses): 
+MSG_1879
+satsen har inget giltigt signerat svar: 
+; el lote no trae ninguna respuesta firmada que valga: 
+MSG_1880
+Svar i satsen som inte kan kontrolleras (används inte): 
+; Respuestas del lote que no se comprueban (no se usan): 
+MSG_1881
+Tar 
+; Tomando 
+MSG_1882
+ från satsen...
+;  del lote...
+MSG_1883
+ finns inte i satsen (eller är inte det signerade): installeras inte
+;  no está en el lote (o no es lo firmado): no se instala

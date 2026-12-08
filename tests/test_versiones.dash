@@ -20,6 +20,7 @@
 # expect-out: linea: Prog	3000	Prog	2.1	otro
 # expect-out: con Juegos: 2
 # expect-out: sin Juegos: 1 (ram:disco/juegos)
+# expect-out: ver: (sin versión) | (sin versión) 24-02-1997 | 0.1997022 | 1.2
 import "../src/versiones.dash"
 
 func si_no(b: Bool) -> String
@@ -112,4 +113,5 @@ Main
     var fuera: [String] = [inventario_normal("RAM:Disco/Juegos/")]
     inventario_excluir = fuera
     Print "sin Juegos: " + str_from_int(inventario_recorrer(["RAM:Disco"], 2).length, 10) + " (" + fuera[0] + ")"
+    Print "ver: " + version_ver("0") + " | " + version_ver("0.19970224") + " | " + version_ver("0.1997022") + " | " + version_ver("1.2")
 end

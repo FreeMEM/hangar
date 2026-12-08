@@ -110,15 +110,19 @@ REPO2 = {
 # ident: (repo, nombre, versión, ficheros, campos de más). La ficha del API 1 dice pkg y repo.
 PUNTA2 = {}
 PUNTA2_NUEVA = {}      # lo que da "updates": uu 1.1
+PUNTA2_VIEJAS = {}     # versiones de antes, que solo salen en "versions" (VUELVE, tests/punta11.py)
 
 
-def _punta2(ident, repo, nombre, version, ficheros, extra="", nueva=False, antes=""):
+def _punta2(ident, repo, nombre, version, ficheros, extra="", nueva=False, antes="", vieja=False):
     d = _paquete(nombre, ficheros)
     sha = _hashlib.sha256(d).hexdigest()
     e = (f"Name: {nombre}\nVersion: {version}\nRelease: 1\nId: 9{ident}\n{antes}Url: {B}/punta2/{ident}.lha\nSize: {len(d)}\n"
          f"Sha256: {sha}\n{extra}")
     if nueva:
         PUNTA2_NUEVA[nombre] = (repo, e, d, ident)
+    elif vieja:
+        PUNTA2[ident] = (repo, nombre, version, d, e)
+        PUNTA2_VIEJAS.setdefault(nombre, []).append(e)
     else:
         PUNTA2[ident] = (repo, nombre, version, d, e)
         REPO2.setdefault(repo, {})[nombre] = e
@@ -142,6 +146,29 @@ _punta2("8013", "main", "gordo", "1.0", [("G/G", b"gordo")], "Installed-Size: 50
 _punta2("8060", "main", "gordor", "1.0", [("GR/GR", b"gordor")], "Installed-Size: 3000000\n")
 _punta2("8014", "main", "adiv", "1.0", [("ADIV/A", b"adiv")], "Declared: no\nRequires: pkg:noexiste\n")
 _punta2("8010", "main", "zz", "1.0", [("U/U", b"zz pisa a uu")])
+# con su guion de Installer declarado (como Trasfondo): desde el Shell con SI no se lanza (se quedaría esperando a que
+# alguien conteste a su ventana; lo vio distro32, 2026-12-07)
+_punta2("8061", "main", "conguion", "1.0", [("CG/CG", b"cg"), ("CG/Instalar", b'(welcome)\n(exit)\n')],
+        "Install: installer CG/Instalar\n")
+# ADOPTA (tests/punta9.py): lo puso en el disco otro instalador, a su manera: el programa en su sitio, el leeme en
+# otro cajón, la librería en LIBS:, sus ajustes cambiados y sin el icono
+_punta2("8062", "main", "adoptame", "1.0", [("AD/AD", b"programa ad"), ("AD/AD.info", b"icono ad"),
+                                            ("AD/Docs/leeme", b"leeme de ad"),
+                                            ("AD/Libs/adoptame.library", b"lib de adoptame"),
+                                            ("AD/Prefs", b"ajustes de fabrica")], "Config: AD/Prefs\n")
+# VUELVE (tests/punta11.py): la 1.1 es un cajón con su asignación y su arranque; la 1.0, sin nada de eso. Volver a
+# la 1.0 la instala con su manifiesto, no con el de la 1.1 (con Trasfondo 2.11.6 a 2.11.5, 2026-12-08)
+_punta2("8064", "main", "vv", "1.1", [("VV/VV", b"vv 1.1"), ("VV/Arrancar", b"echo vv")],
+        "Install: drawer VV\nAssigns: VVDIR: VV\nStartup: Run >NIL: Execute VVDIR:Arrancar\n")
+_punta2("8065", "main", "vv", "1.0", [("VV/VV", b"vv 1.0")], "Install: drawer VV\n", vieja=True)
+# Remove (tests/punta12.py, petición 16): al quitar qq se ejecuta su Quitar (con su asignación, que no está puesta
+# porque no se ha reiniciado), que borra lo que dejó fuera; y Falla, que acaba mal: se dice y se quita igual
+_punta2("8066", "main", "qq", "1.0", [("QQ/QQ", b"qq"), ("QQ/Quitar", b"Delete RAM:WBS/QQ.info QUIET\n"),
+                                      ("QQ/Falla", b"Copy RAM:NoHayNada RAM:Otro\n")],
+        "Install: drawer QQ\nAssigns: QQDIR: QQ\nRemove: Execute QQDIR:Quitar\nRemove: Execute QQ/Falla\n")
+# C4 (tests/punta10.py): lo escrito se relee; con ESCRIBE_MAL=N el fichero N sale estropeado y se deshace todo
+_punta2("8063", "main", "fragil", "1.0", [("FR/FR", b"programa fragil"), ("FR/fragil.library", b"lib fragil")],
+        "Install: system LIBS:fragil.library\n")
 # Url repetible (P6a): el primer sitio no lo tiene (404), el segundo da otra cosa (SHA-256 distinto), el tercero vale
 _punta2("8015", "main", "espejo", "1.0", [("ESP/E", b"espejo")], antes=f"Url: {B}/punta2/9999.lha\nUrl: {B}/punta2/roto.lha\n")
 # Lo que se pone en el sistema (tests/punta3.py): dos programas con la misma librería en LIBS: y uno con otra
@@ -253,7 +280,7 @@ def respuesta2(ruta, cuerpo_post=None):
     elif accion == "provides":
         elegidas = [e for e in entradas.values() if "Provides: " + nombre in e]
     elif accion == "versions":
-        elegidas = [e for k, e in entradas.items() if k == nombre]
+        elegidas = [e for k, e in entradas.items() if k == nombre] + PUNTA2_VIEJAS.get(nombre, [])
     elif accion == "updates":
         elegidas = []
         for l in cuerpo_post.decode("latin-1").splitlines():
@@ -381,8 +408,12 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             return self.responder(200, f"LISTA\t{len(filas)}\t0\t50\n" + "".join(filas))
         if u.path.startswith("/amiga/v1/ficha/") and u.path[-4:] in PUNTA2:
             repo, nombre, version, d, e = PUNTA2[u.path[-4:]]
+            # como el servicio (src/api_amiga.rs): el manifiesto de la última versión, con el arranque partido por ";"
+            man = ""
+            if nombre == "vv":
+                man = "instala\tdrawer VV\nasigna\tVVDIR: VV\narranque\tRun >NIL: Execute VVDIR:Arrancar\n"
             t = (f"FICHA\nid\t{u.path[-4:]}\nfuente\taminet\nnombre\t{nombre}\nversion\t{version}\ncajon\tutil/misc\n"
-                 f"tamano\t{len(d)}\ndescarga\t{B}/punta2/{u.path[-4:]}.lha\n{EXTRA_FICHA}pkg\t{nombre}\nrepo\t{repo}\n\nTexto\n")
+                 f"tamano\t{len(d)}\ndescarga\t{B}/punta2/{u.path[-4:]}.lha\n{EXTRA_FICHA}{man}pkg\t{nombre}\nrepo\t{repo}\n\nTexto\n")
             return self.responder(200, t)
         if u.path.startswith("/punta2/"):
             ident = u.path[8:12]

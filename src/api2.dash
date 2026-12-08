@@ -409,8 +409,139 @@ func api2_keys_hace_falta(repo: RepoConf) -> Bool
     return false
 end
 
+# El lote sin conexión (docs/FORMATO_PAQUETES.md del servicio, 5, "El lote sin conexión"; petición 3 de Órbita): un
+# cajón con Keys/, Responses/ y Packages/. Con él abierto no se pregunta a la red: se contesta con las entradas de las
+# respuestas que se comprueban (la firma de la clave de respuestas de su repositorio; Nonce, Query y Serial no, el lote
+# se hizo antes)
+var lote_dir: String = ""
+var lote_entradas: [EntradaRepo] = []
+
+# El valor de un parámetro de la consulta ("package?name=x" y "name" -> "x"), tal cual (codificado)
+func _lote_parametro(ruta: String, nombre: String) -> String
+    q = str_find(ruta, "?")
+    if q < 0
+        return ""
+    end
+    for p in str_split(ruta[q + 1:], "&")
+        if str_starts(p, nombre + "=")
+            return p[nombre.length + 1:]
+        end
+    end
+    return ""
+end
+
+# Abre un lote: sus keys y sus respuestas. "" si hay al menos una respuesta buena; si no, por qué no
+func lote_abrir(dir: String) -> String
+    d = dir
+    if not str_ends(d, ":") and not str_ends(d, "/")
+        d = d + "/"
+    end
+    if dir_read(d + "Responses") < 0
+        return tr(1878, "no es un lote de Hangar (le falta el cajón Responses): ") + dir
+    end
+    # los keys, comprobados con las raíces (uno más viejo que el que ya hay se deja: vale el de ahora)
+    for repo in api2_repos
+        k = d + "Keys/" + repo.nombre
+        if file_exists(k) and file_exists(k + ".sig")
+            api2_keys_aplicar(repo, file_read_text(k), file_read_text(k + ".sig"))
+            if not (repo.nombre in api2_keys_mirado)
+                api2_keys_mirado.push(repo.nombre)
+            end
+        end
+    end
+    n = dir_read(d + "Responses")
+    var nombres: [String] = []
+    for i in (0..n - 1)
+        if n > 0 and not dir_entry_is_dir(i)
+            nombres.push(dir_entry_name(i))
+        end
+    end
+    var es: [EntradaRepo] = []
+    malas = 0
+    for f in nombres
+        if not str_ends(str_lower(f), ".sig") and file_exists(d + "Responses/" + f + ".sig")
+            cuerpo = file_read_text(d + "Responses/" + f)
+            firma = str_trim(file_read_text(d + "Responses/" + f + ".sig"))
+            h = formato_cabecera(cuerpo)
+            buena = false
+            for repo in api2_repos
+                if not buena and h.tipo == "PKG-RESPONSE 2" and h.repositorio == repo.nombre and h.arquitectura == api2_arquitectura and api2_firma_buena(repo, firma, cuerpo)
+                    buena = true
+                    for e in formato_entradas(utf8_a_latin1(cuerpo))
+                        es.push(EntradaRepo(repo.nombre, e))
+                    end
+                end
+            end
+            if not buena
+                malas = malas + 1
+            end
+        end
+    end
+    if es.length == 0
+        return tr(1879, "el lote no trae ninguna respuesta firmada que valga: ") + dir
+    end
+    lote_dir = d
+    lote_entradas = es
+    if malas > 0
+        Print tr(1880, "Respuestas del lote que no se comprueban (no se usan): ") + str_from_int(malas, 10)
+    end
+    return ""
+end
+
+# Lo que contestaría un repositorio, con lo del lote: package por Name, provides por Provides; lo demás, nada
+func _lote_responder(repo: RepoConf, ruta: String) -> Respuesta2
+    var es: [Entrada] = []
+    nombre = str_lower(_lote_parametro(ruta, "name"))
+    que = str_lower(_lote_parametro(ruta, "what"))
+    for x in lote_entradas
+        if x.repo == repo.nombre
+            if str_starts(ruta, "package?") and str_lower(url_codificar(x.e.nombre)) == nombre
+                es.push(x.e)
+            elif str_starts(ruta, "provides?") and que != ""
+                trae = false
+                for a in formato_lista(x.e.provides, false, true)
+                    for o in a.opciones
+                        if o.tipo == "has" and str_lower(url_codificar(o.nombre)) == que
+                            trae = true
+                        end
+                    end
+                end
+                if trae
+                    es.push(x.e)
+                end
+            end
+        end
+    end
+    var q: [Int] = []
+    return Respuesta2("", Cabecera("PKG-RESPONSE 2", repo.nombre, api2_arquitectura, 0, "", 0, ruta, "", q), es)
+end
+
+# El fichero de un paquete en el lote: el de Packages/ con el nombre del final de una de sus direcciones, si tiene el
+# tamaño y la SHA-256 de su entrada. "" si no está
+func lote_paquete(urls: String, tamano: Int, sha: String) -> String
+    for u0 in str_split(urls, "\n")
+        u = str_trim(u0)
+        b = u
+        k = str_find(b, "?")
+        if k >= 0
+            b = b[:k]
+        end
+        while str_find(b, "/") >= 0
+            b = b[str_find(b, "/") + 1:]
+        end
+        p = lote_dir + "Packages/" + b
+        if b != "" and file_exists(p) and (tamano <= 0 or file_size(p) == tamano) and api_sha256_fichero(p) == sha
+            return p
+        end
+    end
+    return ""
+end
+
 # Pide algo a un repositorio (GET, o POST si hay cuerpo) y lo comprueba todo
 func api2_pedir(repo: RepoConf, ruta: String, cuerpo: String) -> Respuesta2
+    if lote_dir != ""
+        return _lote_responder(repo, ruta)
+    end
     sep = "?"
     if str_find(ruta, "?") >= 0
         sep = "&"

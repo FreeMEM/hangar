@@ -2,6 +2,7 @@
 # arranque, con las rutas completadas), cambiarlo, quitarlo sin tocar lo demás del fichero, y que deshacer la
 # transacción lo deja como estaba; rutas que no valen; los ficheros de configuración; y la base con C y S.
 # expect-out: lineas [Assign TRASFONDO: "Work:Trasfondo"|Run >NIL: "Work:Trasfondo/Trasfondo"|]
+# expect-out: run [Run >NIL: "Work:OrbitaTema/PonerTema" ARRANQUE|Run >NIL: Execute TRASFONDO:Arrancar|Run <>NIL: "Work:Prog/P" a b|]
 # expect-out: malas [] seguras no no no si
 # expect-out: puesto [; mio|Echo hola|;BEGIN pkg trasfondo|Assign TRASFONDO: "Work:Trasfondo"|;END pkg trasfondo|]
 # expect-out: cambiado 1 bloque
@@ -31,6 +32,8 @@ Main
     tr_cajon = "RAM:BaseSis"
     arranque_ruta = "RAM:User-Startup"
     Print "lineas [" + barras(bloque_lineas("Work:", "TRASFONDO: Trasfondo", "Run >NIL: Trasfondo/Trasfondo")) + "]"
+    # el programa, no el argumento (distro32, petición 15); Execute se queda
+    Print "run [" + barras(bloque_lineas("Work:", "", "Run >NIL: OrbitaTema/PonerTema ARRANQUE;Run >NIL: Execute TRASFONDO:Arrancar;Run <>NIL: Prog/P a b")) + "]"
     Print "malas [" + barras(bloque_lineas("Work:", "X: SYS:Fuera, Y: ../arriba, mal nombre: a", "")) + "] seguras " + recibo_si_no(ruta_segura("a//b")) + " " + recibo_si_no(ruta_segura("SYS:x")) + " " + recibo_si_no(ruta_segura("../x")) + " " + recibo_si_no(ruta_segura("Prog/x"))
     file_write_text("RAM:User-Startup", "; mio\nEcho hola\n")
     original = file_read_text("RAM:User-Startup")

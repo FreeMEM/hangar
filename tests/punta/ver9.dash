@@ -1,0 +1,59 @@
+# Para tests/punta9.py (ADOPTA): "ver9 prep" pone en el disco lo de adoptame como lo dejaría otro instalador (el
+# programa en su sitio, el leeme en otro cajón, la librería en LIBS:, sus ajustes cambiados, sin el icono); sin nada,
+# qué queda en el disco y qué dice su recibo
+import "../../src/recibos.dash"
+
+func poner(ruta: String, t: String)
+    f = file_open(ruta, 1006)
+    i = 0
+    while i < t.length
+        file_write_byte(f, str_code(t, i))
+        i = i + 1
+    end
+    file_close(f)
+end
+
+func si_no(b: Bool) -> String
+    if b
+        return "si"
+    end
+    return "no"
+end
+
+Main
+    if arg(0) == "prep"
+        dir_create("RAM:W")
+        dir_create("RAM:W/AD")
+        dir_create("RAM:W/AD/Ayuda")
+        poner("RAM:W/AD/AD", "programa ad")
+        poner("RAM:W/AD/Ayuda/leeme", "leeme de ad")
+        poner("LIBS:adoptame.library", "lib de adoptame")
+        poner("RAM:W/AD/Prefs", "mis ajustes")
+        Print "preparado"
+        return
+    end
+    if arg(0) == "cambia"
+        poner("RAM:W/AD/AD", "programa ad, cambiado")
+        Print "cambiado"
+        return
+    end
+    recibos_cajon = "PROGDIR:Base"
+    r = recibo_de("adoptame")
+    t = "AD=" + si_no(file_exists("RAM:W/AD/AD")) + " leeme=" + si_no(file_exists("RAM:W/AD/Ayuda/leeme"))
+    t = t + " prefs=" + si_no(file_exists("RAM:W/AD/Prefs")) + " lib=" + si_no(file_exists("LIBS:adoptame.library"))
+    if r.id == 0
+        Print t + " recibo=no"
+        return
+    end
+    lib = false
+    leeme = false
+    for x in r.ficheros
+        if str_lower(x) == "libs:adoptame.library"
+            lib = true
+        end
+        if x == "RAM:W/AD/Ayuda/leeme"
+            leeme = true
+        end
+    end
+    Print t + " recibo " + r.version + " " + r.motivo + " " + str_from_int(r.ficheros.length, 10) + " en " + r.destino + " lib=" + si_no(lib) + " leeme=" + si_no(leeme)
+end

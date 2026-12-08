@@ -69,6 +69,9 @@ var resolutor_avisos: [String] = []    # requisitos adivinados (Declared: no) qu
 var resolutor_cortes: [Int] = []
 # lo que ya se pidió al servidor ("missing pkg x"): si sigue faltando, el que lo necesita se queda como está
 var resolutor_pedidos: [String] = []
+# lo que plan2_instalar ya buscó ("missing pkg x"): de unas alternativas (pkg:yy | pkg:ww) se pide la siguiente que no
+# se haya buscado (sin red, con el lote, yy puede no estar y ww sí)
+var resolutor_buscados: [String] = []
 # lo instalado al empezar el plan (para saber qué funcionaba antes) y el tope de pasos (marcha atrás acotada)
 var _rs_original: [PkgInstalado] = []
 var _rs_pasos: Int = 0
@@ -133,6 +136,8 @@ func resolutor_empezar(m: Maquina)
     _maq = m
     var pe: [String] = []
     resolutor_pedidos = pe
+    var bu: [String] = []
+    resolutor_buscados = bu
 end
 
 func resolutor_repo(nombre: String, prioridad: Int, protegido: Bool)
@@ -185,6 +190,16 @@ func resolutor_en_cache(repo: String, nombre: String) -> Int
         end
     end
     return n
+end
+
+# La entrada de la caché de un paquete con ese Id (la misma subida); nil si no está
+func resolutor_con_id(repo: String, nombre: String, id: Int) -> EntradaRepo
+    for x in _cache
+        if x.repo == repo and x.e.nombre == nombre and x.e.id == id
+            return x
+        end
+    end
+    return nil
 end
 
 # La entrada que se instalaría de un paquete desde un repositorio, con lo que hay en la caché; nil si no está
@@ -687,6 +702,11 @@ func _resolver(x: EntradaRepo, motivo0: String, vieja: PkgInstalado, recomendado
                 if primer != ""
                     resolutor_error = primer
                     return
+                end
+                for o in a.opciones
+                    if resolutor_error == "" and not formato_de_maquina(o) and not (("missing " + formato_canonica(o)) in resolutor_buscados)
+                        resolutor_error = "missing " + formato_canonica(o)
+                    end
                 end
                 for o in a.opciones
                     if resolutor_error == "" and not formato_de_maquina(o)

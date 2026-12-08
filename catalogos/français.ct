@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (05.12.2026)
+## version $VER: Hangar.catalog 1.0 (08.12.2026)
 ## language français
 ## codeset 0
 ;
@@ -452,12 +452,6 @@ MSG_1117
 MSG_1118
 _Copier|_Ne pas copier
 ; _Copiar|_No copiar
-MSG_1119
- est déjà là (
-;  ya está (
-MSG_1120
-) : il reste
-; ): se queda
 MSG_1121
 \n\nRequis par : 
 ; \n\nLo necesita: 
@@ -1295,12 +1289,6 @@ MSG_1427
 MSG_1428
 _Copier|_Ne pas copier
 ; _Copiar|_No copiar
-MSG_1429
- est déjà plus récente (
-;  ya es más nueva (
-MSG_1430
-) : elle reste. VARIANT= la change.
-; ): se queda. Con VARIANTE= se cambia.
 MSG_1431
  apporte plusieurs versions de 
 ;  trae varias versiones de 
@@ -2216,3 +2204,159 @@ MSG_1826
 MSG_1827
  Ko (sans compter 1 Mo laissé libre pour le système)
 ;  KB (sin contar 1 MB que se deja libre para el sistema)
+MSG_1828
+c'est déjà ce même fichier
+; ya es ese mismo fichero
+MSG_1829
+la version de celle qui est là est inconnue
+; no se sabe la versión de la que hay
+MSG_1830
+la version de la nouvelle est inconnue
+; no se sabe la versión de la nueva
+MSG_1831
+celle qui est là est plus récente (
+; la que hay es más nueva (
+MSG_1832
+on ne sait pas si elle est plus récente que celle qui est là (
+; no se sabe si es más nueva que la que hay (
+MSG_1833
+celle qui est là est identique ou plus récente (
+; la que hay es igual o más nueva (
+MSG_1834
+ reste : 
+;  se queda: 
+MSG_1835
+. VARIANTE= permet de la changer.
+; . Con VARIANTE= se cambia.
+MSG_1836
+) : avec SI, il est copié sans lui.
+; ): con SI se copia sin él.
+MSG_1837
+ s'installe avec son Installer, qui pose des questions à l'écran : avec SI il n'est pas lancé. Installez-le sans SI ou depuis la fenêtre de Hangar.
+;  se instala con su Installer, que pregunta en pantalla: con SI no se lanza. Instálalo sin SI o desde la ventana de Hangar.
+MSG_1840
+Il n'y a rien de 
+; No hay nada de 
+MSG_1841
+ dans 
+;  en 
+MSG_1842
+ : non enregistré. S'il est ailleurs, indiquez-le avec DESTINO=
+; : no se apunta. Si está en otro sitio, dilo con DESTINO=
+MSG_1843
+fichier à lui
+; fichero suyo
+MSG_1844
+fichiers à lui
+; ficheros suyos
+MSG_1845
+ sur le disque
+;  en el disco
+MSG_1846
+ dans le système)
+;  en el sistema)
+MSG_1848
+manquants : 
+; no están: 
+MSG_1849
+.\nL'enregistrer dans Hangar, pour le mettre à jour et le retirer ? Rien d'autre n'est touché.
+; .\n¿Apuntarlo en Hangar, para actualizarlo y quitarlo? No se toca nada más.
+MSG_1850
+_Enregistrer|_Non
+; _Apuntarlo|_No
+MSG_1852
+Impossible d'enregistrer le reçu de 
+; No se pudo guardar el recibo de 
+MSG_1853
+ est déjà enregistré dans Hangar
+;  ya está apuntado en Hangar
+MSG_1854
+Je ne sais pas où se trouve 
+; No sé dónde está 
+MSG_1855
+ : indiquez-le avec DESTINO=tiroir (celui au-dessus du sien, comme pour installer)
+; : dilo con DESTINO=cajón (el de encima del suyo, como al instalar)
+MSG_1856
+ enregistré dans Hangar : 
+;  apuntado en Hangar: 
+MSG_1857
+fichier
+; fichero
+MSG_1858
+fichiers
+; ficheros
+MSG_1859
+ADOPTA/ADOPT nom [DESTINO=tiroir] enregistre dans Hangar ce qu'un autre a installé (à la main, son Installer) : seulement ce qu'il trouve du paquet.
+; ADOPTA nombre [DESTINO=cajón] apunta en Hangar lo que instaló otro (a mano, su Installer): solo lo que encuentra del paquete.
+MSG_1860
+d'un autre programme : 
+; de otro programa: 
+MSG_1861
+Ce qu'il y a de 
+; Lo que hay de 
+MSG_1862
+ ne correspond à aucune de ses dernières versions (
+;  no es igual a ninguna de sus últimas versiones (
+MSG_1863
+fichier différent
+; fichero distinto
+MSG_1864
+fichiers différents
+; ficheros distintos
+MSG_1865
+) : non enregistré. INSTALA/INSTALL met la dernière par-dessus.
+; ): no se apunta. Con INSTALA se pone la última encima.
+MSG_1866
+ au lieu de 
+;  en vez de 
+MSG_1867
+L'Installer en a laissé une plus ancienne : 
+; El Installer dejó una más vieja: 
+MSG_1868
+la précédente revient
+; vuelve la que había
+MSG_1869
+Mal écrit : 
+; No quedó bien escrito 
+MSG_1870
+ (ce qui a été lu n'est pas ce qui a été copié) : tout est annulé
+;  (lo leído no es lo que se copió): se deshace todo
+MSG_1871
+DESHAZ/UNDO annule le n° 1 ; une autre fois, le suivant.
+; DESHAZ deshace la 1; otra vez, la siguiente.
+MSG_1872
+HISTORIAL : ce qui peut être annulé (les trois derniers), du plus récent au plus ancien.
+; HISTORIAL: lo que se puede deshacer (las tres últimas), de la última a la más vieja.
+MSG_1873
+Avant de retirer 
+; Antes de quitar 
+MSG_1874
+Ça ne s'est pas bien passé (
+; No salió bien (
+MSG_1875
+) : retiré quand même
+; ): se quita igual
+MSG_1876
+Pas de connexion à Hangar : on voit ce qui est installé ; nouvel essai toutes les 30 secondes
+; Sin conexión con Hangar: se ve lo instalado; se vuelve a probar cada 30 segundos
+MSG_1877
+De nouveau connecté à Hangar
+; Hay conexión con Hangar otra vez
+MSG_1878
+ce n'est pas un lot de Hangar (il manque le tiroir Responses) : 
+; no es un lote de Hangar (le falta el cajón Responses): 
+MSG_1879
+le lot n'a aucune réponse signée valable : 
+; el lote no trae ninguna respuesta firmada que valga: 
+MSG_1880
+Réponses du lot qui ne se vérifient pas (non utilisées) : 
+; Respuestas del lote que no se comprueban (no se usan): 
+MSG_1881
+Prise de 
+; Tomando 
+MSG_1882
+ dans le lot...
+;  del lote...
+MSG_1883
+ n'est pas dans le lot (ou n'est pas ce qui a été signé) : non installé
+;  no está en el lote (o no es lo firmado): no se instala

@@ -76,7 +76,7 @@ def main():
         print(f"=== {p} {a}  (rc {rc})\n{o.rstrip()}")
     esperado = [
         (0, 0, ["conlib1 1.0 instalado"]),
-        (1, 0, ["LIBS:hangarprueba.library ya está", "conlib2 1.0 instalado"]),
+        (1, 0, ["LIBS:hangarprueba.library se queda: no se sabe la versión de la que hay", "conlib2 1.0 instalado"]),
         (2, None, ["lib=si lib3=no cl1=si"]),
         (3, 0, ["se deja (otros programas pueden usarlo)", "LIBS:hangarprueba.library", "conlib1 quitado"]),
         (4, None, ["lib=si lib3=no cl1=no"]),

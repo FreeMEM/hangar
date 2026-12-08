@@ -8,6 +8,7 @@
 # Installer-43_3 de Aminet (que Hangar instala antes, como una dependencia).
 
 import "transaccion.dash"
+import "inv_sistema.dash"
 
 var instalador_forzado: String = ""     # (para los tests: otro programa en su lugar)
 # lo que va tras el guion: el nombre del programa (%n), el modo para principiantes (pregunta lo mínimo) y sin el
@@ -511,6 +512,90 @@ end
 
 var guion_declarado: Bool = false     # el guion lo declara el paquete (Install: installer ...): va a "En:"
 
+# C3: lo del sistema que el guion puede pisar (los ficheros del paquete que ya están, con el mismo nombre, en LIBS:,
+# DEVS:, C:, L: o las clases) se guarda antes con su CRC; si después el guion dejó uno de versión claramente más vieja,
+# vuelve el de antes. Con la misma versión se deja (el guion elige la de su procesador: la 68020 de la misma 40.1).
+var instalador_devueltos: [String] = []     # "LIBS:x.library (39.1 en vez de 40.5)"
+var _vig_rutas: [String] = []
+var _vig_copias: [String] = []
+var _vig_crcs: [Int] = []
+const _VIG_CAJON = "PROGDIR:Cache/Antes"
+var _VIG_SITIOS: [String] = ["LIBS:", "DEVS:", "C:", "L:", "SYS:Classes/DataTypes/", "SYS:Classes/Gadgets/", "SYS:Classes/Images/"]
+
+func _vigilar_sistema(staged: String)
+    var nada_r: [String] = []
+    var nada_c: [String] = []
+    var nada_n: [Int] = []
+    _vig_rutas = nada_r
+    _vig_copias = nada_c
+    _vig_crcs = nada_n
+    var f: [String] = []
+    _foto_cajon(staged, 4, f)
+    dir_create("PROGDIR:Cache")
+    dir_create(_VIG_CAJON)
+    dos_requesters(false)
+    for linea in f
+        n = _ruta_de(linea)
+        k = _ultima(n, "/")
+        if k < 0
+            k = str_find(n, ":")
+        end
+        b = n[k + 1:]
+        if not str_ends(str_lower(b), ".info")
+            for s in _VIG_SITIOS
+                r = s + b
+                if file_exists(r) and dir_read(r) < 0 and not (r in _vig_rutas)
+                    # con su nombre: la versión de algunas solo se sabe por su cadena de identidad, que lo lleva
+                    cc = _VIG_CAJON + "/" + str_from_int(_vig_rutas.length, 10)
+                    dir_create(cc)
+                    c = cc + "/" + b
+                    if file_copy(r, c)
+                        _vig_rutas.push(r)
+                        _vig_copias.push(c)
+                        _vig_crcs.push(recibo_crc(r))
+                        tr_guardar(r)
+                    end
+                end
+            end
+        end
+    end
+    dos_requesters(true)
+end
+
+func _ver_texto(v: [Int]) -> String
+    if v[1] < 0
+        return str_from_int(v[0], 10)
+    end
+    return str_from_int(v[0], 10) + "." + str_from_int(v[1], 10)
+end
+
+func _devolver_sistema()
+    var nada: [String] = []
+    instalador_devueltos = nada
+    i = 0
+    while i < _vig_rutas.length
+        r = _vig_rutas[i]
+        if file_exists(r) and recibo_crc(r) != _vig_crcs[i]
+            nv = sistema_version_de(r)
+            av = sistema_version_de(_vig_copias[i])
+            mas_vieja = false
+            if nv[0] >= 0 and av[0] >= 0
+                if nv[0] < av[0]
+                    mas_vieja = true
+                elif nv[0] == av[0] and nv[1] >= 0 and av[1] >= 0 and nv[1] < av[1]
+                    mas_vieja = true
+                end
+            end
+            if mas_vieja and file_copy(_vig_copias[i], r)
+                instalador_devueltos.push(r + " (" + _ver_texto(nv) + tr(1866, " en vez de ") + _ver_texto(av) + ")")
+            end
+        end
+        file_delete(_vig_copias[i])
+        file_delete(_VIG_CAJON + "/" + str_from_int(i, 10))
+        i = i + 1
+    end
+end
+
 func instalar_con_guion(staged: String, guion: String, nombre: String, destino: String) -> [String]
     var escritos: [String] = []
     instalador_error = ""
@@ -538,6 +623,7 @@ func instalar_con_guion(staged: String, guion: String, nombre: String, destino: 
     tr_guardar("S:User-Startup")
     tr_guardar("S:Startup-Sequence")
     us_antes = _texto_o_nada("S:User-Startup")
+    _vigilar_sistema(staged)
     antes = foto_sistema(destino)
     # (es la copia descomprimida en la caché de Hangar: se puede cambiar)
     texto = file_read_text(ruta_guion)
@@ -556,6 +642,7 @@ func instalar_con_guion(staged: String, guion: String, nombre: String, destino: 
         instalador_error = tr(1317, "el Installer no se pudo ejecutar o no acabó")
         return escritos
     end
+    _devolver_sistema()
     us_despues = _texto_o_nada("S:User-Startup")
     if us_despues != us_antes
         partes = arranque_separar(us_antes, us_despues)

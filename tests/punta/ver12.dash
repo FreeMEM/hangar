@@ -1,0 +1,26 @@
+# Para tests/punta12.py (Remove): "ver12 prep" deja fuera de su cajón lo que quitará el paquete (como un icono de
+# SYS:WBStartup); sin nada, qué hay y cuántas órdenes Remove tiene su recibo
+import "../../src/recibos.dash"
+
+func si_no(b: Bool) -> String
+    if b
+        return "si"
+    end
+    return "no"
+end
+
+Main
+    if arg(0) == "prep"
+        dir_create("RAM:WBS")
+        file_write_text("RAM:WBS/QQ.info", "icono")
+        Print "preparado"
+        return
+    end
+    recibos_cajon = "PROGDIR:Base"
+    r = recibo_de("qq")
+    n = 0
+    if r.quita != nil
+        n = r.quita.length
+    end
+    Print "icono=" + si_no(file_exists("RAM:WBS/QQ.info")) + " qq=" + si_no(file_exists("RAM:Q/QQ/QQ")) + " recibo=" + si_no(r.id != 0) + " remove=" + str_from_int(n, 10)
+end

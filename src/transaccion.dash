@@ -19,6 +19,11 @@
 #   R 5 trasfondo                    (su recibo de antes es Deshacer/5; "R - x" si no tenía)
 #   D Work:Trasfondo                 (un cajón que no estaba: deshacer es borrarlo si queda vacío)
 #   FIN
+#
+# Generaciones (C5 de docs/SISTEMA_LOOP.md del servicio): las tres últimas transacciones que acabaron bien, con sus
+# copias, en Deshacer (la última), Deshacer2 y Deshacer3. Las dos viejas, 2 MB como mucho entre las dos (si no, fuera
+# la más vieja). "Deshacer la última" deshace la de Deshacer y las otras suben un puesto: la siguiente vez, la de antes.
+# El diario se escribe en Diario.nuevo y luego pasa a Diario: un corte a mitad de escribirlo no lo deja vacío.
 
 import "recibos.dash"
 import "latido.dash"
@@ -36,8 +41,22 @@ func tr_copias() -> String
     return tr_cajon + "/Deshacer"
 end
 
+var tr_tope: Int = 2097152      # lo que pueden ocupar las copias de las dos generaciones viejas
+
+func _tr_generacion(n: Int) -> String
+    if n <= 1
+        return tr_copias()
+    end
+    return tr_copias() + str_from_int(n, 10)
+end
+
 func _tr_escribir() -> Bool
-    return file_write_text(tr_diario(), tr_texto)
+    n = tr_diario() + ".nuevo"
+    if not file_write_text(n, tr_texto)
+        return false
+    end
+    file_delete(tr_diario())
+    return file_rename(n, tr_diario())
 end
 
 # Para la prueba de cortes (tests/cortes.py): morir en el paso N del diario (CORTE=N), o en el paso N al deshacer
@@ -73,7 +92,72 @@ end
 
 # Si hay una transacción a medias (un diario de una vez que se cortó)
 func tr_pendiente() -> Bool
-    return file_exists(tr_diario())
+    return file_exists(tr_diario()) or file_exists(tr_diario() + ".nuevo")
+end
+
+func _tr_valido(t: String) -> Bool
+    return t != nil and str_find(t, "HANGAR-DIARIO 1") == 0
+end
+
+# Tras un corte al escribir el diario: Diario.nuevo vale si está entero (acaba en salto de línea) y es más largo que
+# Diario (lleva un paso más); si no, Diario. Queda uno solo, Diario.
+func _tr_diario_bueno()
+    n = tr_diario() + ".nuevo"
+    if not file_exists(n)
+        return
+    end
+    tn = file_read_text(n)
+    td = file_read_text(tr_diario())
+    if _tr_valido(tn) and str_ends(tn, "\n") and (not _tr_valido(td) or tn.length > td.length)
+        file_delete(tr_diario())
+        file_rename(n, tr_diario())
+    else
+        file_delete(n)
+    end
+end
+
+func _tr_tamano(cajon: String) -> Int
+    n = dir_read(cajon)
+    if n <= 0
+        return 0
+    end
+    t = 0
+    for i in (0..n - 1)
+        t = t + dir_entry_size(i)
+    end
+    return t
+end
+
+func _tr_quitar_cajon(cajon: String)
+    if file_exists(cajon)
+        _tr_vaciar(cajon)
+        file_delete(cajon)
+    end
+end
+
+# Al empezar: la última que acabó bien pasa a Deshacer2 (y esa a Deshacer3; la de Deshacer3 se va), con el tope de
+# sitio para las viejas. Si en Deshacer no hay una cerrada (se deshizo o falló), se vacía.
+func _tr_rotar()
+    g1 = _tr_generacion(1)
+    g2 = _tr_generacion(2)
+    g3 = _tr_generacion(3)
+    if file_exists(g1 + "/Diario")
+        _tr_quitar_cajon(g3)
+        if file_exists(g2)
+            file_rename(g2, g3)
+        end
+        file_rename(g1, g2)
+        dir_create(g1)
+        if _tr_tamano(g2) + _tr_tamano(g3) > tr_tope
+            _tr_quitar_cajon(g3)
+        end
+        if _tr_tamano(g2) > tr_tope
+            _tr_quitar_cajon(g2)
+        end
+    else
+        dir_create(g1)
+        _tr_vaciar(g1)
+    end
 end
 
 # Empieza una transacción; false si ya hay una a medias (primero tr_recuperar)
@@ -82,8 +166,7 @@ func tr_empezar(que: String) -> Bool
         return false
     end
     dir_create(tr_cajon)
-    dir_create(tr_copias())
-    _tr_vaciar(tr_copias())
+    _tr_rotar()
     recibos_copiar_base()
     tr_cuenta = 0
     tr_texto = "HANGAR-DIARIO 1\nT " + que + "\n"
@@ -208,7 +291,10 @@ end
 func tr_deshacer(diario: String) -> Int
     tr_abierta = false     # lo que se rehace al deshacer (cajones) no se apunta en el diario que se deshace
     t = file_read_text(diario)
-    if t == nil or str_find(t, "HANGAR-DIARIO 1") != 0
+    if not _tr_valido(t)
+        # vacío o roto (un corte al escribirlo): no hay nada que deshacer; fuera, o quedaba pendiente para siempre y no
+        # se podía empezar otra
+        file_delete(diario)
         return 0
     end
     fallos = _tr_deshacer_lineas(str_split(t, "\n"), 0)
@@ -277,7 +363,41 @@ func tr_recuperar() -> Int
     if not tr_pendiente()
         return -1
     end
+    _tr_diario_bueno()
     return tr_deshacer(tr_diario())
+end
+
+# Deshace la última transacción que acabó bien y las de antes suben un puesto (la próxima vez se deshace la anterior).
+# Da cuántos pasos no se pudieron deshacer.
+func tr_deshacer_ultima() -> Int
+    g1 = _tr_generacion(1)
+    fallos = tr_deshacer(g1 + "/Diario")
+    if file_exists(_tr_generacion(2) + "/Diario")
+        _tr_quitar_cajon(g1)
+        file_rename(_tr_generacion(2), g1)
+        if file_exists(_tr_generacion(3))
+            file_rename(_tr_generacion(3), _tr_generacion(2))
+        end
+    else
+        _tr_vaciar(g1)
+    end
+    return fallos
+end
+
+# Lo que hicieron las transacciones que se pueden deshacer, de la última a la más vieja
+func tr_historial() -> [String]
+    var l: [String] = []
+    for n in [1, 2, 3]
+        t = file_read_text(_tr_generacion(n) + "/Diario")
+        if _tr_valido(t)
+            for x in str_split(t, "\n")
+                if str_starts(x, "T ")
+                    l.push(x[2:])
+                end
+            end
+        end
+    end
+    return l
 end
 
 # Lo que hizo la última transacción que acabó bien ("" si no hay)

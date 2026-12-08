@@ -300,10 +300,6 @@ MSG_1117 (1117//)
 \nLo que haya ahí se guarda como .old. Al quitarlo, esto se deja\n(otros programas pueden usarlo), salvo que digas quitarlo.
 MSG_1118 (1118//)
 _Copiar|_No copiar
-MSG_1119 (1119//)
- ya está (
-MSG_1120 (1120//)
-): se queda
 MSG_1121 (1121//)
 \n\nLo necesita: 
 MSG_1122 (1122//)
@@ -862,10 +858,6 @@ MSG_1427 (1427//)
 ? Lo que haya se guarda como .old.\n(Con VARIANTE=nombre se elige otra sin preguntar.)
 MSG_1428 (1428//)
 _Copiar|_No copiar
-MSG_1429 (1429//)
- ya es más nueva (
-MSG_1430 (1430//)
-): se queda. Con VARIANTE= se cambia.
 MSG_1431 (1431//)
  trae varias versiones de 
 MSG_1432 (1432//)
@@ -1476,3 +1468,107 @@ MSG_1826 (1826//)
  KB y quedan 
 MSG_1827 (1827//)
  KB (sin contar 1 MB que se deja libre para el sistema)
+MSG_1828 (1828//)
+ya es ese mismo fichero
+MSG_1829 (1829//)
+no se sabe la versión de la que hay
+MSG_1830 (1830//)
+no se sabe la versión de la nueva
+MSG_1831 (1831//)
+la que hay es más nueva (
+MSG_1832 (1832//)
+no se sabe si es más nueva que la que hay (
+MSG_1833 (1833//)
+la que hay es igual o más nueva (
+MSG_1834 (1834//)
+ se queda: 
+MSG_1835 (1835//)
+. Con VARIANTE= se cambia.
+MSG_1836 (1836//)
+): con SI se copia sin él.
+MSG_1837 (1837//)
+ se instala con su Installer, que pregunta en pantalla: con SI no se lanza. Instálalo sin SI o desde la ventana de Hangar.
+MSG_1840 (1840//)
+No hay nada de 
+MSG_1841 (1841//)
+ en 
+MSG_1842 (1842//)
+: no se apunta. Si está en otro sitio, dilo con DESTINO=
+MSG_1843 (1843//)
+fichero suyo
+MSG_1844 (1844//)
+ficheros suyos
+MSG_1845 (1845//)
+ en el disco
+MSG_1846 (1846//)
+ en el sistema)
+MSG_1848 (1848//)
+no están: 
+MSG_1849 (1849//)
+.\n¿Apuntarlo en Hangar, para actualizarlo y quitarlo? No se toca nada más.
+MSG_1850 (1850//)
+_Apuntarlo|_No
+MSG_1852 (1852//)
+No se pudo guardar el recibo de 
+MSG_1853 (1853//)
+ ya está apuntado en Hangar
+MSG_1854 (1854//)
+No sé dónde está 
+MSG_1855 (1855//)
+: dilo con DESTINO=cajón (el de encima del suyo, como al instalar)
+MSG_1856 (1856//)
+ apuntado en Hangar: 
+MSG_1857 (1857//)
+fichero
+MSG_1858 (1858//)
+ficheros
+MSG_1859 (1859//)
+ADOPTA nombre [DESTINO=cajón] apunta en Hangar lo que instaló otro (a mano, su Installer): solo lo que encuentra del paquete.
+MSG_1860 (1860//)
+de otro programa: 
+MSG_1861 (1861//)
+Lo que hay de 
+MSG_1862 (1862//)
+ no es igual a ninguna de sus últimas versiones (
+MSG_1863 (1863//)
+fichero distinto
+MSG_1864 (1864//)
+ficheros distintos
+MSG_1865 (1865//)
+): no se apunta. Con INSTALA se pone la última encima.
+MSG_1866 (1866//)
+ en vez de 
+MSG_1867 (1867//)
+El Installer dejó una más vieja: 
+MSG_1868 (1868//)
+vuelve la que había
+MSG_1869 (1869//)
+No quedó bien escrito 
+MSG_1870 (1870//)
+ (lo leído no es lo que se copió): se deshace todo
+MSG_1871 (1871//)
+DESHAZ deshace la 1; otra vez, la siguiente.
+MSG_1872 (1872//)
+HISTORIAL: lo que se puede deshacer (las tres últimas), de la última a la más vieja.
+MSG_1873 (1873//)
+Antes de quitar 
+MSG_1874 (1874//)
+No salió bien (
+MSG_1875 (1875//)
+): se quita igual
+MSG_1876 (1876//)
+Sin conexión con Hangar: se ve lo instalado; se vuelve a probar cada 30 segundos
+MSG_1877 (1877//)
+Hay conexión con Hangar otra vez
+MSG_1878 (1878//)
+no es un lote de Hangar (le falta el cajón Responses): 
+MSG_1879 (1879//)
+el lote no trae ninguna respuesta firmada que valga: 
+MSG_1880 (1880//)
+Respuestas del lote que no se comprueban (no se usan): 
+MSG_1881 (1881//)
+Tomando 
+MSG_1882 (1882//)
+ del lote...
+MSG_1883 (1883//)
+ no está en el lote (o no es lo firmado): no se instala

@@ -44,6 +44,7 @@ struct Recibo
     repo: String = ""             # de qué repositorio vino (formato 2)
     en_duda: Bool = false         # su línea Sum no cuadra: el .pkg se cambió o se cortó a medias
     elegidas: [String] = nil      # lo elegido de su Choice: "LIBS:icon.library = IconLib_46.4/Libs/icon.library"
+    quita: [String] = nil         # su Remove: lo que se ejecuta al quitarlo (petición 16), tal cual
 end
 
 # El nombre del fichero de un paquete en la base: su nombre en minúsculas, sin lo que no vale en un nombre
@@ -216,6 +217,12 @@ func recibo_texto(r: Recibo) -> String
             t = t + "E " + e + "\n"
         end
     end
+    # campo repetido: las versiones anteriores no lo conocen y lo saltan (docs/FORMATO_PAQUETES.md, sección 6)
+    if r.quita != nil
+        for q in r.quita
+            t = t + "Remove: " + q + "\n"
+        end
+    end
     return t
 end
 
@@ -347,6 +354,12 @@ func recibo_leer_texto(t: String) -> Recibo
             r.config.push(linea[2:])
         elif str_starts(linea, "S ")
             r.bloque = true
+        elif str_starts(linea, "Remove: ")
+            if r.quita == nil
+                var qs: [String] = []
+                r.quita = qs
+            end
+            r.quita.push(linea[8:])
         elif str_starts(linea, "E ")
             if r.elegidas == nil
                 var es: [String] = []
@@ -449,7 +462,7 @@ func recibos_a_v2() -> Int
     end
     hechos = 0
     for nombre in nombres
-        if not str_ends(nombre, ".pkg") and not str_ends(nombre, ".new") and not str_ends(nombre, ".nuevo") and nombre != "Estado" and nombre != "Diario" and nombre != "Deshacer" and nombre != "Repos"
+        if not str_ends(nombre, ".pkg") and not str_ends(nombre, ".new") and not str_ends(nombre, ".nuevo") and nombre != "Estado" and nombre != "Diario" and not str_starts(nombre, "Deshacer") and nombre != "Repos"
             ruta = recibos_cajon + "/" + nombre
             t = file_read_text(ruta)
             if t != nil and str_find(t, "HANGAR-BASE 1") == 0

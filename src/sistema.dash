@@ -27,8 +27,80 @@ func ruta_segura(rel: String) -> Bool
     return r != "" and str_find(r, ":") < 0 and str_find(r, "..") < 0 and str_find(r, "//") < 0 and not str_starts(r, "/")
 end
 
+# "Run >NIL: Prog/Prog ARG": se completa con el destino el programa (la primera palabra tras Run y las redirecciones),
+# no la última (un argumento: "OrbitaTema/PonerTema ARRANQUE" daba "Work:ARRANQUE", lo vio distro32). Solo si es una
+# ruta del paquete: con "/" ("Prog/Prog") o un fichero que está en el destino; "Run >NIL: Execute TRASFONDO:Arrancar"
+# se queda tal cual
+func _run_completo(destino: String, x: String) -> String
+    partes = str_split(x, " ")
+    t = partes[0]
+    hecho = false
+    i = 1
+    while i < partes.length
+        w = partes[i]
+        if not hecho and w != "" and not str_starts(w, ">") and not str_starts(w, "<")
+            hecho = true
+            # sin la petición de "Inserta el volumen" si el destino no está (se quedaba esperando)
+            dos_requesters(false)
+            del_paquete = ruta_segura(w) and (str_find(w, "/") > 0 or file_exists(_ruta_con(destino, w)))
+            dos_requesters(true)
+            if del_paquete
+                w = "\"" + _ruta_con(destino, w) + "\""
+            end
+        end
+        t = t + " " + w
+        i = i + 1
+    end
+    return t
+end
+
+# Una orden de Remove con su programa completado: el que va tras Execute o Run y sus redirecciones, si es una ruta
+# del paquete (relativa, dentro de su cajón), con el destino. Lo que empieza por una asignación (TRASFONDO:Quitar)
+# se queda.
+func orden_completa(destino: String, x: String) -> String
+    partes = str_split(str_trim(x), " ")
+    t = ""
+    hecho = false
+    for w in partes
+        bajo = str_lower(w)
+        if not hecho and w != "" and bajo != "execute" and bajo != "run" and not str_starts(w, ">") and not str_starts(w, "<")
+            hecho = true
+            if ruta_segura(w) and str_find(w, "/") > 0
+                w = "\"" + _ruta_con(destino, w) + "\""
+            end
+        end
+        if t != ""
+            t = t + " "
+        end
+        t = t + w
+    end
+    return t
+end
+
+# Las líneas Assign del bloque de un paquete en S:User-Startup ("" si no tiene)
+func bloque_asignaciones(nombre: String) -> String
+    t = file_read_text(arranque_ruta)
+    if t == nil
+        return ""
+    end
+    a = ""
+    dentro = false
+    for linea in str_split(t, "\n")
+        l = str_trim(linea)
+        if l == ";BEGIN pkg " + recibo_clave(nombre) or l == ";BEGIN Hangar " + recibo_clave(nombre)
+            dentro = true
+        elif dentro and (l == ";END pkg " + recibo_clave(nombre) or l == ";END Hangar " + recibo_clave(nombre))
+            dentro = false
+        elif dentro and str_starts(str_lower(l), "assign ")
+            a = a + l + "\n"
+        end
+    end
+    return a
+end
+
 # Las líneas del bloque de un paquete: sus asignaciones ("NOMBRE: cajón, OTRO: x") y su arranque (líneas separadas
-# por ";"; en "Run ... ruta", una ruta relativa se completa con el destino). "" si no hay nada.
+# por ";"; en "Run ... programa ...", el programa, si es una ruta del paquete, se completa con el destino). "" si no
+# hay nada.
 func bloque_lineas(destino: String, asigna: String, arranque: String) -> String
     t = ""
     for it in str_split(asigna, ",")
@@ -45,10 +117,8 @@ func bloque_lineas(destino: String, asigna: String, arranque: String) -> String
     for it in str_split(arranque, ";")
         x = str_trim(it)
         if x != ""
-            partes = str_split(x, " ")
-            ultima = partes[partes.length - 1]
-            if str_starts(str_lower(x), "run ") and ruta_segura(ultima)
-                x = x[:x.length - ultima.length] + "\"" + _ruta_con(destino, ultima) + "\""
+            if str_starts(str_lower(x), "run ")
+                x = _run_completo(destino, x)
             end
             t = t + x + "\n"
         end

@@ -1,0 +1,15 @@
+# Para tests/punta10.py (C4): qué quedó de fragil en el disco y si tiene recibo
+import "../../src/recibos.dash"
+
+func si_no(b: Bool) -> String
+    if b
+        return "si"
+    end
+    return "no"
+end
+
+Main
+    recibos_cajon = "PROGDIR:Base"
+    r = recibo_de("fragil")
+    Print "programa=" + si_no(file_exists("RAM:F/FR/FR")) + " lib=" + si_no(file_exists("LIBS:fragil.library")) + " recibo=" + si_no(r.id != 0)
+end

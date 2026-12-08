@@ -1,0 +1,20 @@
+# Para tests/punta11.py (VUELVE): qué versión de vv hay en el disco, si está su Arrancar y si está su bloque en
+# S:User-Startup
+func si_no(b: Bool) -> String
+    if b
+        return "si"
+    end
+    return "no"
+end
+
+Main
+    us = ""
+    if file_exists("S:User-Startup")
+        us = file_read_text("S:User-Startup")
+    end
+    vv = "-"
+    if file_exists("RAM:V/VV/VV")
+        vv = file_read_text("RAM:V/VV/VV")
+    end
+    Print "VV=" + vv + " arrancar=" + si_no(file_exists("RAM:V/VV/Arrancar")) + " bloque=" + si_no(str_find(us, ";BEGIN pkg vv") >= 0) + " vvdir=" + si_no(str_find(us, "VVDIR") >= 0)
+end

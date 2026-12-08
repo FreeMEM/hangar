@@ -453,6 +453,7 @@ struct Entrada
     tamano_instalado: Int     # Installed-Size: lo que ocupa descomprimido (0 si no se sabe)
     declarado: Bool = true    # Declared: no = sus requisitos los adivinó el repositorio: avisan, no bloquean
     elecciones: [String] = nil  # Choice: un fichero del sistema a elegir entre varios ("LIBS:x.library = Libs/x.library")
+    remove: [String] = nil      # Remove: órdenes del propio paquete que se ejecutan al quitarlo (petición 16)
 end
 
 # La cabecera de un índice o de una respuesta firmada
@@ -540,6 +541,12 @@ func _poner(e: Entrada, c: String, v: String)
         e.assigns = v
     elif c == "startup"
         e.startup.push(v)
+    elif c == "remove"
+        if e.remove == nil
+            var q: [String] = []
+            e.remove = q
+        end
+        e.remove.push(v)
     elif c == "config"
         e.config = v
     elif c == "permissions"

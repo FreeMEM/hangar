@@ -76,6 +76,7 @@ struct Ficha
     tamano_fichero: Int
     firma: Int = 0     # de api_ficha_firmada: 1 buena, 0 sin firma, -1 mala
     config: String = ""   # Config: ficheros del usuario que una actualización no pisa
+    quita: String = ""    # Remove: órdenes del propio paquete al quitarlo, una por línea (petición 16)
     # del formato 2
     pkg2: String = ""          # su nombre en el formato 2 (la ficha lo da como "pkg")
     repo: String = ""          # su repositorio ("aminet", "main")
@@ -278,6 +279,9 @@ func api_leer_ficha(texto: String) -> Ficha
                 f.arranque = v
             elif k == "permisos"
                 f.permisos = v
+            elif k == "quita"
+                # la API 1 las da partidas por "; ", como el arranque
+                f.quita = str_replace(v, "; ", "\n")
             elif k == "config"
                 f.config = v
             elif k == "sha256"

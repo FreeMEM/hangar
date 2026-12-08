@@ -1,12 +1,39 @@
 # Test: instalar con un guion de Installer (src/instalador.dash). En lugar del Installer, C:Execute con un guion de
 # AmigaDOS que hace lo que haría uno: escribe en el destino y en LIBS: y cambia un fichero que ya estaba. Hangar lo
 # apunta por la foto de antes y después: lo nuevo al recibo y al diario (deshacer lo borra), lo cambiado solo se cuenta.
+# C3: el guion copia a LIBS: tres librerías que ya estaban: una más vieja (vuelve la de antes), una de la misma versión
+# (se queda la del guion: puede ser la de otro procesador) y una más nueva (se queda); deshacer las devuelve todas.
 # emu-system: DASH_EMU_SYS_COMPLETO
 # expect-out: diferencia [C RAM:F/a | N RAM:F/b]
 # expect-out: escritos 2 cambiados 1 error []
 # expect-out: nuevos: si si
 # expect-out: deshecho: no no; el que estaba sigue: si
+# expect-out: sistema: baja 40.5 igual nuevo=si sube 41.0 devueltos [LIBS:hangar_baja.library (39.1 en vez de 40.5)]
+# expect-out: sistema deshecho: baja 40.5 igual nuevo=no sube 40.1
 import "../src/instalador.dash"
+
+# Una librería con solo su cadena de identidad (como la HB de tests/punta4.py)
+func libid(ruta: String, t: String)
+    b = buffer_alloc(t.length + 6)
+    for i in (0..4)
+        buffer_set_byte(b, i, 0)
+    end
+    buffer_set_byte(b, 2, 3)
+    buffer_set_byte(b, 3, 243)
+    i = 0
+    while i < t.length
+        buffer_set_byte(b, 5 + i, str_code(t, i))
+        i = i + 1
+    end
+    buffer_set_byte(b, 5 + t.length, 0)
+    file_save(ruta, b, t.length + 6)
+    buffer_free(b)
+end
+
+func ver(ruta: String) -> String
+    v = sistema_version_de(ruta)
+    return str_from_int(v[0], 10) + "." + str_from_int(v[1], 10)
+end
 
 func si_no(b: Bool) -> String
     if b
@@ -37,4 +64,25 @@ Main
     Print "nuevos: " + si_no(file_exists("RAM:Dest2/Prog/programa")) + " " + si_no(file_exists("LIBS:hangar_prueba.library"))
     tr_deshacer(tr_diario())
     Print "deshecho: " + si_no(file_exists("RAM:Dest2/Prog/programa")) + " " + si_no(file_exists("LIBS:hangar_prueba.library")) + "; el que estaba sigue: " + si_no(file_exists("RAM:Dest2/viejo.txt"))
+    # C3: lo del sistema que el guion deja más viejo vuelve
+    dir_create("PROGDIR:Stage2")
+    dir_create("PROGDIR:Stage2/Prog")
+    libid("LIBS:hangar_baja.library", "hangar_baja 40.5 (1.1.99)")
+    libid("LIBS:hangar_igual.library", "hangar_igual 40.1 (1.1.99)")
+    libid("LIBS:hangar_sube.library", "hangar_sube 40.1 (1.1.99)")
+    libid("PROGDIR:Stage2/Prog/hangar_baja.library", "hangar_baja 39.1 (1.1.90)")
+    libid("PROGDIR:Stage2/Prog/hangar_igual.library", "hangar_igual 40.1 (1.1.99) 68020")
+    libid("PROGDIR:Stage2/Prog/hangar_sube.library", "hangar_sube 41.0 (1.1.99)")
+    file_write_text("PROGDIR:Stage2/Prog/hacer", "Copy hangar_baja.library LIBS:\nCopy hangar_igual.library LIBS:\nCopy hangar_sube.library LIBS:\n")
+    tr_empezar("Instalar Prueba2")
+    instalar_con_guion("PROGDIR:Stage2/", "Prog/hacer", "Prueba2", "RAM:Dest2/")
+    igual = recibo_crc("LIBS:hangar_igual.library") == recibo_crc("PROGDIR:Stage2/Prog/hangar_igual.library")
+    dv = ""
+    for x in instalador_devueltos
+        dv = dv + x
+    end
+    Print "sistema: baja " + ver("LIBS:hangar_baja.library") + " igual nuevo=" + si_no(igual) + " sube " + ver("LIBS:hangar_sube.library") + " devueltos [" + dv + "]"
+    tr_deshacer(tr_diario())
+    igual = recibo_crc("LIBS:hangar_igual.library") == recibo_crc("PROGDIR:Stage2/Prog/hangar_igual.library")
+    Print "sistema deshecho: baja " + ver("LIBS:hangar_baja.library") + " igual nuevo=" + si_no(igual) + " sube " + ver("LIBS:hangar_sube.library")
 end

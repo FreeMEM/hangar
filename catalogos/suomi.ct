@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (05.12.2026)
+## version $VER: Hangar.catalog 1.0 (08.12.2026)
 ## language suomi
 ## codeset 0
 ;
@@ -452,12 +452,6 @@ MSG_1117
 MSG_1118
 _Kopioi|_Älä kopioi
 ; _Copiar|_No copiar
-MSG_1119
- on jo olemassa (
-;  ya está (
-MSG_1120
-): se jää
-; ): se queda
 MSG_1121
 \n\nSitä tarvitsee: 
 ; \n\nLo necesita: 
@@ -1295,12 +1289,6 @@ MSG_1427
 MSG_1428
 _Kopioi|_Älä kopioi
 ; _Copiar|_No copiar
-MSG_1429
- on jo uudempi (
-;  ya es más nueva (
-MSG_1430
-): jää paikalleen. VARIANT= vaihtaa sen.
-; ): se queda. Con VARIANTE= se cambia.
 MSG_1431
  sisältää useita versioita kirjastosta 
 ;  trae varias versiones de 
@@ -2216,3 +2204,159 @@ MSG_1826
 MSG_1827
  kt (ilman 1 Mt:tä, joka jätetään järjestelmälle)
 ;  KB (sin contar 1 MB que se deja libre para el sistema)
+MSG_1828
+se on jo sama tiedosto
+; ya es ese mismo fichero
+MSG_1829
+olemassa olevan versio on tuntematon
+; no se sabe la versión de la que hay
+MSG_1830
+uuden versio on tuntematon
+; no se sabe la versión de la nueva
+MSG_1831
+olemassa oleva on uudempi (
+; la que hay es más nueva (
+MSG_1832
+ei tiedetä, onko se uudempi kuin olemassa oleva (
+; no se sabe si es más nueva que la que hay (
+MSG_1833
+olemassa oleva on sama tai uudempi (
+; la que hay es igual o más nueva (
+MSG_1834
+ jää: 
+;  se queda: 
+MSG_1835
+. VARIANTE= vaihtaa sen.
+; . Con VARIANTE= se cambia.
+MSG_1836
+): SI:llä kopioidaan ilman sitä.
+; ): con SI se copia sin él.
+MSG_1837
+ asennetaan omalla Installerillaan, joka kysyy ruudulla: SI:llä sitä ei käynnistetä. Asenna ilman SI:tä tai Hangarin ikkunasta.
+;  se instala con su Installer, que pregunta en pantalla: con SI no se lanza. Instálalo sin SI o desde la ventana de Hangar.
+MSG_1840
+Ei mitään kohteesta 
+; No hay nada de 
+MSG_1841
+ kohteessa 
+;  en 
+MSG_1842
+: ei kirjata. Jos se on muualla, kerro se DESTINO=:lla
+; : no se apunta. Si está en otro sitio, dilo con DESTINO=
+MSG_1843
+oma tiedosto
+; fichero suyo
+MSG_1844
+omaa tiedostoa
+; ficheros suyos
+MSG_1845
+ levyllä
+;  en el disco
+MSG_1846
+ järjestelmässä)
+;  en el sistema)
+MSG_1848
+puuttuu: 
+; no están: 
+MSG_1849
+.\nKirjataanko se Hangariin päivitystä ja poistoa varten? Mihinkään muuhun ei kosketa.
+; .\n¿Apuntarlo en Hangar, para actualizarlo y quitarlo? No se toca nada más.
+MSG_1850
+_Kirjaa|_Ei
+; _Apuntarlo|_No
+MSG_1852
+Kuittia ei voitu tallentaa: 
+; No se pudo guardar el recibo de 
+MSG_1853
+ on jo kirjattu Hangariin
+;  ya está apuntado en Hangar
+MSG_1854
+En tiedä, missä tämä on: 
+; No sé dónde está 
+MSG_1855
+: kerro se DESTINO=laatikko (sen oman yläpuolella, kuten asennettaessa)
+; : dilo con DESTINO=cajón (el de encima del suyo, como al instalar)
+MSG_1856
+ kirjattu Hangariin: 
+;  apuntado en Hangar: 
+MSG_1857
+tiedosto
+; fichero
+MSG_1858
+tiedostoa
+; ficheros
+MSG_1859
+ADOPTA/ADOPT nimi [DESTINO=laatikko] kirjaa Hangariin sen, minkä muu asensi (käsin, sen Installer): vain sen, mitä paketista löytyy.
+; ADOPTA nombre [DESTINO=cajón] apunta en Hangar lo que instaló otro (a mano, su Installer): solo lo que encuentra del paquete.
+MSG_1860
+toisesta ohjelmasta: 
+; de otro programa: 
+MSG_1861
+Se, mitä on kohteesta 
+; Lo que hay de 
+MSG_1862
+ ei vastaa mitään sen viimeisistä versioista (
+;  no es igual a ninguna de sus últimas versiones (
+MSG_1863
+eri tiedosto
+; fichero distinto
+MSG_1864
+eri tiedostoa
+; ficheros distintos
+MSG_1865
+): ei kirjata. INSTALA/INSTALL asentaa uusimman päälle.
+; ): no se apunta. Con INSTALA se pone la última encima.
+MSG_1866
+ eikä 
+;  en vez de 
+MSG_1867
+Installer jätti vanhemman: 
+; El Installer dejó una más vieja: 
+MSG_1868
+edellinen palaa
+; vuelve la que había
+MSG_1869
+Ei kirjoitettu oikein: 
+; No quedó bien escrito 
+MSG_1870
+ (luettu ei ole kopioitu): kaikki perutaan
+;  (lo leído no es lo que se copió): se deshace todo
+MSG_1871
+DESHAZ/UNDO peruu numeron 1; uudestaan, seuraavan.
+; DESHAZ deshace la 1; otra vez, la siguiente.
+MSG_1872
+HISTORIAL/HISTORY: mitä voi perua (kolme viimeistä), uusimmasta vanhimpaan.
+; HISTORIAL: lo que se puede deshacer (las tres últimas), de la última a la más vieja.
+MSG_1873
+Ennen poistoa: 
+; Antes de quitar 
+MSG_1874
+Ei onnistunut (
+; No salió bien (
+MSG_1875
+): poistetaan silti
+; ): se quita igual
+MSG_1876
+Ei yhteyttä Hangariin: näytetään asennetut; uusi yritys 30 sekunnin välein
+; Sin conexión con Hangar: se ve lo instalado; se vuelve a probar cada 30 segundos
+MSG_1877
+Yhteys Hangariin taas
+; Hay conexión con Hangar otra vez
+MSG_1878
+ei ole Hangarin erä (Responses-laatikko puuttuu): 
+; no es un lote de Hangar (le falta el cajón Responses): 
+MSG_1879
+erässä ei ole yhtään kelvollista allekirjoitettua vastausta: 
+; el lote no trae ninguna respuesta firmada que valga: 
+MSG_1880
+Erän vastaukset, jotka eivät tarkistu (ei käytetä): 
+; Respuestas del lote que no se comprueban (no se usan): 
+MSG_1881
+Otetaan 
+; Tomando 
+MSG_1882
+ erästä...
+;  del lote...
+MSG_1883
+ ei ole erässä (tai ei ole allekirjoitettu): ei asenneta
+;  no está en el lote (o no es lo firmado): no se instala

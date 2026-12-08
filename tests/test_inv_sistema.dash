@@ -1,0 +1,149 @@
+# Test: el inventario de todo el sistema (src/inv_sistema.dash, C1). Una librería con su RomTag y su cadena de
+# identidad sin $VER: (como reqtools), un 0x4AFC suelto que no es RomTag, un comprimido con XPK, una fuente; los
+# números de versión; y el sistema de verdad: asl.library por su RomTag (40 en 3.1, 47 en 3.2), sin revisión de
+# otra versión.
+# expect-out: romtag 38.1436 [reqtools 38.1436 (13.2.95)]
+# expect-out: suelto -1.-1
+# expect-out: xpk -1 (XPK)
+# expect-out: fuente -1 crc si
+# expect-out: numeros 38.1248 40.5 3.8 1.2 -1.-1
+# expect-out: asl si version 40+ libs si
+# expect-out: solo_identidad 1.0
+# expect-out: pisar vieja[la que hay es igual o más nueva (38.1436)] nueva[] igual[ya es ese mismo fichero] otra_mayor[la que hay es más nueva (39.3)] sin_version[no se sabe la versión de la nueva] sin_revision[no se sabe si es más nueva que la que hay (38)] nada[] variante_igual[] variante_vieja[la que hay es más nueva (39.3)]
+import "../src/inv_sistema.dash"
+
+# Un ejecutable hunk con un trozo de código: el código, en "codigo" (bytes)
+func hunk(ruta: String, codigo: [Int])
+    n = codigo.length
+    while n % 4 != 0
+        n = n + 1
+    end
+    b = buffer_alloc(36 + n)
+    i = 0
+    for x in [1011, 0, 1, 0, 0, n / 4, 1001, n / 4]
+        buffer_set_long(b, i, x)
+        i = i + 4
+    end
+    j = 0
+    while j < n
+        if j < codigo.length
+            buffer_set_byte(b, i + j, codigo[j])
+        else
+            buffer_set_byte(b, i + j, 0)
+        end
+        j = j + 1
+    end
+    buffer_set_long(b, i + n, 1010)
+    file_save(ruta, b, 36 + n)
+    buffer_free(b)
+end
+
+func texto_bytes(t: String, a: [Int])
+    i = 0
+    while i < t.length
+        a.push(str_code(t, i))
+        i = i + 1
+    end
+end
+
+func mirar(ruta: String, rel: String) -> FicheroSis
+    f = FicheroSis("LIBS:", rel, ruta, file_size(ruta), 0, -1, -1, "", -1, true)
+    b = buffer_alloc(65536)
+    sistema_mirar(f, b)
+    buffer_free(b)
+    return f
+end
+
+Main
+    dir_create("RAM:IS")
+    # moveq #-1,d0; rts; el RomTag en 4 (rt_MatchTag = 4), versión 38, NT_LIBRARY, rt_IdString en 30
+    var c: [Int] = [112, 255, 78, 117, 74, 252, 0, 0, 0, 4, 0, 0, 0, 0, 128, 38, 9, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 0, 0, 0]
+    texto_bytes("reqtools 38.1436 (13.2.95)", c)
+    c.push(13)
+    c.push(10)
+    c.push(0)
+    hunk("RAM:IS/reqtools.library", c)
+    f = mirar("RAM:IS/reqtools.library", "reqtools.library")
+    Print "romtag " + sistema_version_texto(f) + " [" + f.texto + "]"
+    # el mismo RomTag sin apuntarse a sí mismo (rt_MatchTag = 64): no vale
+    var d: [Int] = [112, 255, 78, 117, 74, 252, 0, 0, 0, 64, 0, 0, 0, 0, 128, 38, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    hunk("RAM:IS/suelto.library", d)
+    f = mirar("RAM:IS/suelto.library", "suelto.library")
+    Print "suelto " + str_from_int(f.version, 10) + "." + str_from_int(f.revision, 10)
+    file_write_text("RAM:IS/x.library", "XPKF....SHRI....")
+    f = mirar("RAM:IS/x.library", "x.library")
+    Print "xpk " + str_from_int(f.version, 10) + " " + f.texto
+    file_write_text("RAM:IS/8", "una fuente")
+    f = mirar("RAM:IS/8", "topaz/8")
+    Print "fuente " + str_from_int(f.version, 10) + " crc " + si_no(f.crc == recibo_crc("RAM:IS/8") and f.crc != 0)
+    n = ""
+    for t in ["reqtools 38.1248 (1.5.94)", "List 40.5 (11.2.93)", "MUI 3.8", "Prog v1.2b", "sin numero"]
+        v = sistema_numero(t)
+        n = n + " " + str_from_int(v[0], 10) + "." + str_from_int(v[1], 10)
+    end
+    Print "numeros" + n
+    # el sistema de verdad
+    asl = false
+    version = -1
+    libs = false
+    for x in sistema_recorrer()
+        if str_lower(x.sitio + x.rel) == "libs:asl.library" and x.primero
+            asl = true
+            version = x.version
+        end
+        if x.sitio == "LIBS:"
+            libs = true
+        end
+    end
+    mas = "?"
+    if version >= 40
+        mas = "40+"
+    end
+    Print "asl " + si_no(asl) + " version " + mas + " libs " + si_no(libs)
+    # solo con su cadena de identidad y sin ser un ejecutable bien hecho (la HB de tests/punta4.py), por la ruta entera
+    var h: [Int] = [0, 0, 3, 243, 0]
+    texto_bytes("vprueba 1.0 (1.1.25) #9 HB", h)
+    h.push(0)
+    bh = buffer_alloc(h.length)
+    k = 0
+    for x in h
+        buffer_set_byte(bh, k, x)
+        k = k + 1
+    end
+    file_save("RAM:IS/vprueba.library", bh, h.length)
+    buffer_free(bh)
+    vi = sistema_version_de("RAM:IS/vprueba.library")
+    Print "solo_identidad " + str_from_int(vi[0], 10) + "." + str_from_int(vi[1], 10)
+    # C2: solo una claramente más nueva pisa a la que hay
+    libreria("RAM:IS/r1248", 38, "reqtools 38.1248 (1.5.94)")
+    libreria("RAM:IS/r1436", 38, "reqtools 38.1436 (13.2.95)")
+    libreria("RAM:IS/r39", 39, "reqtools 39.3 (1.1.98)")
+    libreria("RAM:IS/r38", 38, "otra cosa")
+    file_write_text("RAM:IS/sinver", "sin version")
+    t = "pisar vieja[" + sistema_puede_pisar("RAM:IS/r1436", "RAM:IS/r1248") + "]"
+    t = t + " nueva[" + sistema_puede_pisar("RAM:IS/r1248", "RAM:IS/r1436") + "]"
+    t = t + " igual[" + sistema_puede_pisar("RAM:IS/r1436", "RAM:IS/r1436") + "]"
+    t = t + " otra_mayor[" + sistema_puede_pisar("RAM:IS/r39", "RAM:IS/r1436") + "]"
+    t = t + " sin_version[" + sistema_puede_pisar("RAM:IS/r1248", "RAM:IS/sinver") + "]"
+    t = t + " sin_revision[" + sistema_puede_pisar("RAM:IS/r38", "RAM:IS/r1436") + "]"
+    t = t + " nada[" + sistema_puede_pisar("RAM:IS/no_existe", "RAM:IS/r1436") + "]"
+    libreria("RAM:IS/r1436b", 38, "reqtools 38.1436 (13.2.95) 68020")
+    t = t + " variante_igual[" + sistema_puede_cambiar("RAM:IS/r1436", "RAM:IS/r1436b") + "]"
+    t = t + " variante_vieja[" + sistema_puede_cambiar("RAM:IS/r39", "RAM:IS/r1436b") + "]"
+    Print t
+end
+
+# Una librería con su RomTag (versión) y su cadena de identidad
+func libreria(ruta: String, version: Int, id: String)
+    var c: [Int] = [112, 255, 78, 117, 74, 252, 0, 0, 0, 4, 0, 0, 0, 0, 128, version, 9, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 0, 0, 0]
+    texto_bytes(id, c)
+    c.push(0)
+    hunk(ruta, c)
+end
+
+func si_no(b: Bool) -> String
+    if b
+        return "si"
+    end
+    return "no"
+end

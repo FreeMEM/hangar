@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (05.12.2026)
+## version $VER: Hangar.catalog 1.0 (08.12.2026)
 ## language english
 ## codeset 0
 ;
@@ -452,12 +452,6 @@ MSG_1117
 MSG_1118
 _Copy|_Do not copy
 ; _Copiar|_No copiar
-MSG_1119
- is already there (
-;  ya está (
-MSG_1120
-): it stays
-; ): se queda
 MSG_1121
 \n\nNeeded by: 
 ; \n\nLo necesita: 
@@ -1295,12 +1289,6 @@ MSG_1427
 MSG_1428
 _Copy|_Don't copy
 ; _Copiar|_No copiar
-MSG_1429
- is already newer (
-;  ya es más nueva (
-MSG_1430
-): it stays. VARIANT= changes it.
-; ): se queda. Con VARIANTE= se cambia.
 MSG_1431
  comes with several versions of 
 ;  trae varias versiones de 
@@ -2216,3 +2204,159 @@ MSG_1826
 MSG_1827
  KB left (not counting 1 MB kept free for the system)
 ;  KB (sin contar 1 MB que se deja libre para el sistema)
+MSG_1828
+it is already that same file
+; ya es ese mismo fichero
+MSG_1829
+the version of the one there is unknown
+; no se sabe la versión de la que hay
+MSG_1830
+the version of the new one is unknown
+; no se sabe la versión de la nueva
+MSG_1831
+the one there is newer (
+; la que hay es más nueva (
+MSG_1832
+it is not known whether it is newer than the one there (
+; no se sabe si es más nueva que la que hay (
+MSG_1833
+the one there is the same or newer (
+; la que hay es igual o más nueva (
+MSG_1834
+ stays: 
+;  se queda: 
+MSG_1835
+. Change it with VARIANTE=.
+; . Con VARIANTE= se cambia.
+MSG_1836
+): with SI it is copied without it.
+; ): con SI se copia sin él.
+MSG_1837
+ installs with its Installer, which asks questions on screen: with SI it is not started. Install it without SI or from the Hangar window.
+;  se instala con su Installer, que pregunta en pantalla: con SI no se lanza. Instálalo sin SI o desde la ventana de Hangar.
+MSG_1840
+There is nothing of 
+; No hay nada de 
+MSG_1841
+ in 
+;  en 
+MSG_1842
+: not recorded. If it is somewhere else, say so with DESTINO=
+; : no se apunta. Si está en otro sitio, dilo con DESTINO=
+MSG_1843
+file of its own
+; fichero suyo
+MSG_1844
+files of its own
+; ficheros suyos
+MSG_1845
+ on disk
+;  en el disco
+MSG_1846
+ in the system)
+;  en el sistema)
+MSG_1848
+missing: 
+; no están: 
+MSG_1849
+.\nRecord it in Hangar, to update and remove it? Nothing else is touched.
+; .\n¿Apuntarlo en Hangar, para actualizarlo y quitarlo? No se toca nada más.
+MSG_1850
+_Record it|_No
+; _Apuntarlo|_No
+MSG_1852
+Could not save the receipt of 
+; No se pudo guardar el recibo de 
+MSG_1853
+ is already recorded in Hangar
+;  ya está apuntado en Hangar
+MSG_1854
+I don't know where this is: 
+; No sé dónde está 
+MSG_1855
+: say it with DESTINO=drawer (the one above its own, as when installing)
+; : dilo con DESTINO=cajón (el de encima del suyo, como al instalar)
+MSG_1856
+ recorded in Hangar: 
+;  apuntado en Hangar: 
+MSG_1857
+file
+; fichero
+MSG_1858
+files
+; ficheros
+MSG_1859
+ADOPTA/ADOPT name [DESTINO=drawer] records in Hangar what something else installed (by hand, its Installer): only what it finds of the package.
+; ADOPTA nombre [DESTINO=cajón] apunta en Hangar lo que instaló otro (a mano, su Installer): solo lo que encuentra del paquete.
+MSG_1860
+from another program: 
+; de otro programa: 
+MSG_1861
+What there is of 
+; Lo que hay de 
+MSG_1862
+ is not the same as any of its latest versions (
+;  no es igual a ninguna de sus últimas versiones (
+MSG_1863
+different file
+; fichero distinto
+MSG_1864
+different files
+; ficheros distintos
+MSG_1865
+): not recorded. INSTALA/INSTALL puts the latest one on top.
+; ): no se apunta. Con INSTALA se pone la última encima.
+MSG_1866
+ instead of 
+;  en vez de 
+MSG_1867
+The Installer left an older one: 
+; El Installer dejó una más vieja: 
+MSG_1868
+the previous one comes back
+; vuelve la que había
+MSG_1869
+Not written correctly: 
+; No quedó bien escrito 
+MSG_1870
+ (what was read is not what was copied): undoing everything
+;  (lo leído no es lo que se copió): se deshace todo
+MSG_1871
+DESHAZ/UNDO undoes number 1; again, the next one.
+; DESHAZ deshace la 1; otra vez, la siguiente.
+MSG_1872
+HISTORIAL/HISTORY: what can be undone (the last three), from the latest to the oldest.
+; HISTORIAL: lo que se puede deshacer (las tres últimas), de la última a la más vieja.
+MSG_1873
+Before removing 
+; Antes de quitar 
+MSG_1874
+It did not go well (
+; No salió bien (
+MSG_1875
+): removing it anyway
+; ): se quita igual
+MSG_1876
+No connection to Hangar: showing what is installed; trying again every 30 seconds
+; Sin conexión con Hangar: se ve lo instalado; se vuelve a probar cada 30 segundos
+MSG_1877
+Connected to Hangar again
+; Hay conexión con Hangar otra vez
+MSG_1878
+not a Hangar bundle (the Responses drawer is missing): 
+; no es un lote de Hangar (le falta el cajón Responses): 
+MSG_1879
+the bundle has no valid signed response: 
+; el lote no trae ninguna respuesta firmada que valga: 
+MSG_1880
+Bundle responses that do not verify (not used): 
+; Respuestas del lote que no se comprueban (no se usan): 
+MSG_1881
+Taking 
+; Tomando 
+MSG_1882
+ from the bundle...
+;  del lote...
+MSG_1883
+ is not in the bundle (or is not what was signed): not installed
+;  no está en el lote (o no es lo firmado): no se instala

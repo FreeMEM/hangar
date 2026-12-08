@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.30.1"
+@version "Hangar 0.31.0"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -17,8 +17,9 @@ import "elegir.dash"
 import "comunidad.dash"
 import "equipo.dash"
 import "amipkg.dash"
+import "inv_sistema.dash"
 
-const VERSION = "0.30.1"
+const VERSION = "0.31.0"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -96,6 +97,7 @@ const ID_FU_ANADIR = 90
 const ID_FU_QUITAR = 91
 const ID_FU_INSTALAR = 92
 const ID_FU_CERRAR = 93
+const ID_RED = 94             # sin red al abrir (petición 17): volver a probar
 
 # Lo que se baja: aquí se queda cada versión (para volver a ella) y aquí se descomprime antes de ponerla en su sitio
 const CACHE = "PROGDIR:Cache"
@@ -165,6 +167,30 @@ var cli_variantes: [String] = []  # VARIANTE=HB020: la versión de una librería
 # Al quitar un programa, lo que no se toca (en minúsculas): lo suyo en los cajones del sistema (es_del_sistema)
 var quitar_dejar: [String] = []
 var cli_ultimo: String = ""
+
+# Sin red al abrir (petición 17 de distro32, 2026-12-08: el 0.30.1 tardaba unos 30 s en abrir la ventana sin red, lo
+# que espera la primera conexión). Se prueba antes, 3 s como mucho (y al momento sin bsdsocket.library): sin red se
+# ve lo instalado, se avisa, no se miran las versiones y se vuelve a probar cada 30 s
+var sin_red: Bool = false
+var sin_red_vista: Bool = false     # lo instalado está a la vista porque no había red (el usuario no lo pidió)
+
+func red_hay() -> Bool
+    if library_version("bsdsocket.library") < 0
+        return false
+    end
+    u = url_parse(api_base)
+    c = red_abrir_empezar(u.host, url_port(u), false, 3000)
+    hasta = time_ms() + 3000
+    r = 0
+    while r == 0 and time_ms() < hasta
+        r = red_abrir_avanzar(c)
+        if r == 0
+            time_delay(2)
+        end
+    end
+    red_cerrar(c)
+    return r == 1
+end
 
 func estado(t: String)
     if cli
@@ -293,6 +319,7 @@ func refrescar()
 end
 
 var cli_destino: String = ""
+var cli_lote: String = ""       # LOTE=cajón: instalar del lote sin conexión (api2.dash, lote_abrir)
 
 # Dónde se instala: lo del campo "En:" de la ventana, o desde el Shell DESTINO=... (o el de siempre)
 var destino_forzado: String = ""   # (Hangar actualizándose: su propio cajón, no el de "En:")
@@ -766,7 +793,8 @@ func elegir_origen(pedido: String) -> String
         return pedido
     end
     repos = plan2_repos_de(nom)
-    if repos.length < 2
+    # con el lote no hay a quién preguntar por el autor: lo decide la prioridad de los repositorios
+    if repos.length < 2 or lote_dir != ""
         return pedido
     end
     de_autor = ""
@@ -816,6 +844,20 @@ end
 # (se borra al acabar cada uno). "" si cabe o no se sabe (sin Installed-Size o un volumen que no se puede leer); en RAM:,
 # que crece con la memoria, si deja libre la reserva para el sistema. Si no, qué falta.
 var prueba_libre_kb: Int = -1     # gancho de prueba (ESPACIO=N): lo libre de cada volumen, en KB
+var prueba_escribe_mal: Int = -1  # gancho de prueba (ESCRIBE_MAL=N): el fichero N que se escribe queda estropeado
+var _escritos_cuenta: Int = 0
+
+# C4: lo escrito se relee y tiene que ser lo que se copió (tamaño y CRC); si no, quien llama deshace todo. Con el gancho
+# de prueba, el fichero N sale estropeado (como un disco que escribe mal)
+func escrito_bien(origen: String, destino: String) -> Bool
+    _escritos_cuenta = _escritos_cuenta + 1
+    if _escritos_cuenta == prueba_escribe_mal
+        file_write_text(destino, "estropeado")
+    end
+    return mismo_fichero(destino, origen)
+end
+
+var escrito_mal: String = ""      # lo que no quedó bien al copiar al sistema ("" si todo bien)
 
 func _libre_kb(v: String) -> Int
     if prueba_libre_kb >= 0
@@ -1003,7 +1045,8 @@ func es_subida(p: PkgPaso) -> Bool
         return false
     end
     r = recibo_de(p.nombre)
-    return r.id != 0 and version_mayor(p.entrada.e.version, version_instalada(r))
+    # la misma subida (mismo Id) no es una versión más nueva aunque ahora tenga la de su fecha (S5)
+    return r.id != 0 and r.id != p.entrada.e.id and version_mayor(p.entrada.e.version, version_instalada(r))
 end
 
 # Lo de las fuentes propias no pasa por los controles de Hangar: antes de instalarlo o actualizarlo se avisa siempre y
@@ -1203,30 +1246,34 @@ end
 var estado_texto: String = ""
 var instalado_bien: Bool = false       # la última instalación acabó bien (para el código de las órdenes)
 
-# Baja e instala un programa (su ficha) en destino (o donde ya esté), dentro de una transacción abierta: se baja a
-# la caché, se comprueban su tamaño y su SHA-256 (los de la ficha firmada), se descomprime aparte y cada fichero se
-# pone en su sitio guardando lo que hubiera (tr_poner). false si algo falla (quien llama deshace la transacción).
-# motivo: "pedido" (lo pide el usuario) o "dependencia" (lo necesita otro); al actualizar, lo pedido sigue pedido.
-func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
-    if destino == ""
-        destino = "SYS:"
+# El cajón con el nombre del programa para un .lha sin su propio cajón (lo de Aminet sin manifiesto: "ReadMe" y
+# "req.library" sueltos), o "" si ya lo trae o su manifiesto dice cómo se instala
+func prefijo_suelto(f: Ficha, puestos: [String]) -> String
+    if not (f.instala == "" or str_starts(str_lower(f.instala), "system"))
+        return ""
     end
-    anterior = recibo_de_ficha(f)
-    # lo pedido sigue pedido; y lo apuntado a mano, una vez lo instala Hangar, es suyo (su versión ya es la del paquete)
-    if anterior.id != 0 and (anterior.motivo == "pedido" or anterior.motivo == "adoptado")
-        motivo = "pedido"
-    end
-    if anterior.id != 0
-        destino = anterior.destino
-    else
-        ya = instalado_sin_recibo(f.nombre, [destino, "SYS:", "Work:"])
-        if ya != ""
-            destino = ya       # instalado a mano o por su actualizador: encima, no en otro cajón
+    var cimas: [String] = []
+    sueltos = false
+    for x in puestos
+        rel = x[nuevo_dir.length:]
+        b = str_find(rel, "/")
+        if b > 0
+            if not (rel[:b] in cimas)
+                cimas.push(rel[:b])
+            end
+        elif not str_ends(str_lower(rel), ".info")
+            sueltos = true
         end
     end
-    if not str_ends(destino, ":") and not str_ends(destino, "/")
-        destino = destino + "/"
+    if sueltos or cimas.length > 1
+        return str_replace(str_replace(f.nombre, "/", "_"), ":", "_") + "/"
     end
+    return ""
+end
+
+# Baja el paquete de una ficha a la caché (o lo toma de ella), comprueba su tamaño y su SHA-256 (los de la ficha
+# firmada) y lo descomprime en nuevo_dir (lha_escritos: lo que hay). false si algo falla, con estado_texto.
+func bajar_y_abrir(f: Ficha) -> Bool
     # sin la huella que firma Hangar no se instala: no habría forma de saber que lo bajado es lo publicado. Lo de una
     # fuente propia no lo firma Hangar (ya se avisó): vale la huella que da GitHub, o lo que se baje
     propia = es_fuente_propia(f.repo)
@@ -1239,6 +1286,18 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
     temporal = bajadas + "/" + recibo_clave(f.nombre) + "-" + recibo_clave(f.version) + ".lha"
     # ya en la caché (una reinstalación, o volver a esta versión) y con su SHA-256: sin bajarlo otra vez
     en_cache = f.sha256 != "" and file_exists(temporal) and api_sha256_fichero(temporal) == f.sha256
+    # del lote sin conexión: su fichero, con el tamaño y la SHA-256 de la entrada firmada; si no está, no se va a la red
+    if not en_cache and lote_dir != ""
+        estado(tr(1881, "Tomando ") + f.nombre + tr(1882, " del lote..."))
+        l = lote_paquete(f.descarga, f.tamano_fichero, f.sha256)
+        if l == "" or not file_copy(l, temporal)
+            file_delete(temporal)
+            estado_texto = f.nombre + " " + f.version + tr(1883, " no está en el lote (o no es lo firmado): no se instala")
+            estado(estado_texto)
+            return false
+        end
+        en_cache = true
+    end
     if not en_cache
         # el original y sus copias (Url repetible, P6a), por orden: vale el primero que da lo firmado (tamaño y SHA-256)
         mal = tr(1093, "no hay dónde bajarlo")
@@ -1309,6 +1368,43 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
     # lo último que se puede parar sin tocar nada: de aquí en adelante se escribe en el disco (en la transacción)
     if pv_cancelado
         estado_texto = tr(1632, "Cancelado.")
+        return false
+    end
+    return true
+end
+
+# Baja e instala un programa (su ficha) en destino (o donde ya esté), dentro de una transacción abierta: se baja a
+# la caché, se comprueban su tamaño y su SHA-256 (los de la ficha firmada), se descomprime aparte y cada fichero se
+# pone en su sitio guardando lo que hubiera (tr_poner). false si algo falla (quien llama deshace la transacción).
+# motivo: "pedido" (lo pide el usuario) o "dependencia" (lo necesita otro); al actualizar, lo pedido sigue pedido.
+func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
+    if destino == ""
+        destino = "SYS:"
+    end
+    anterior = recibo_de_ficha(f)
+    # lo pedido sigue pedido; y lo apuntado a mano, una vez lo instala Hangar, es suyo (su versión ya es la del paquete)
+    if anterior.id != 0 and (anterior.motivo == "pedido" or anterior.motivo == "adoptado")
+        motivo = "pedido"
+    end
+    if anterior.id != 0
+        destino = anterior.destino
+    else
+        ya = instalado_sin_recibo(f.nombre, [destino, "SYS:", "Work:"])
+        if ya != ""
+            destino = ya       # instalado a mano o por su actualizador: encima, no en otro cajón
+        end
+    end
+    if not str_ends(destino, ":") and not str_ends(destino, "/")
+        destino = destino + "/"
+    end
+    # su manifiesto dice que se instala con su Installer: desde el Shell con SI no se lanza (se quedaría esperando a
+    # que alguien conteste a su ventana: el de 3.2 siempre abre la suya). Se dice y no se baja ni se toca nada
+    if cli and cli_si and str_starts(str_lower(f.instala), "installer ")
+        estado_texto = f.nombre + tr(1837, " se instala con su Installer, que pregunta en pantalla: con SI no se lanza. Instálalo sin SI o desde la ventana de Hangar.")
+        estado(estado_texto)
+        return false
+    end
+    if not bajar_y_abrir(f)
         return false
     end
     pv_cancelable(false)
@@ -1385,7 +1481,11 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
         if g != "" and instalador_ruta() == ""
             g = ""      # sin Installer en el Amiga no hay que preguntar: fallaría seguro; se copia sin él
         end
-        if g != "" and tanda
+        if g != "" and cli and cli_si
+            # desde el Shell con SI nadie contesta al Installer (el de 3.2 siempre abre su ventana y pregunta el nivel):
+            # se copia sin él, como si no hubiera Installer (lo vio distro32, 2026-12-07)
+            Print f.nombre + tr(1103, " trae su propio instalador (") + g + tr(1836, "): con SI se copia sin él.")
+        elif g != "" and tanda
             # en una tanda ya está decidido (ventana de antes de empezar)
             if tanda_guion
                 con_guion = true
@@ -1401,23 +1501,8 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
     # un .lha sin su propio cajón (lo de Aminet sin manifiesto: "ReadMe" y "req.library" sueltos) va a un cajón con
     # el nombre del programa: si no, quedaría suelto en el destino y chocaría con los ficheros sueltos de otros
     prefijo = ""
-    if not con_guion and (f.instala == "" or str_starts(str_lower(f.instala), "system"))
-        var cimas: [String] = []
-        sueltos = false
-        for x in puestos
-            rel = x[nuevo_dir.length:]
-            b = str_find(rel, "/")
-            if b > 0
-                if not (rel[:b] in cimas)
-                    cimas.push(rel[:b])
-                end
-            elif not str_ends(str_lower(rel), ".info")
-                sueltos = true
-            end
-        end
-        if sueltos or cimas.length > 1
-            prefijo = str_replace(str_replace(f.nombre, "/", "_"), ":", "_") + "/"
-        end
+    if not con_guion
+        prefijo = prefijo_suelto(f, puestos)
     end
     # un fichero, un dueño: lo que va a poner no puede ser de otro programa instalado (lo que sustituye ya se quitó
     # antes en el plan). Los de LIBS:, C:... que comparten varios (Install: system) no se miran aquí.
@@ -1458,6 +1543,10 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
         instalador_otros = sitios_de_guion(destino)
         for x in instalar_con_guion(nuevo_dir, guion, f.nombre, destino)
             escritos.push(x)
+        end
+        # lo que el guion dejó más viejo en el sistema ya volvió: se dice
+        for x in instalador_devueltos
+            estado(tr(1867, "El Installer dejó una más vieja: ") + x + "; " + tr(1868, "vuelve la que había"))
         end
         if instalador_error != ""
             estado_texto = tr(1109, "Installer: ") + instalador_error
@@ -1528,6 +1617,10 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
             estado_texto = tr(1110, "No se pudo escribir ") + poner_en
             return false
         end
+        if not escrito_bien(x, poner_en)
+            estado_texto = tr(1869, "No quedó bien escrito ") + poner_en + tr(1870, " (lo leído no es lo que se copió): se deshace todo")
+            return false
+        end
         escritos.push(poner_en)
         if poner_en != d
             escritos.push(d)       # el del usuario queda en el recibo (es de este paquete)
@@ -1560,8 +1653,13 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
         con_elecciones = f.elecciones.length > 0
     end
     if (str_starts(str_lower(f.instala), "system ") or con_elecciones) and not con_guion     # con su guion, lo copia el guion
+        escrito_mal = ""
         for x in copiar_al_sistema(f, escritos, destino + prefijo, anterior)
             escritos.push(x)
+        end
+        if escrito_mal != ""
+            estado_texto = tr(1869, "No quedó bien escrito ") + escrito_mal + tr(1870, " (lo leído no es lo que se copió): se deshace todo")
+            return false
         end
     end
     # lo de la versión anterior en el sistema que no se ha vuelto a poner se queda (otros programas pueden usarlo) y,
@@ -1612,6 +1710,15 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
     r.provee = f.provee
     r.bloque = hay_bloque
     r.config = configs
+    if f.quita != ""
+        var qs: [String] = []
+        for q in str_split(f.quita, "\n")
+            if str_trim(q) != ""
+                qs.push(str_trim(q))
+            end
+        end
+        r.quita = qs
+    end
     if sistema_elegidas.length > 0
         r.elegidas = sistema_elegidas
     end
@@ -1741,6 +1848,9 @@ func copiar_al_sistema(f: Ficha, escritos: [String], raiz: String, anterior: Rec
             elif poner_en_sistema(fs[k], e.destino)
                 hechos.push(e.destino)
                 estado(e.opciones[k] + tr(1415, " copiada a ") + e.destino)
+                if not escrito_bien(fs[k], e.destino) and escrito_mal == ""
+                    escrito_mal = e.destino
+                end
             else
                 sistema_pendiente.push(e.destino)
             end
@@ -1799,19 +1909,22 @@ func copiar_al_sistema(f: Ficha, escritos: [String], raiz: String, anterior: Rec
                     sistema_pendiente.push(d)
                 end
             elif file_exists(d)
-                ya = inventario_version(d).version
-                nueva = inventario_version(origen).version
-                # solo se pisa con una claramente más nueva: si es la misma, más vieja o no se sabe, se queda la que
-                # hay (una reqtools.library de 1997 pisó la 39.3 de Coffin)
-                if ya == "" or nueva == "" or not version_mayor(nueva, ya)
+                # solo se pisa con una claramente más nueva, por la versión de dentro del fichero (su RomTag y su
+                # revisión, no la del paquete): si es la misma, más vieja o no se sabe, se queda la que hay (una
+                # reqtools.library de 1997 pisó la 39.3 de Coffin). C2 de docs/SISTEMA_LOOP.md del servicio
+                motivo = sistema_puede_pisar(d, origen)
+                if motivo != ""
                     copiar = false
-                    estado(d + tr(1119, " ya está (") + version_ver(ya) + tr(1120, "): se queda"))
+                    estado(d + tr(1834, " se queda: ") + motivo)
                 end
             end
             if copiar
                 estado(tr(1634, "Copiando a ") + cajon_de(d) + " " + nombre_de_ruta(d))
                 if poner_en_sistema(origen, d)
                     hechos.push(d)
+                    if not escrito_bien(origen, d) and escrito_mal == ""
+                        escrito_mal = d
+                    end
                 else
                     sistema_pendiente.push(d)
                 end
@@ -1847,9 +1960,8 @@ func elegir_variante(f: Ficha, e: Eleccion, fs: [String]) -> Int
         if f.paquete in tanda_variante_no
             return -1
         end
-        ya = version_de_libreria(e.destino, nombre)
-        nueva = version_de_libreria(fs[e.propuesta], nombre)
-        if ya != "" and nueva != "" and version_mayor(ya, nueva)
+        # la que hay se queda si no es claramente más vieja (C2): también si no se sabe su versión
+        if e.por != "igual" and sistema_puede_cambiar(e.destino, fs[e.propuesta]) != ""
             return -3
         end
         return e.propuesta
@@ -1898,11 +2010,10 @@ func elegir_variante(f: Ficha, e: Eleccion, fs: [String]) -> Int
         if preguntar(tr(1425, "¿Copiar ") + e.opciones[e.propuesta] + tr(1426, " a ") + e.destino + tr(1427, "? Lo que haya se guarda como .old.\n(Con VARIANTE=nombre se elige otra sin preguntar.)"), tr(1428, "_Copiar|_No copiar")) != 1
             return -1
         end
-        # una más vieja que la que hay no se pone sin decirlo (con VARIANTE= sí)
-        ya = version_de_libreria(e.destino, nombre)
-        nueva = version_de_libreria(fs[e.propuesta], nombre)
-        if ya != "" and nueva != "" and version_mayor(ya, nueva)
-            Print e.destino + tr(1429, " ya es más nueva (") + ya + tr(1430, "): se queda. Con VARIANTE= se cambia.")
+        # una que no es claramente más nueva que la que hay no se pone sin decirlo (con VARIANTE= sí; C2)
+        motivo = sistema_puede_cambiar(e.destino, fs[e.propuesta])
+        if e.por != "igual" and motivo != ""
+            Print e.destino + tr(1834, " se queda: ") + motivo + tr(1835, ". Con VARIANTE= se cambia.")
             return -3
         end
         return e.propuesta
@@ -2255,6 +2366,7 @@ struct Vuelta
     sha256: String
     url: String              # "" si está en la caché
     tamano: Int
+    ficha: Ficha             # la del índice firmado, con el manifiesto de esa versión (nil: de la caché)
 end
 
 # Las versiones de un programa que hay en la caché con su nota (.sha), más viejas que la instalada
@@ -2279,7 +2391,7 @@ func cache_anteriores(r: Recibo) -> [Vuelta]
                     if w.length >= 4 and str_trim(w[3]) != ""
                         ver = str_trim(w[3])
                     end
-                    v = Vuelta(ver, Int(w[1]), Int(w[2]), w[0], "", file_size(raiz + ".lha"))
+                    v = Vuelta(ver, Int(w[1]), Int(w[2]), w[0], "", file_size(raiz + ".lha"), nil)
                     if version_entera(v.epoch, v.version, v.release, r.epoch, r.version, r.lanzamiento) < 0
                         vs.push(v)
                     end
@@ -2326,7 +2438,7 @@ func volver_atras()
             if resp.error == ""
                 for e in resp.entradas
                     if e.nombre == recibo_clave(r.nombre) and version_entera(e.epoch, e.version, e.release, r.epoch, r.version, r.lanzamiento) < 0
-                        vs.push(Vuelta(e.version, e.release, e.epoch, e.sha256, e.url, e.tamano))
+                        vs.push(Vuelta(e.version, e.release, e.epoch, e.sha256, e.url, e.tamano, ficha_de_entrada(EntradaRepo(rc.nombre, e))))
                     end
                 end
             else
@@ -2347,7 +2459,24 @@ func volver_atras()
     if preguntar(tr(1152, "¿Volver de ") + r.nombre + " " + r.version + " a la " + v.version + "?" + nota, tr(1371, "_Volver|_Cancelar")) != 1
         return
     end
-    f = ficha_actual
+    _volver_a(r, ficha_de_vuelta(ficha_actual, vs, k), v.version)
+end
+
+# La ficha con que se instala la vuelta k: la de esa versión en el índice firmado, con su manifiesto (dónde va, su
+# arranque, sus asignaciones...: 2.11.5 de Trasfondo es un guion del Installer y 2.11.6 un cajón con Arrancar). Si se
+# vuelve a la de la caché, la del índice con el mismo SHA-256 (el .lha sale de la caché igual). Si el índice no la
+# tiene (sin red, o ya no está), la de ahora con la versión, el SHA-256 y el tamaño de la vuelta, como antes.
+func ficha_de_vuelta(actual: Ficha, vs: [Vuelta], k: Int) -> Ficha
+    v = vs[k]
+    if v.ficha != nil
+        return v.ficha
+    end
+    for w in vs
+        if w.ficha != nil and w.sha256 == v.sha256
+            return w.ficha
+        end
+    end
+    f = actual
     f.version = v.version
     f.release = v.release
     f.epoch = v.epoch
@@ -2356,7 +2485,7 @@ func volver_atras()
     if v.url != ""
         f.descarga = v.url
     end
-    _volver_a(r, f, v.version)
+    return f
 end
 
 # Instala esa versión en una transacción y la deja retenida (si no, la próxima actualización la volvería a subir)
@@ -3073,7 +3202,7 @@ func deshacer_ultima()
     pv_abrir(tr(1638, "Deshacer"), ventana_o_nada())
     pv_cancelable(false)
     estado(tr(1639, "Deshaciendo ") + que + "...")
-    fallos = tr_deshacer(tr_copias() + "/Diario")
+    fallos = tr_deshacer_ultima()
     pv_cerrar()
     despues_de_progreso()
     if fallos == 0
@@ -3126,6 +3255,45 @@ func sistema_de_otros(r: Recibo) -> [String]
     return otros
 end
 
+# Remove (petición 16 de distro32): lo que el paquete pide ejecutar al quitarlo, antes de borrar nada, con sus
+# asignaciones puestas (las de su bloque de S:User-Startup: puede que no se haya reiniciado desde que se instaló). Si
+# una falla (10 o más, o no acaba en 2 minutos) se dice y se sigue quitando. Deshacer no deshace lo que hizo.
+var quitar_fallidas: Int = 0
+
+func quitar_ordenes(r: Recibo)
+    quitar_fallidas = 0
+    if r.quita == nil or r.quita.length == 0
+        return
+    end
+    asigna = bloque_asignaciones(r.nombre)
+    for q in r.quita
+        orden = orden_completa(r.destino, q)
+        estado(tr(1873, "Antes de quitar ") + r.nombre + ": " + orden)
+        marca = "T:hangar_quita.rc"
+        file_delete(marca)
+        t = "FailAt 1000000\n" + asigna + orden + "\nEcho >" + marca + " \"$RC\"\n"
+        rc = -1
+        if file_write_text("T:hangar_quita", t) and run_program("C:Execute T:hangar_quita")
+            hasta = time_ms() + 120 * 1000
+            while not file_exists(marca) and time_ms() < hasta
+                latido()
+                time_delay(5)
+            end
+            # el Echo puede estar escribiéndolo: un momento
+            time_delay(5)
+            x = file_read_text(marca)
+            if x != nil and str_trim(x) != ""
+                rc = Int(str_trim(x))
+            end
+        end
+        file_delete(marca)
+        if rc < 0 or rc >= 10
+            quitar_fallidas = quitar_fallidas + 1
+            estado(tr(1874, "No salió bien (") + orden + tr(1875, "): se quita igual"))
+        end
+    end
+end
+
 # Lo que no se toca al quitar r: lo suyo en el sistema que tiene otro recibo, siempre; lo demás del sistema, si no
 # se pidió quitarlo
 func dejar_de(r: Recibo, quitar_sis: Bool) -> [String]
@@ -3141,6 +3309,7 @@ func dejar_de(r: Recibo, quitar_sis: Bool) -> [String]
 end
 
 func quitar_paquete(r: Recibo) -> Bool
+    quitar_ordenes(r)
     amipkg_leer()
     i = 0
     while i < r.ficheros.length
@@ -4103,7 +4272,7 @@ func tanda_hacer(politica: Int)
             pv_abrir(tr(1722, "Deshacer la tanda"), ventana_o_nada())
             pv_cancelable(false)
             estado(tr(1723, "Deshaciendo la tanda..."))
-            mal = tr_deshacer(tr_copias() + "/Diario")
+            mal = tr_deshacer_ultima()
             pv_cerrar()
             despues_de_progreso()
             hangar_puesto = false
@@ -4659,6 +4828,237 @@ func adoptar(inv: [FicheroDisco], v: Reconocidos) -> Int
     return cuales.length
 end
 
+# ADOPTA (distro32, petición 5): apunta en Hangar lo que se instaló sin él (a mano, con su Installer, con el
+# instalador de una distribución) y es este paquete. Se baja el paquete y se busca cada fichero suyo en el disco: en
+# su sitio (destino + su ruta en el .lha); si no, por nombre, tamaño y CRC en el cajón del programa (un Installer lo
+# coloca a su manera) y en LIBS:, DEVS:, C: y L:. Solo lo encontrado va al recibo, y no se escribe nada más que el
+# recibo. Lo que es de otro programa (de Hangar o de amipkg) no se apunta, salvo lo del sistema, que se comparte.
+struct VistaAdopta
+    hallados: [String]
+    cambiados: Int       # en su sitio, pero distintos del paquete (sin contar sus ajustes, Config)
+    faltan: Int
+    de_otros: Int
+    en_sistema: Int
+    error: Bool
+end
+
+var _ADOPTA_TOPE: Int = 5000
+
+func _adopta_mirar(f: Ficha, destino: String) -> VistaAdopta
+    var nada: [String] = []
+    v = VistaAdopta(nada, 0, 0, 0, 0, false)
+    if not bajar_y_abrir(f)
+        v.error = true
+        return v
+    end
+    var puestos: [String] = []
+    for x in lha_escritos
+        if not es_manifiesto(x[nuevo_dir.length:], x)
+            puestos.push(x)
+        end
+    end
+    prefijo = prefijo_suelto(f, puestos)
+    dos_requesters(false)
+    # el cajón del programa en el disco: el del prefijo, o los de arriba del .lha que hay en el destino
+    var arbol: [String] = []
+    if prefijo != ""
+        listar_arbol(destino + prefijo[:prefijo.length - 1], arbol)
+    else
+        var cimas: [String] = []
+        for x in puestos
+            rel = x[nuevo_dir.length:]
+            b = str_find(rel, "/")
+            if b > 0 and not (rel[:b] in cimas)
+                cimas.push(rel[:b])
+                if arbol.length < _ADOPTA_TOPE
+                    listar_arbol(destino + rel[:b], arbol)
+                end
+            end
+        end
+    end
+    var arbol_nombres: [String] = []
+    for a in arbol
+        arbol_nombres.push(str_lower(nombre_de_ruta(a)))
+    end
+    # los dueños de lo que hay: los otros recibos y amipkg
+    var duenos_f: [String] = []
+    var duenos_n: [String] = []
+    for r in recibos_todos()
+        if recibo_clave(r.nombre) != recibo_clave(f.nombre)
+            for g in r.ficheros
+                duenos_f.push(str_lower(g))
+                duenos_n.push(r.nombre)
+            end
+        end
+    end
+    amipkg_leer()
+    var bajos: [String] = []
+    for x in puestos
+        latido()
+        rel = x[nuevo_dir.length:]
+        d = destino + prefijo + rel
+        h = ""
+        if file_exists(d)
+            h = d
+            if (file_size(d) != file_size(x) or recibo_crc(d) != recibo_crc(x)) and not (f.config != "" and es_config(f.config, rel))
+                v.cambiados = v.cambiados + 1
+            end
+        else
+            nombre = str_lower(nombre_de_ruta(rel))
+            tam = file_size(x)
+            crc = -1
+            i = 0
+            while i < arbol.length and i < _ADOPTA_TOPE and h == ""
+                if arbol_nombres[i] == nombre and file_size(arbol[i]) == tam
+                    if crc == -1
+                        crc = recibo_crc(x)
+                    end
+                    if recibo_crc(arbol[i]) == crc
+                        h = arbol[i]
+                    end
+                end
+                i = i + 1
+            end
+            for s in ["LIBS:", "DEVS:", "C:", "L:"]
+                c = s + nombre_de_ruta(rel)
+                if h == "" and file_exists(c) and file_size(c) == tam
+                    if crc == -1
+                        crc = recibo_crc(x)
+                    end
+                    if recibo_crc(c) == crc
+                        h = c
+                    end
+                end
+            end
+        end
+        if h == ""
+            v.faltan = v.faltan + 1
+        elif not (str_lower(h) in bajos)
+            otro = ""
+            if not es_del_sistema(h)
+                i = 0
+                while i < duenos_f.length and otro == ""
+                    if duenos_f[i] == str_lower(h)
+                        otro = duenos_n[i]
+                    end
+                    i = i + 1
+                end
+                if otro == ""
+                    otro = amipkg_dueno(h)
+                end
+            end
+            if otro != ""
+                v.de_otros = v.de_otros + 1
+            else
+                v.hallados.push(h)
+                bajos.push(str_lower(h))
+                if es_del_sistema(h)
+                    v.en_sistema = v.en_sistema + 1
+                end
+            end
+        end
+    end
+    dos_requesters(true)
+    borrar_arbol(nuevo_dir[:nuevo_dir.length - 1])
+    return v
+end
+
+# La orden ADOPTA nombre [DESTINO=cajón] [SI]: 0 apuntado (o ya lo estaba), 5 no se hizo, 10 no existe. Se prueba con
+# las versiones del índice (hasta 3, de la más nueva a la más vieja) y se apunta la primera que cuadra con el disco; si
+# no cuadra ninguna, no se apunta (se dice, y que INSTALA pone la última encima)
+func orden_adopta(nombre: String) -> Int
+    f0 = buscar_paquete(nombre)
+    if f0 == nil
+        Print tr(1273, "No hay ningún paquete que se llame ") + nombre
+        return 10
+    end
+    if recibo_de_ficha(f0).id != 0
+        Print f0.nombre + tr(1853, " ya está apuntado en Hangar")
+        return 0
+    end
+    var fichas: [Ficha] = []
+    if f0.pkg2 != "" and f0.repo != ""
+        fichas = plan2_fichas(f0.repo, f0.pkg2, 3)
+    end
+    if fichas.length == 0
+        estado(f0.nombre + tr(1058, " aún no está en el índice firmado: no se puede instalar"))
+        return 5
+    end
+    destino = cli_destino
+    if destino == ""
+        destino = instalado_sin_recibo(f0.nombre, ["SYS:", "Work:"])
+    end
+    if destino == ""
+        Print tr(1854, "No sé dónde está ") + f0.nombre + tr(1855, ": dilo con DESTINO=cajón (el de encima del suyo, como al instalar)")
+        return 5
+    end
+    if not str_ends(destino, ":") and not str_ends(destino, "/")
+        destino = destino + "/"
+    end
+    var f: Ficha = nil
+    var v: VistaAdopta = nil
+    for g in fichas
+        if f == nil
+            w = _adopta_mirar(g, destino)
+            if w.error
+                return 5
+            end
+            if w.hallados.length == 0
+                # nada de esta versión: tampoco habrá de otra (los nombres casi nunca cambian)
+                estado(tr(1840, "No hay nada de ") + g.nombre + tr(1841, " en ") + destino + tr(1842, ": no se apunta. Si está en otro sitio, dilo con DESTINO="))
+                return 5
+            end
+            if w.cambiados == 0
+                f = g
+                v = w
+            elif v == nil
+                v = w
+            end
+        end
+    end
+    if f == nil
+        # no cuadra con ninguna: no se sabe qué versión es, y apuntarla como una de ellas haría que no se ofreciera
+        # actualizarla (o que Verificar la "reparase" con otra)
+        estado(tr(1861, "Lo que hay de ") + fichas[0].nombre + tr(1862, " no es igual a ninguna de sus últimas versiones (") + cuantos(v.cambiados, tr(1863, "fichero distinto"), tr(1864, "ficheros distintos")) + tr(1865, "): no se apunta. Con INSTALA se pone la última encima."))
+        return 5
+    end
+    version = f.version
+    t = f.nombre + " " + version_ver(version) + ": " + cuantos(v.hallados.length, tr(1843, "fichero suyo"), tr(1844, "ficheros suyos")) + tr(1845, " en el disco")
+    if v.en_sistema > 0
+        t = t + " (" + str_from_int(v.en_sistema, 10) + tr(1846, " en el sistema)")
+    end
+    if v.faltan > 0
+        t = t + "; " + tr(1848, "no están: ") + str_from_int(v.faltan, 10)
+    end
+    if v.de_otros > 0
+        t = t + "; " + tr(1860, "de otro programa: ") + str_from_int(v.de_otros, 10)
+    end
+    if preguntar(t + tr(1849, ".\n¿Apuntarlo en Hangar, para actualizarlo y quitarlo? No se toca nada más."), tr(1850, "_Apuntarlo|_No")) != 1
+        return 5
+    end
+    if not tr_empezar(tr(1249, "Apuntar ") + f.nombre)
+        tr_recuperar()
+        tr_empezar(tr(1249, "Apuntar ") + f.nombre)
+    end
+    tr_recibo(f.nombre)
+    r = recibo_nuevo(f.id, f.nombre, version, destino, v.hallados)
+    r.lanzamiento = f.release
+    r.epoch = f.epoch
+    r.repo = f.repo
+    r.motivo = "adoptado"
+    r.requiere = f.requiere
+    r.provee = f.provee
+    recibo_completar_repo(r)
+    bien = recibo_guardar(r)
+    tr_cerrar()
+    if not bien
+        Print tr(1852, "No se pudo guardar el recibo de ") + f.nombre
+        return 5
+    end
+    Print f.nombre + tr(1856, " apuntado en Hangar: ") + cuantos(v.hallados.length, tr(1857, "fichero"), tr(1858, "ficheros"))
+    return 0
+end
+
 # === La comunidad: valoraciones, comentarios y capturas (src/comunidad.dash) ===
 
 # La fila de los botones de la comunidad de la ficha: valorar, los comentarios y mandar una captura
@@ -5159,7 +5559,8 @@ end
 
 # Una orden (del Shell o de ARexx): BUSCA texto, INSTALA x, QUITA x, ACTUALIZA, LISTA, VERIFICA, DESHAZ, RETEN x,
 # SUELTA x, VUELVE x, VERSION. Devuelve el código de retorno: 0 bien, 5 no se hizo (falta SI o no hay nada), 10 error.
-func orden(palabras: [String]) -> Int
+func orden(palabras0: [String]) -> Int
+    palabras = palabras_sin_comillas(palabras0)
     if palabras.length == 0
         return 5
     end
@@ -5176,11 +5577,13 @@ func orden(palabras: [String]) -> Int
             cli_sistema = true
         elif str_starts(str_upper(p), "DESTINO=")
             cli_destino = p[8:]
+        elif str_starts(str_upper(p), "LOTE=") or str_starts(str_upper(p), "BUNDLE=")
+            cli_lote = p[str_find(p, "=") + 1:]
         elif str_starts(str_upper(p), "VARIANTE=")
             cli_variantes.push(p[9:])
         elif str_starts(str_upper(p), "VARIANT=")
             cli_variantes.push(p[8:])
-        elif str_starts(str_upper(p), "CORTE=") or str_starts(str_upper(p), "CORTE_DESHAZ=") or str_starts(str_upper(p), "ESPACIO=") or str_starts(str_upper(p), "MEMORIA=")
+        elif str_starts(str_upper(p), "CORTE=") or str_starts(str_upper(p), "CORTE_DESHAZ=") or str_starts(str_upper(p), "ESPACIO=") or str_starts(str_upper(p), "MEMORIA=") or str_starts(str_upper(p), "ESCRIBE_MAL=")
             i = i      # ganchos de la prueba de cortes, ya leídos al empezar
         else
             if resto != ""
@@ -5205,6 +5608,20 @@ func orden(palabras: [String]) -> Int
         end
         return 0
     elif que == "INSTALA" or que == "INSTALL"
+        # del lote sin conexión: sin preguntar a la red; el plan sale de sus respuestas firmadas
+        if cli_lote != ""
+            e = lote_abrir(cli_lote)
+            if e != ""
+                Print e
+                return 10
+            end
+            instalado_bien = false
+            instalar_pkg(resto)
+            if instalado_bien
+                return 0
+            end
+            return 5
+        end
         f = buscar_paquete(resto)
         if f == nil
             Print tr(1273, "No hay ningún paquete que se llame ") + resto
@@ -5217,6 +5634,21 @@ func orden(palabras: [String]) -> Int
             return 0
         end
         return 5
+    elif que == "ADOPTA" or que == "ADOPT"
+        return orden_adopta(resto)
+    elif que == "HISTORIAL" or que == "HISTORY"
+        h = tr_historial()
+        if h.length == 0
+            Print tr(1213, "No hay nada que deshacer.")
+            return 0
+        end
+        k = 1
+        for x in h
+            Print str_from_int(k, 10) + ". " + x
+            k = k + 1
+        end
+        Print tr(1871, "DESHAZ deshace la 1; otra vez, la siguiente.")
+        return 0
     elif que == "QUITA" or que == "REMOVE"
         r = recibo_de(resto)
         if r.id == 0
@@ -5290,11 +5722,44 @@ func orden(palabras: [String]) -> Int
         return 0
     end
     Print tr(1280, "Órdenes: BUSCA texto, INSTALA nombre, QUITA nombre, ACTUALIZA, LISTA, VERIFICA, DESHAZ, RETEN nombre, SUELTA nombre, VUELVE nombre, VERSION")
+    Print tr(1872, "HISTORIAL: lo que se puede deshacer (las tres últimas), de la última a la más vieja.")
+    Print tr(1859, "ADOPTA nombre [DESTINO=cajón] apunta en Hangar lo que instaló otro (a mano, su Installer): solo lo que encuentra del paquete.")
     Print tr(1821, "FUENTE sola las lista; FUENTE AÑADE Autor/Repo, FUENTE QUITA Autor/Repo, FUENTE INSTALA Autor/Repo")
     Print tr(1281, "Con SI se acepta lo que se preguntaría (sin él solo se enseña); DESTINO=Work: dónde instalar.")
     Print tr(1282, "QUITA deja lo que el programa puso en LIBS:, C:, DEVS:... (otros pueden usarlo); con SISTEMA lo quita también.")
     Print tr(1436, "Si un paquete trae varias versiones de una librería, VARIANTE=nombre elige cuál va al sistema (HB020, o su ruta).")
     return 5
+end
+
+# Las palabras de una orden sin sus comillas: el Shell deja las de CLAVE="valor" (LOTE="ORBITA:Orbita/Lote") y parte
+# en los espacios lo que va entre ellas (DESTINO="Mi Disco:"): se vuelve a juntar lo que abre comillas hasta que se
+# cierran, y se quitan (lo vio distro32, 2026-12-08)
+func palabras_sin_comillas(ps: [String]) -> [String]
+    var r: [String] = []
+    p = ""
+    abiertas = false
+    for w in ps
+        if abiertas
+            p = p + " " + w
+        else
+            p = w
+        end
+        i = 0
+        while i < w.length
+            if str_code(w, i) == 34
+                abiertas = not abiertas
+            end
+            i = i + 1
+        end
+        if not abiertas
+            r.push(str_replace(p, "\"", ""))
+            p = ""
+        end
+    end
+    if abiertas
+        r.push(str_replace(p, "\"", ""))
+    end
+    return r
 end
 
 # Las palabras de un texto (las que van entre comillas, enteras)
@@ -5385,6 +5850,8 @@ Main
             prueba_libre_kb = Int(w[8:])
         elif str_starts(w, "MEMORIA=")
             prueba_memoria_kb = Int(w[8:])
+        elif str_starts(w, "ESCRIBE_MAL=")
+            prueba_escribe_mal = Int(w[12:])
         end
         ai = ai + 1
     end
@@ -5599,11 +6066,20 @@ Main
         end
         consulta = "a:"
         pagina = 0
-        cargar(false)
-        marcar_lista()
-        # al abrir, el escaparate: lo último de los autores, con el primero ya en la ficha
-        if actuales.length > 0
-            mui_set_value(w_lista, 0)
+        if red_hay()
+            cargar(false)
+            marcar_lista()
+            # al abrir, el escaparate: lo último de los autores, con el primero ya en la ficha
+            if actuales.length > 0
+                mui_set_value(w_lista, 0)
+            end
+        else
+            sin_red = true
+            sin_red_vista = true
+            consulta = "i:"
+            instalados()
+            estado(tr(1876, "Sin conexión con Hangar: se ve lo instalado; se vuelve a probar cada 30 segundos"))
+            mui_timer(30000, ID_RED)
         end
         # lo que el usuario movió a mano, apuntado; la primera vez, qué hay ya en el disco; y si hay versiones nuevas
         avisar_movidos()
@@ -5628,7 +6104,7 @@ Main
         end
         # algo que pide el usuario: se puede volver a preguntar por un certificado que no quiso aceptar (lo que hace
         # Hangar solo, como mirar las versiones al arrancar, no vuelve a preguntar)
-        if ev > 0 and ev != ID_MIRAR and ev != ID_CONTAR
+        if ev > 0 and ev != ID_MIRAR and ev != ID_CONTAR and ev != ID_RED
             cert_nueva_accion()
         end
         if ev == 0 and arexx
@@ -5693,6 +6169,7 @@ Main
             consulta = "u:"
             actualizaciones()
         elif ev == ID_INSTALADOS
+            sin_red_vista = false
             consulta = "i:"
             instalados()
         elif ev == ID_INVENTARIO
@@ -5706,6 +6183,24 @@ Main
             if c != ""
                 mui_set_text(w_destino, c)
                 destino_cambiado()
+            end
+        elif ev == ID_MIRAR and sin_red
+            # sin red no se miran las versiones (cada petición esperaría su tiempo): cuando vuelva, ID_RED
+            estado(tr(1876, "Sin conexión con Hangar: se ve lo instalado; se vuelve a probar cada 30 segundos"))
+        elif ev == ID_RED
+            if sin_red and red_hay()
+                sin_red = false
+                estado(tr(1877, "Hay conexión con Hangar otra vez"))
+                if sin_red_vista and consulta == "i:"
+                    sin_red_vista = false
+                    consulta = "a:"
+                    pagina = 0
+                    cargar(false)
+                    marcar_lista()
+                end
+                mui_timer(1500, ID_MIRAR)
+            elif sin_red
+                mui_timer(30000, ID_RED)
             end
         elif ev == ID_MIRAR
             # lo del arranque, en una espera (la ventana de progreso no se abre y se cierra entre una cosa y otra)

@@ -4,6 +4,7 @@
 # expect-out: variantes []: Prog = [020] 060 no 000 no; Libs/x.library = [000]
 # expect-out: ninguna: ninguna variante de Y vale para este Amiga
 # expect-out: motivos pedido dependencia dependencia
+# expect-out: sin version: misma 0.19970224 otra 0 con version 1.2
 import "../src/plan2.dash"
 
 func si_no(b: Bool) -> String
@@ -36,4 +37,17 @@ Main
     w.push("Y = Y.060; 68060")
     Print "ninguna: " + aplicar_variantes("RAM:N/", w)
     Print "motivos " + motivo_de("explicit") + " " + motivo_de("dependency") + " " + motivo_de("recommended")
+    # lo de Aminet instalado sin versión ("0"): la misma entrada (el mismo Id), que ahora tiene la de su fecha, no es
+    # más nueva; otra subida (otro Id) sí (docs/SISTEMA_LOOP.md del servicio, S5)
+    var libs: [String] = []
+    resolutor_empezar(Maquina(40, 68020, false, false, false, false, "", 0, 0, libs))
+    resolutor_repo("aminet", 10, false)
+    for x in formato_entradas("X\n\nName: reqtoolsusr\nVersion: 0.19970224\nId: 77\n")
+        resolutor_meter("aminet", x)
+    end
+    var nada: [String] = []
+    misma = recibo_nuevo(77, "reqtoolsusr", "0", "", nada)
+    otra = recibo_nuevo(70, "reqtoolsusr", "0", "", nada)
+    con = recibo_nuevo(77, "reqtoolsusr", "1.2", "", nada)
+    Print "sin version: misma " + plan2_version_comparable(misma, "reqtoolsusr", "aminet") + " otra " + plan2_version_comparable(otra, "reqtoolsusr", "aminet") + " con version " + plan2_version_comparable(con, "reqtoolsusr", "aminet")
 end

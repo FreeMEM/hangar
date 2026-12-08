@@ -399,5 +399,21 @@ func version_ver(v: String) -> String
     if v == "" or v == "0"
         return tr(1360, "(sin versión)")
     end
+    # "0.AAAAMMDD": sin versión, con la fecha en que se subió a Aminet (el servicio desde S5)
+    if v.length == 10 and str_starts(v, "0.") and _ver_solo_cifras(v[2:])
+        return tr(1360, "(sin versión)") + " " + v[8:10] + "-" + v[6:8] + "-" + v[2:6]
+    end
     return v
+end
+
+func _ver_solo_cifras(t: String) -> Bool
+    i = 0
+    while i < t.length
+        c = str_code(t, i)
+        if c < 48 or c > 57
+            return false
+        end
+        i = i + 1
+    end
+    return true
 end

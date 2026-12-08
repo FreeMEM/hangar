@@ -1,0 +1,519 @@
+# El inventario de todo el sistema (docs/SISTEMA_LOOP.md del servicio, C1): cada fichero de los cajones del
+# sistema (LIBS:, DEVS:, C:, L:, FONTS:, LOCALE:, MUI:, ENVARC:Sys, las clases, los datatypes...) con su tamaño, su
+# CRC-32 (el del recibo) y su versión de verdad: la del RomTag de una librería o device (la que mira exec al
+# abrirla), con la revisión de su cadena de identidad o de "$VER:". La versión del paquete que lo trajo no vale
+# para esto (MusicManIII 3.10 trae reqtools.library 38.1436).
+#
+#   for f in sistema_recorrer()
+#       Print f.sitio + f.rel + " " + sistema_version_texto(f)
+#   end
+#
+# Los assigns con varios cajones (LIBS: con SYS:Classes, un "Assign ADD") se miran todos, en su orden: el primero
+# es el que manda al abrir una librería (sistema_primero). Lo que también está en la ROM lleva su versión (rom).
+
+import "inventario.dash"
+import "recibos.dash"
+import "latido.dash"
+
+struct FicheroSis
+    sitio: String       # "LIBS:", "DEVS:", "C:"... (el assign, no el cajón de verdad)
+    rel: String         # dentro del sitio: "reqtools.library", "MUI/NList.mcc", "topaz/8"
+    ruta: String        # el fichero de verdad: "Workbench:Classes/MUI/NList.mcc"
+    tamano: Int
+    crc: Int
+    version: Int        # -1 si no se sabe
+    revision: Int       # -1 si no se sabe
+    texto: String       # la cadena de versión, tal cual
+    rom: Int            # la versión del mismo módulo en la ROM, -1 si no está
+    primero: Bool       # el que se usa: el primero con ese sitio y rel (los demás quedan tapados)
+end
+
+# Los sitios del sistema y cuántos cajones se baja en cada uno
+const _SIS_MAX = 2097152          # lo más que se lee entero para el RomTag y el CRC (las librerías caben de sobra)
+const _SIS_TOPE = 6000            # ficheros como mucho
+
+var _sis_sitios: [String] = ["LIBS:", "DEVS:", "C:", "L:", "FONTS:", "LOCALE:", "MUI:", "ENVARC:Sys", "SYS:Classes", "SYS:Prefs", "SYS:System", "SYS:Utilities", "SYS:Tools", "S:"]
+var _sis_hondo: [Int] = [2, 2, 0, 0, 1, 2, 3, 0, 2, 0, 0, 0, 1, 0]
+
+# Los cajones de un assign, en orden (de "Assign LIST"); el propio nombre si no se sabe
+var _sis_assigns: [String] = []
+var _sis_cajones: [String] = []
+
+func _sis_leer_assigns()
+    var a: [String] = []
+    var c: [String] = []
+    _sis_assigns = a
+    _sis_cajones = c
+    tmp = "T:hangar_assigns"
+    run_command("Assign >" + tmp + " LIST")
+    if not file_exists(tmp)
+        return
+    end
+    texto = file_read_text(tmp)
+    file_delete(tmp)
+    en_dirs = false
+    actual = ""
+    for l in str_split(texto, "\n")
+        if str_starts(l, "Directories")
+            en_dirs = true
+        elif str_starts(l, "Devices") or str_starts(l, "Volumes")
+            en_dirs = false
+        elif en_dirs and l != ""
+            t = str_trim(l)
+            if l[0] == " " or l[0] == "\t"
+                # "             + Work:Libs": otro cajón del mismo assign
+                if str_starts(t, "+") and actual != ""
+                    _sis_assigns.push(actual)
+                    _sis_cajones.push(str_trim(t[1:]))
+                end
+            else
+                sp = str_find(t, " ")
+                if sp > 0
+                    actual = str_lower(t[:sp]) + ":"
+                    _sis_assigns.push(actual)
+                    _sis_cajones.push(str_trim(t[sp:]))
+                end
+            end
+        end
+    end
+end
+
+# Los cajones de verdad de un sitio ("LIBS:" → ["Workbench:Libs", "Workbench:Classes"]; "SYS:Classes" tal cual)
+func sistema_cajones(sitio: String) -> [String]
+    var r: [String] = []
+    if sitio[sitio.length - 1] == ":"
+        n = str_lower(sitio)
+        i = 0
+        while i < _sis_assigns.length
+            if _sis_assigns[i] == n
+                r.push(_sis_cajones[i])
+            end
+            i = i + 1
+        end
+    end
+    if r.length == 0
+        r.push(sitio)
+    end
+    return r
+end
+
+# Versión y revisión de un fichero ya leído: el RomTag que se apunta a sí mismo en un hunk de código o datos (como
+# lo busca exec) y la revisión de su cadena de identidad o de "$VER:", si dicen la misma versión
+func _sis_romtag(b: Int, n: Int, f: FicheroSis)
+    if n < 32 or buffer_get_long(b, 0) != 1011
+        return
+    end
+    i = 4
+    # nombres de librerías residentes (ninguno, en la práctica)
+    k = buffer_get_long(b, i)
+    i = i + 4
+    while k != 0 and i + 4 <= n
+        i = i + 4 * k
+        k = buffer_get_long(b, i)
+        i = i + 4
+    end
+    if i + 12 > n
+        return
+    end
+    primero = buffer_get_long(b, i + 4)
+    ultimo = buffer_get_long(b, i + 8)
+    i = i + 12
+    if ultimo < primero or ultimo - primero > 1000
+        return
+    end
+    h = primero
+    while h <= ultimo
+        t = buffer_get_long(b, i)
+        i = i + 4
+        if (t >> 30) & 3 == 3
+            i = i + 4
+        end
+        h = h + 1
+    end
+    # los hunks: CODE (1001) y DATA (1002), por orden
+    vueltas = 0
+    while i + 8 <= n and vueltas < 200
+        vueltas = vueltas + 1
+        t = buffer_get_long(b, i) & 1073741823
+        i = i + 4
+        if t == 1001 or t == 1002
+            largo = (buffer_get_long(b, i) & 1073741823) * 4
+            i = i + 4
+            if i + largo > n
+                return
+            end
+            o = 0
+            while o + 26 <= largo
+                if buffer_get_byte(b, i + o) == 74 and buffer_get_byte(b, i + o + 1) == 252 and buffer_get_long(b, i + o + 2) == o
+                    flags = buffer_get_byte(b, i + o + 10)
+                    ver = buffer_get_byte(b, i + o + 11)
+                    tipo = buffer_get_byte(b, i + o + 12)
+                    if flags & 124 == 0 and ver > 0 and (tipo == 3 or tipo == 8 or tipo == 9 or tipo == 10)
+                        f.version = ver
+                        p = buffer_get_long(b, i + o + 18)
+                        if p > 0 and p < largo
+                            f.texto = _sis_cadena(b, i + p, i + largo)
+                        end
+                        return
+                    end
+                end
+                o = o + 2
+            end
+            i = i + largo
+        elif t == 1003
+            i = i + 4
+        elif t == 1004 or t == 1008 or t == 1005 or t == 1006
+            # RELOC32 / SYMBOL / RELOC16 / RELOC8: grupos hasta un 0
+            k = buffer_get_long(b, i)
+            i = i + 4
+            while k != 0 and i + 4 <= n
+                i = i + 4 + 4 * k
+                k = buffer_get_long(b, i)
+                i = i + 4
+            end
+        elif t == 1020 or t == 1015
+            # RELOC32SHORT: palabras hasta un 0, y se alinea a 4
+            k = buffer_get_word(b, i)
+            i = i + 2
+            while k != 0 and i + 2 <= n
+                i = i + 2 + 2 * k
+                k = buffer_get_word(b, i)
+                i = i + 2
+            end
+            if i % 4 != 0
+                i = i + 2
+            end
+        elif t == 1009
+            i = i + 4 + 4 * buffer_get_long(b, i)
+        elif t == 1010
+            # HUNK_END
+        else
+            return
+        end
+    end
+end
+
+# Un texto acabado en 0 o fin de línea, de hasta 120 letras ("" si tiene bytes raros)
+func _sis_cadena(b: Int, desde: Int, hasta: Int) -> String
+    fin = desde
+    while fin < hasta and fin - desde < 120
+        c = buffer_get_byte(b, fin)
+        if c == 0 or c == 10 or c == 13
+            return str_trim(str_from_buffer(b, desde, fin - desde))
+        end
+        if c < 32 and c != 9
+            return ""
+        end
+        fin = fin + 1
+    end
+    return ""
+end
+
+# "38.1248" de una cadena de versión ("reqtools 38.1248 (1.5.94)", "List 40.5"): [versión, revisión], o [-1, -1]
+func sistema_numero(texto: String) -> [Int]
+    partes = str_split(texto, " ")
+    i = 0
+    for p in partes
+        if p != "" and (i > 0 or partes.length == 1)
+            v = p
+            if v.length > 1 and (v[0] == "v" or v[0] == "V")
+                v = v[1:]
+            end
+            punto = str_find(v, ".")
+            if punto > 0 and punto < v.length - 1 and _sis_cifras(v[:punto])
+                fin = punto + 1
+                while fin < v.length and str_code(v, fin) >= 48 and str_code(v, fin) <= 57
+                    fin = fin + 1
+                end
+                if fin > punto + 1
+                    return [str_to_int(v[:punto], 10), str_to_int(v[punto + 1:fin], 10)]
+                end
+            end
+        end
+        if p != ""
+            i = i + 1
+        end
+    end
+    return [-1, -1]
+end
+
+func _sis_cifras(t: String) -> Bool
+    if t.length == 0 or t.length > 5
+        return false
+    end
+    i = 0
+    while i < t.length
+        c = str_code(t, i)
+        if c < 48 or c > 57
+            return false
+        end
+        i = i + 1
+    end
+    return true
+end
+
+# La cadena de identidad sin "$VER:": el nombre del fichero (sin su extensión) seguido de su versión
+# ("vprueba 1.0 (1.1.26)"), o ""
+func _sis_identidad(b: Int, n: Int, rel: String) -> String
+    nombre = rel
+    barra = str_find(nombre, "/")
+    while barra >= 0
+        nombre = nombre[barra + 1:]
+        barra = str_find(nombre, "/")
+    end
+    # y sin el volumen ("LIBS:vprueba.library", la ruta entera de sistema_version_de)
+    dos = str_find(nombre, ":")
+    while dos >= 0
+        nombre = nombre[dos + 1:]
+        dos = str_find(nombre, ":")
+    end
+    punto = str_find(nombre, ".")
+    if punto > 0
+        nombre = nombre[:punto]
+    end
+    if nombre.length < 2
+        return ""
+    end
+    for cand in [nombre, str_lower(nombre)]
+        primera = str_code(cand, 0)
+        i = buffer_find_byte(b, 0, n - cand.length - 2, primera)
+        while i >= 0
+            if buffer_equals(b, i, cand.length, cand) and buffer_get_byte(b, i + cand.length) == 32
+                t = _sis_cadena(b, i, n)
+                if t != "" and sistema_numero(t)[0] >= 0
+                    return t
+                end
+            end
+            i = buffer_find_byte(b, i + 1, n - cand.length - 2, primera)
+        end
+    end
+    return ""
+end
+
+# "$VER: ..." de un buffer
+func _sis_ver(b: Int, n: Int) -> String
+    i = buffer_find_byte(b, 0, n - 5, 36)
+    while i >= 0
+        if buffer_equals(b, i, 5, "$VER:")
+            j = i + 5
+            while j < n and buffer_get_byte(b, j) == 32
+                j = j + 1
+            end
+            t = _sis_cadena(b, j, n)
+            if t != ""
+                return t
+            end
+        end
+        i = buffer_find_byte(b, i + 1, n - 5, 36)
+    end
+    return ""
+end
+
+# Lo de un fichero: CRC, versión y revisión. Con un buffer de _SIS_MAX que se reusa
+func sistema_mirar(f: FicheroSis, b: Int)
+    if f.tamano > _SIS_MAX
+        # grande (un programa de varios MB): su $VER a trozos y el CRC del recibo
+        f.crc = recibo_crc(f.ruta)
+        v = inventario_version(f.ruta)
+        if v.nombre != ""
+            f.texto = v.nombre + " " + v.version
+        end
+    else
+        n = file_load(f.ruta, b, _SIS_MAX)
+        if n < 0
+            return
+        end
+        f.crc = crc32(b, n, 0)
+        if n >= 4 and buffer_equals(b, 0, 4, "XPKF")
+            f.texto = "(XPK)"
+            return
+        end
+        _sis_romtag(b, n, f)
+        if not str_ends(str_lower(f.rel), ".info")
+            ver = _sis_ver(b, n)
+            if ver != ""
+                f.texto = ver
+            end
+            if f.texto == ""
+                f.texto = _sis_identidad(b, n, f.rel)
+            end
+        end
+    end
+    vr = sistema_numero(f.texto)
+    if f.version < 0
+        f.version = vr[0]
+        f.revision = vr[1]
+    elif vr[0] == f.version
+        f.revision = vr[1]
+    end
+end
+
+func _sis_cajon(sitio: String, cajon: String, rel: String, hondo: Int, salida: [FicheroSis])
+    if salida.length >= _SIS_TOPE
+        return
+    end
+    n = dir_read(cajon)
+    if n <= 0
+        return
+    end
+    var nombres: [String] = []
+    var cajones: [Bool] = []
+    for i in (0..n - 1)
+        nombres.push(dir_entry_name(i))
+        cajones.push(dir_entry_is_dir(i))
+    end
+    base = cajon
+    if base[base.length - 1] != ":" and base[base.length - 1] != "/"
+        base = base + "/"
+    end
+    for i in (0..n - 1)
+        if cajones[i]
+            if hondo > 0
+                _sis_cajon(sitio, base + nombres[i], rel + nombres[i] + "/", hondo - 1, salida)
+            end
+        elif salida.length < _SIS_TOPE
+            ruta = base + nombres[i]
+            salida.push(FicheroSis(sitio, rel + nombres[i], ruta, file_size(ruta), 0, -1, -1, "", -1, true))
+        end
+    end
+end
+
+# Todo lo del sistema, mirado (puede tardar: llama a latido() entre fichero y fichero)
+func sistema_recorrer() -> [FicheroSis]
+    var r: [FicheroSis] = []
+    dos_requesters(false)
+    _sis_leer_assigns()
+    i = 0
+    while i < _sis_sitios.length
+        sitio = _sis_sitios[i]
+        prefijo = sitio
+        if prefijo[prefijo.length - 1] != ":"
+            prefijo = prefijo + "/"
+        end
+        for c in sistema_cajones(sitio)
+            _sis_cajon(prefijo, c, "", _sis_hondo[i], r)
+        end
+        i = i + 1
+    end
+    dos_requesters(true)
+    b = buffer_alloc(_SIS_MAX)
+    if b == nil
+        return r
+    end
+    for f in r
+        latido()
+        sistema_mirar(f, b)
+        nombre = str_lower(f.rel)
+        if str_ends(nombre, ".library") or str_ends(nombre, ".device") or str_ends(nombre, ".resource")
+            f.rom = resident_version(f.rel)
+        end
+    end
+    buffer_free(b)
+    # lo tapado: el mismo sitio y nombre en un cajón anterior del assign
+    var vistos: [String] = []
+    for f in r
+        k = str_lower(f.sitio + f.rel)
+        if k in vistos
+            f.primero = false
+        else
+            vistos.push(k)
+        end
+    end
+    return r
+end
+
+# "38.1436", "40" o "" para enseñarla
+func sistema_version_texto(f: FicheroSis) -> String
+    if f.version < 0
+        return ""
+    end
+    if f.revision < 0
+        return str_from_int(f.version, 10)
+    end
+    return str_from_int(f.version, 10) + "." + str_from_int(f.revision, 10)
+end
+
+# Una línea por fichero, para el servicio (S4) y para guardarla: sitio+rel TAB tamaño TAB CRC (hex) TAB versión TAB
+# revisión TAB ROM TAB tapado (1/0). El CRC en decimal, como en el recibo (con signo: es un LONG)
+func sistema_texto(fs: [FicheroSis]) -> String
+    t = ""
+    for f in fs
+        tapado = "0"
+        if not f.primero
+            tapado = "1"
+        end
+        t = t + f.sitio + f.rel + "\t" + str_from_int(f.tamano, 10) + "\t" + str_from_int(f.crc, 10) + "\t" + str_from_int(f.version, 10) + "\t" + str_from_int(f.revision, 10) + "\t" + str_from_int(f.rom, 10) + "\t" + tapado + "\n"
+    end
+    return t
+end
+
+# La versión de un fichero suelto por su RomTag y su cadena: [versión, revisión] ([-1, -1] si no se sabe)
+func sistema_version_de(ruta: String) -> [Int]
+    if not file_exists(ruta)
+        return [-1, -1]
+    end
+    n = file_size(ruta)
+    tam = n
+    if tam > _SIS_MAX
+        tam = 1024     # grande: sistema_mirar no carga el fichero (lo lee a trozos)
+    end
+    b = buffer_alloc(tam + 16)
+    if b == nil
+        return [-1, -1]
+    end
+    f = FicheroSis("", ruta, ruta, n, 0, -1, -1, "", -1, true)
+    sistema_mirar(f, b)
+    buffer_free(b)
+    return [f.version, f.revision]
+end
+
+# Si "nueva" se puede poner encima de "destino" (docs/SISTEMA_LOOP.md del servicio, C2: nunca bajar de versión ni
+# pisar una más nueva): "" si sí; si no, el motivo para decirlo. Solo con una claramente más nueva: la versión
+# mayor más alta, o la misma con la revisión más alta. Si no se sabe la versión de alguna de las dos, o tienen la
+# misma versión mayor y falta una revisión, no se toca (una reqtools.library de 1997 pisó la 39.3 de Coffin).
+func sistema_puede_pisar(destino: String, nueva: String) -> String
+    return _sis_pisar(destino, nueva, false)
+end
+
+# Lo mismo para cambiar de variante (Choice: la de 68020 en vez de la de 68000, o la HB): la misma versión también
+# vale; una más vieja o sin versión conocida, no
+func sistema_puede_cambiar(destino: String, nueva: String) -> String
+    return _sis_pisar(destino, nueva, true)
+end
+
+func _sis_pisar(destino: String, nueva: String, igual_vale: Bool) -> String
+    if not file_exists(destino)
+        return ""
+    end
+    if file_size(destino) == file_size(nueva) and recibo_crc(destino) == recibo_crc(nueva)
+        return tr(1828, "ya es ese mismo fichero")
+    end
+    ya = sistema_version_de(destino)
+    nv = sistema_version_de(nueva)
+    if ya[0] < 0
+        return tr(1829, "no se sabe la versión de la que hay")
+    end
+    if nv[0] < 0
+        return tr(1830, "no se sabe la versión de la nueva")
+    end
+    texto_ya = str_from_int(ya[0], 10)
+    if ya[1] >= 0
+        texto_ya = texto_ya + "." + str_from_int(ya[1], 10)
+    end
+    if nv[0] > ya[0]
+        return ""
+    end
+    if nv[0] < ya[0]
+        return tr(1831, "la que hay es más nueva (") + texto_ya + ")"
+    end
+    if ya[1] < 0 or nv[1] < 0
+        if igual_vale and ya[1] == nv[1]
+            return ""
+        end
+        return tr(1832, "no se sabe si es más nueva que la que hay (") + texto_ya + ")"
+    end
+    if nv[1] > ya[1] or (igual_vale and nv[1] == ya[1])
+        return ""
+    end
+    return tr(1833, "la que hay es igual o más nueva (") + texto_ya + ")"
+end

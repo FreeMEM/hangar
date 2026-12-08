@@ -68,6 +68,7 @@ def main():
         ("Hangar", "INSTALA espejo SI DESTINO=RAM:Q/"),
         ("Hangar", "INSTALA gordor SI DESTINO=RAM:GR/ MEMORIA=3000"),
         ("Hangar", "INSTALA gordor SI DESTINO=RAM:GR/"),
+        ("Hangar", "INSTALA conguion SI DESTINO=RAM:Q/"),
     ]
 
     def en_disco(hd):
@@ -113,6 +114,8 @@ def main():
         # RAM: crece con la memoria: si no queda 1 MB libre para el sistema, no se empieza
         (19, 5, ["No hay memoria para instalarlo en RAM: hacen falta 2930 KB y quedan 1976 KB (sin contar 1 MB"]),
         (20, 0, ["gordor 1.0 instalado"]),
+        # con su Installer declarado y SI: no se lanza, no se baja nada y sale con 5
+        (21, 5, ["conguion se instala con su Installer, que pregunta en pantalla: con SI no se lanza"]),
     ]
     fallos = 0
     for i, rc, textos in esperado:

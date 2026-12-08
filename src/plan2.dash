@@ -100,8 +100,22 @@ func _plan2_instalados()
         if plan2_cruzar and not rec.retenido
             repo = origen_mas_nuevo(n, repo, rec.epoch, version_instalada(rec), rec.lanzamiento)
         end
-        resolutor_instalado(PkgInstalado(n, rec.epoch, version_instalada(rec), rec.lanzamiento, repo, motivo_razon(rec.motivo), rec.retenido or (n in plan2_dejar)))
+        resolutor_instalado(PkgInstalado(n, rec.epoch, plan2_version_comparable(rec, n, repo), rec.lanzamiento, repo, motivo_razon(rec.motivo), rec.retenido or (n in plan2_dejar)))
     end
+end
+
+# La versión de lo instalado para compararla. Lo de Aminet que no decía versión se instaló como "0"; desde que el
+# servicio le pone la de su fecha ("0.AAAAMMDD", docs/SISTEMA_LOOP.md S5) la misma entrada (el mismo Id) saldría
+# como más nueva: con el mismo Id, es la misma versión. Otro Id es otra subida, y esa sí es más nueva.
+func plan2_version_comparable(rec: Recibo, n: String, repo: String) -> String
+    v = version_instalada(rec)
+    if (v == "" or v == "0") and rec.id != 0
+        misma = resolutor_con_id(repo, n, rec.id)
+        if misma != nil
+            return misma.e.version
+        end
+    end
+    return v
 end
 
 func motivo_razon(m: String) -> String
@@ -138,6 +152,9 @@ func _plan2_pedir(e: String, pedidos: [String]) -> Bool
         end
     end
     pedidos.push(que)
+    if not (e in resolutor_buscados)
+        resolutor_buscados.push(e)
+    end
     if str_starts(que, "pkg ")
         n = que[4:]
         a = str_find(n, " ")
@@ -342,7 +359,7 @@ func plan2_actualizar() -> Bool
                 propias.push(rec.repo)
             end
         else
-            lista = lista + recibo_clave(rec.nombre) + " " + version_instalada(rec) + " " + str_from_int(rec.lanzamiento, 10) + "\n"
+            lista = lista + recibo_clave(rec.nombre) + " " + version_instalada(rec) + " " + str_from_int(rec.lanzamiento, 10) + " " + str_from_int(rec.id, 10) + "\n"
         end
     end
     # lo de las fuentes propias, a GitHub (si una falla, lo demás sigue: queda dicho en plan2_fuentes_error)
@@ -435,6 +452,9 @@ func ficha_de_entrada(x: EntradaRepo) -> Ficha
     f.declarado = e.declarado
     f.epoch = e.epoch
     f.repo = x.repo
+    if e.remove != nil
+        f.quita = _unir(e.remove)
+    end
     return f
 end
 
@@ -550,6 +570,25 @@ func plan2_ficha(repo: String, nombre: String, version: String) -> Ficha
         end
     end
     return nil
+end
+
+# Las entradas firmadas de un paquete de un repositorio, como fichas (las primeras "max", en el orden del índice: la
+# más nueva primero). Para ADOPTA, que busca cuál es la que hay en el disco.
+func plan2_fichas(repo: String, nombre: String, max: Int) -> [Ficha]
+    var l: [Ficha] = []
+    for r in api2_repos
+        if r.nombre == repo
+            x = api2_paquete(r, nombre)
+            if x.error == ""
+                for en in x.entradas
+                    if l.length < max
+                        l.push(ficha_de_entrada(EntradaRepo(repo, en)))
+                    end
+                end
+            end
+        end
+    end
+    return l
 end
 
 # Un autor para compararlo: sin lo que va entre <> o () (el correo) y sin mayúsculas
