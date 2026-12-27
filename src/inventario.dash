@@ -216,6 +216,17 @@ func inventario_del_sistema(ruta: String) -> Bool
     return str_find(r, "commodities") >= 0
 end
 
+# Un fichero de LIBS: o DEVS: que no es una librería ni un dispositivo (sin extensión: lo de Libs/xad, los
+# controladores de impresora...): su $VER: no dice un programa del catálogo. Los descompresores Zoom y COP de Libs/xad
+# salían como los programas Zoom y COP de Aminet, con "versión nueva"
+func inventario_pieza(p: FicheroDisco) -> Bool
+    if str_find(p.fichero, ".") >= 0
+        return false
+    end
+    r = str_lower(p.ruta)
+    return str_starts(r, "libs:") or str_starts(r, "devs:") or str_find(r, ":libs/") >= 0 or str_find(r, ":devs/") >= 0
+end
+
 # "fichero TAB tamaño TAB nombre TAB versión TAB sitio" por línea, para api_reconocer; sitio "sistema" u "otro"
 func inventario_texto(inv: [FicheroDisco]) -> String
     t = ""
@@ -224,7 +235,13 @@ func inventario_texto(inv: [FicheroDisco]) -> String
         if inventario_del_sistema(p.ruta)
             sitio = "sistema"
         end
-        t = t + p.fichero + "\t" + str_from_int(p.tamano, 10) + "\t" + p.nombre + "\t" + p.version + "\t" + sitio + "\n"
+        nombre = p.nombre
+        version = p.version
+        if inventario_pieza(p)       # solo se reconoce si un paquete trae ese mismo fichero (nombre y tamaño)
+            nombre = ""
+            version = ""
+        end
+        t = t + p.fichero + "\t" + str_from_int(p.tamano, 10) + "\t" + nombre + "\t" + version + "\t" + sitio + "\n"
     end
     return t
 end

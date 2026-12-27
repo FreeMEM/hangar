@@ -106,12 +106,19 @@ struct Versiones
     error: String
 end
 
+# Si la última petición se quedó sin contestar (la red, o un error del servidor sin explicación). false si contestó,
+# aunque dijera que eso no existe
+var api_sin_respuesta: Bool = false
+
 func _api_error(r: Respuesta) -> String
+    api_sin_respuesta = false
     if r.error != ""
+        api_sin_respuesta = true
         return r.error
     end
     if r.estado != 200
         cuerpo = http_texto(r)
+        api_sin_respuesta = r.estado != 404 and str_find(cuerpo, "ERROR\t") != 0
         if str_find(cuerpo, "ERROR\t") == 0
             return str_trim(cuerpo[6:])
         end
@@ -323,6 +330,14 @@ func api_leer_ficha(texto: String) -> Ficha
         end
     end
     return f
+end
+
+# Lo que dice el servicio de lo que su antivirus no sabe mirar: "sin antivirus para PowerPC", "... AROS y PowerPC"
+const API_SIN_ANTIVIRUS = "sin antivirus para "
+
+func api_sin_antivirus(a: String) -> String
+    para = a[API_SIN_ANTIVIRUS.length:]
+    return tr(1429, "sin antivirus para ") + str_replace(para, " y ", tr(1430, " y "))
 end
 
 func api_ficha(id: Int) -> Ficha

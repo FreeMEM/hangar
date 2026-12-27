@@ -92,6 +92,27 @@ func pv_abrir(titulo: String, padre: Int)
     _pv_con_porcentaje = false
 end
 
+# El progreso en una ventana que ya ha hecho otro (Ofrece, con sus textos en cada idioma), en vez de la de pv_abrir.
+# "cancelando": lo que se enseña al pulsar Cancelar, que tiene que mandar ID_PV_CANCELAR
+var _pv_cancelando: String = ""
+
+func pv_adoptar(w: Int, texto: Int, detalle: Int, barra: Int, boton: Int, cancelando: String)
+    pv_cancelado = false
+    pv_salir = false
+    _pv_se_puede = true
+    _pv_texto = texto
+    _pv_detalle = detalle
+    _pv_barra = barra
+    _pv_total = 0
+    _pv_boton = boton
+    _pv_cancelando = cancelando
+    pv_ventana = w
+    _pv_desde = time_ms()
+    _pv_ultimo = 0
+    _pv_segundos = -1
+    _pv_con_porcentaje = false
+end
+
 func pv_cerrar()
     if pv_ventana == 0
         return
@@ -175,7 +196,7 @@ func pv_tramo(a: Int, b: Int)
 end
 
 func _pv_poner_total(p: Int)
-    if pv_ventana == 0
+    if pv_ventana == 0 or _pv_total == 0
         return
     end
     en = _pv_a + (_pv_b - _pv_a) * p / 100
@@ -224,7 +245,10 @@ func latido_ya()
             if _pv_se_puede and not pv_cancelado
                 pv_cancelado = true
                 mui_set_enabled(_pv_boton, false)
-                _pv_detalle_txt = tr(1619, "Cancelando: para en cuanto se pueda sin dejar nada a medias...")
+                _pv_detalle_txt = _pv_cancelando
+                if _pv_detalle_txt == ""
+                    _pv_detalle_txt = tr(1619, "Cancelando: para en cuanto se pueda sin dejar nada a medias...")
+                end
                 _pv_segundos = -1
             end
         elif ev > 0

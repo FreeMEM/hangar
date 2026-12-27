@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (08.12.2026)
+## version $VER: Hangar.catalog 1.0 (26.12.2026)
 ## language svenska
 ## codeset 0
 ;
@@ -857,9 +857,6 @@ MSG_1268
 MSG_1269
 Installeras i 
 ; Se instalará en 
-MSG_1270
-Fel: 
-; Error: 
 MSG_1271
 Fel: 
 ; Error: 
@@ -1289,6 +1286,12 @@ MSG_1427
 MSG_1428
 _Kopiera|_Kopiera inte
 ; _Copiar|_No copiar
+MSG_1429
+inget antivirus för 
+; sin antivirus para 
+MSG_1430
+ och 
+;  y 
 MSG_1431
  har flera versioner av 
 ;  trae varias versiones de 
@@ -2360,3 +2363,33 @@ MSG_1882
 MSG_1883
  finns inte i satsen (eller är inte det signerade): installeras inte
 ;  no está en el lote (o no es lo firmado): no se instala
+MSG_1884
+Fortfarande i bruk, tom (ta bort den efter omstart): 
+; Queda en uso, vacío (bórralo tras reiniciar): 
+MSG_1890
+ installeras inte: det lägger 68k-filer i systemlådorna, och 
+;  no se instala: pone cosas de 68k en los cajones del sistema, y 
+MSG_1891
+ har egna.
+;  tiene las suyas.
+MSG_1892
+Min dator är för 68k-Amigor. Det fungerar inte på 
+; Mi equipo es para Amigas de 68k. No vale en 
+MSG_1893
+_OK
+; _Vale
+MSG_1894
+Detta Hangar är för 68k-Amigor och detta är 
+; Este Hangar es para Amigas de 68k y esto es 
+MSG_1895
+.\nDet installerar 68k-program i deras egen låda.\nDet lägger inget i systemlådorna\n(LIBS:, DEVS:, C:, klasser): ditt system har egna.
+; .\nInstala programas de 68k en su propio cajón.\nNo pone nada en los cajones del sistema\n(LIBS:, DEVS:, C:, clases): eso lo trae tu sistema.
+MSG_1896
+Det gick inte att fråga Hangar: 
+; No se pudo preguntar a Hangar: 
+MSG_1897
+Texten saknas efter 
+; Falta el texto después de 
+MSG_1898
+Namnet saknas efter 
+; Falta el nombre después de 

@@ -7,6 +7,7 @@ import "resolutor.dash"
 import "recibos.dash"
 import "versiones.dash"
 import "fuentes.dash"
+import "maquina.dash"
 
 # Este Amiga, para el resolutor (las librerías se miran de verdad: resolutor_libs_reales)
 func maquina_real() -> Maquina
@@ -18,7 +19,19 @@ func maquina_real() -> Maquina
     elif c == "ECS"
         chip = "ecs"
     end
-    return Maquina(library_version("exec.library"), cpu_model(), fpu_model() != 0, false, rtg_available(), library_version("bsdsocket.library") >= 0, chip, (mem_chip_total() + mem_fast_total()) / 1024, mem_chip_total() / 1024, libs)
+    # en MorphOS, el AmigaOS con el que es compatible es el 3.1, aunque su exec diga 51. De su versión solo se sabe el
+    # primer número (resident_version): un "MorphOS 3.18" no se da por cumplido
+    exec = library_version("exec.library")
+    morphos = ""
+    nativo = ""
+    if maquina_ppc() == "MorphOS"
+        exec = 40
+        morphos = str_from_int(resident_version("MorphOS"), 10)
+        nativo = "ppc-morphos"
+    elif maquina_ppc() != ""
+        nativo = "ppc-amigaos"
+    end
+    return Maquina(exec, cpu_model(), fpu_model() != 0, false, rtg_available(), library_version("bsdsocket.library") >= 0, chip, (mem_chip_total() + mem_fast_total()) / 1024, mem_chip_total() / 1024, libs, morphos, nativo)
 end
 
 # El motivo de la base a partir del del plan
@@ -488,6 +501,8 @@ func _variante_vale(reqs: String) -> Bool
             elif t == "rtg" and not m.rtg
                 return false
             elif t == "os" and m.os < o.n
+                return false
+            elif (t == "morphos" or t == "arch") and not maquina_cumple_ppc(m, o)
                 return false
             elif t == "chipset" and not (m.chipset == o.nombre or (o.nombre == "ecs" and m.chipset == "aga"))
                 return false

@@ -19,6 +19,8 @@ Las opciones de una alternativa, separadas por ` | `. Cada opción:
 | Canónica | Qué es | De |
 |---|---|---|
 | `os N` | Versión de exec del sistema | `OS 3.1` → `os 40`, `V39` → `os 39` |
+| `morphos [V]` | MorphOS, esa versión o más nueva | `MorphOS 3.18` → `morphos 3.18` |
+| `arch A` | La máquina ejecuta lo nativo de ese sistema (para `Variant`) | `ppc-amigaos` → `arch ppc-amigaos` |
 | `cpu N` | Ese procesador o mejor | `68020` → `cpu 68020` |
 | `fpu`, `mmu`, `rtg`, `tcpip` | | `FPU`, `MMU`, `RTG`, `TCP/IP` |
 | `chipset aga`, `chipset ecs` | | `AGA`, `ECS` |

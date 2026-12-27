@@ -1,0 +1,9 @@
+# Test: lo que se enseña de lo que el antivirus del servicio no sabe mirar
+# expect-out: sin antivirus para PowerPC
+# expect-out: sin antivirus para AROS, x86 y PowerPC
+import "../src/api.dash"
+
+Main
+    Print api_sin_antivirus("sin antivirus para PowerPC")
+    Print api_sin_antivirus("sin antivirus para AROS, x86 y PowerPC")
+end

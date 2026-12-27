@@ -1,7 +1,7 @@
 # Test generado por tools/vectores.py (no editar): los vectores del formato de paquetes 2 (tests/vectores,
 # copiados del servicio): comparación de versiones con epoch y requisitos en forma canónica.
 # expect-out: versiones 28/28
-# expect-out: requisitos 15/15
+# expect-out: requisitos 20/20
 import "../src/formato.dash"
 
 func signo(k: Int) -> String
@@ -372,5 +372,55 @@ Main
         Print "MAL > " + "pkg:x |"
         Print sale
     end
-    Print "requisitos " + str_from_int(bien, 10) + "/15"
+    sale = ""
+    for a in formato_lista("OS 4.1, V53, MUI 4", true, false)
+        sale = sale + formato_canonica_alt(a) + "\n"
+    end
+    if sale == "os 53\nos 53\nhas muimaster.library 20\n"
+        bien = bien + 1
+    else
+        Print "MAL > " + "OS 4.1, V53, MUI 4"
+        Print sale
+    end
+    sale = ""
+    for a in formato_lista("MorphOS, MorphOS 3, morphos 3.18", true, false)
+        sale = sale + formato_canonica_alt(a) + "\n"
+    end
+    if sale == "morphos\nmorphos 3\nmorphos 3.18\n"
+        bien = bien + 1
+    else
+        Print "MAL > " + "MorphOS, MorphOS 3, morphos 3.18"
+        Print sale
+    end
+    sale = ""
+    for a in formato_lista("MorphOS v3, MorphOS tres, MorphOS 3 18", true, false)
+        sale = sale + formato_canonica_alt(a) + "\n"
+    end
+    if sale == "! MorphOS v3\n! MorphOS tres\n! MorphOS 3 18\n"
+        bien = bien + 1
+    else
+        Print "MAL > " + "MorphOS v3, MorphOS tres, MorphOS 3 18"
+        Print sale
+    end
+    sale = ""
+    for a in formato_lista("ppc-amigaos, PPC-MorphOS", true, false)
+        sale = sale + formato_canonica_alt(a) + "\n"
+    end
+    if sale == "arch ppc-amigaos\narch ppc-morphos\n"
+        bien = bien + 1
+    else
+        Print "MAL > " + "ppc-amigaos, PPC-MorphOS"
+        Print sale
+    end
+    sale = ""
+    for a in formato_lista("ppc-warpup, V55, OS 4.2", true, false)
+        sale = sale + formato_canonica_alt(a) + "\n"
+    end
+    if sale == "! ppc-warpup\n! V55\n! OS 4.2\n"
+        bien = bien + 1
+    else
+        Print "MAL > " + "ppc-warpup, V55, OS 4.2"
+        Print sale
+    end
+    Print "requisitos " + str_from_int(bien, 10) + "/20"
 end

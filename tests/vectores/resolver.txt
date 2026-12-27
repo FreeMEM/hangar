@@ -340,3 +340,30 @@ installed: y 1.0 main explicit
 do: install a
 plan:
 error conflict y a
+
+== MorphOS: lo suyo si lo es, y si no, la alternativa
+machine: os 40, morphos 3.18, arch ppc-morphos
+repo: main 20
+pkg: a 1.0; Requires: MorphOS 3 | pkg:b
+pkg: b 1.0
+do: install a
+plan:
++ a 1.0 main (explicit)
+
+== AmigaOS 4: la alternativa de MorphOS no vale
+machine: os 53, arch ppc-amigaos
+repo: main 20
+pkg: a 1.0; Requires: MorphOS 3 | pkg:b
+pkg: b 1.0; Requires: OS 4.1
+do: install a
+plan:
++ b 1.0 main (dependency)
++ a 1.0 main (explicit)
+
+== pedir AmigaOS 4.1 en un 3.2
+machine: os 47, cpu 68060
+repo: main 20
+pkg: a 1.0; Requires: OS 4.1
+do: install a
+plan:
+error machine os 53

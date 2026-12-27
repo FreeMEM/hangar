@@ -1,0 +1,14 @@
+# Para tests/punta16.py (la orden OFRECE): qué quedó instalado y lo que Hangar apuntó de dónde está
+import "../../src/recibos.dash"
+import "../../src/elegir.dash"
+
+Main
+    recibos_cajon = "PROGDIR:Base"
+    t = ""
+    for n in ["a", "b", "c", "k"]
+        t = t + n + "=" + version_ver(recibo_de(n).version) + " "
+    end
+    Print "recibos: " + t
+    Print "disco: A=#{file_exists("RAM:P/A/A")} K=#{file_exists("RAM:P/K/K")}"
+    Print "cajon: [" + env_get("Hangar/cajon") + "] es: #{file_exists(env_get("Hangar/cajon") + "HangarSolo") or file_exists(env_get("Hangar/cajon") + "/HangarSolo")}"
+end

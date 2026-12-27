@@ -38,21 +38,26 @@ var _l_crc: Int = 0          # su CRC, según sale
 var _l_escrito_mal: Bool = false
 var _l_pos: Int = 0
 var _l_fin: Int = 0
-var _l_bitbuf: Int = 0
-var _l_sub: Int = 0
-var _l_cuenta: Int = 0
+var _l_acum: Int = 0         # los bits leídos y sin gastar: los _l_nb de abajo (de 17 a 32 tras rellenar)
+var _l_nb: Int = 0
+var _l_e_ult: Int = 0        # (_lha_cursor)
 var _l_bloque: Int = 0
 var _l_np: Int = 0
 var _l_pbit: Int = 0
 var _l_mal: Bool = false
 
-var _l_c_len: [Int] = []
-var _l_pt_len: [Int] = []
-var _l_c_table: [Int] = []
-var _l_pt_table: [Int] = []
-var _l_izq: [Int] = []
-var _l_der: [Int] = []
-var _l_crc_tabla: [Int] = []
+# Las tablas, en memoria a secas (direcciones, con peek y poke): por cada código leído se miran varias, y las listas
+# de Dash comprueban el índice en cada acceso (en un 68020 se iba en eso casi todo el tiempo). Los largos van en bytes
+# y lo demás en palabras de 16 bits. Los índices salen siempre de bits enmascarados o de las propias tablas.
+var _l_tablas: Pointer = nil
+var _l_c_len: Int = 0        # _LHA_NC bytes
+var _l_pt_len: Int = 0       # _LHA_NPT bytes
+var _l_c_table: Int = 0      # 4096 palabras
+var _l_pt_table: Int = 0     # 256 palabras
+var _l_izq: Int = 0          # 2 * _LHA_NC palabras
+var _l_der: Int = 0          # 2 * _LHA_NC palabras
+var _l_crc_tabla: Int = 0    # 256 palabras
+const _LHA_TABLAS = 13936    # 9216 + 2 * 2040 + 510 + 128, y 2 de sobra
 
 func _lha_ceros(n: Int) -> [Int]
     var a: [Int] = []
@@ -62,17 +67,23 @@ func _lha_ceros(n: Int) -> [Int]
     return a
 end
 
-func _lha_preparar()
-    if _l_c_len.length > 0
-        return
+# Reserva las tablas y hace la del CRC: false sin memoria (las suelta _lha_soltar)
+func _lha_preparar() -> Bool
+    if _l_tablas != nil
+        return true
     end
-    _l_c_len = _lha_ceros(_LHA_NC)
-    _l_pt_len = _lha_ceros(_LHA_NPT)
-    _l_c_table = _lha_ceros(4096)
-    _l_pt_table = _lha_ceros(256)
-    _l_izq = _lha_ceros(2 * _LHA_NC)
-    _l_der = _lha_ceros(2 * _LHA_NC)
-    _l_crc_tabla = _lha_ceros(256)
+    _l_tablas = buffer_alloc(_LHA_TABLAS)
+    if _l_tablas == nil
+        return false
+    end
+    buffer_fill(_l_tablas, 0, _LHA_TABLAS, 0)
+    _l_c_table = Int(_l_tablas)
+    _l_pt_table = _l_c_table + 8192
+    _l_crc_tabla = _l_pt_table + 512
+    _l_izq = _l_crc_tabla + 512
+    _l_der = _l_izq + 4 * _LHA_NC
+    _l_c_len = _l_der + 4 * _LHA_NC
+    _l_pt_len = _l_c_len + _LHA_NC
     for i in (0..255)
         c = i
         for k in (1..8)
@@ -82,8 +93,9 @@ func _lha_preparar()
                 c = c >> 1
             end
         end
-        _l_crc_tabla[i] = c
+        poke_word(_l_crc_tabla + 2 * i, c)
     end
+    return true
 end
 
 # Pone la ventana en la posición p del archivo (en trozos de 32 KB, como el SHA-256 y la carga de antes: una sola
@@ -132,44 +144,54 @@ func _lha_byte() -> Int
     return buffer_get_byte(_l_ent, i)
 end
 
-func _lha_llenar(n: Int)
-    _l_bitbuf = (_l_bitbuf << n) & 0xFFFF
-    while n > _l_cuenta
-        n = n - _l_cuenta
-        _l_bitbuf = (_l_bitbuf | (_l_sub << n)) & 0xFFFF
-        _l_sub = _lha_byte()
-        _l_cuenta = 8
+# Al menos 17 bits en _l_acum (hacen falta 16 para mirar un código)
+func _lha_rellenar()
+    while _l_nb < 17
+        _l_acum = (_l_acum << 8) | _lha_byte()
+        _l_nb = _l_nb + 8
     end
-    _l_cuenta = _l_cuenta - n
-    _l_bitbuf = _l_bitbuf | (_l_sub >> _l_cuenta)
+end
+
+# Los 16 bits que vienen, sin gastarlos
+func _lha_mira() -> Int
+    return (_l_acum >> (_l_nb - 16)) & 0xFFFF
+end
+
+# Gasta n bits (hasta 16)
+func _lha_llenar(n: Int)
+    _l_nb = _l_nb - n
+    _lha_rellenar()
 end
 
 func _lha_bits(n: Int) -> Int
     if n == 0
         return 0
     end
-    x = _l_bitbuf >> (16 - n)
+    x = _lha_mira() >> (16 - n)
     _lha_llenar(n)
     return x
 end
 
-# La tabla de descodificación de un código de Huffman: los primeros "bits" bits van directos a la tabla; los códigos
-# más largos siguen por un árbol (izq/der) a partir de ahí
-func _lha_tabla(n: Int, largos: [Int], bits: Int, tabla: [Int])
+# La tabla de descodificación de un código de Huffman: los primeros "bits" bits van directos a la tabla, con el código en
+# los 10 bits de abajo y su largo en los de arriba (una lectura en vez de dos); los códigos más largos siguen por un
+# árbol (izq/der) a partir de ahí, con nodos de n en adelante (menos de 1024)
+func _lha_tabla(n: Int, largos: Int, bits: Int, tabla: Int)
     cuenta = _lha_ceros(18)
     inicio = _lha_ceros(18)
     peso = _lha_ceros(18)
     for i in (0..n - 1)
-        if largos[i] > 16
+        largo = peek_byte(largos + i)
+        if largo > 16
             _l_mal = true
             return
         end
-        cuenta[largos[i]] = cuenta[largos[i]] + 1
+        cuenta[largo] = cuenta[largo] + 1
     end
     for i in (1..16)
         inicio[i + 1] = inicio[i] + (cuenta[i] << (16 - i))
     end
-    if inicio[17] & 0xFFFF != 0
+    # justo todos los códigos de 16 bits (o ninguno): si suman de más, se escribiría fuera de la tabla
+    if inicio[17] != 65536 and inicio[17] != 0
         _l_mal = true
         return
     end
@@ -187,72 +209,55 @@ func _lha_tabla(n: Int, largos: [Int], bits: Int, tabla: [Int])
     if i != 0
         k = 1 << bits
         while i < k
-            tabla[i] = 0
+            poke_word(tabla + 2 * i, 0)
             i = i + 1
         end
     end
     libre = n
     mascara = 1 << (15 - bits)
     for ch in (0..n - 1)
-        largo = largos[ch]
+        largo = peek_byte(largos + ch)
         if largo != 0
             k = inicio[largo]
             siguiente = k + peso[largo]
             if largo <= bits
-                if siguiente > tabla.length
+                if siguiente > (1 << bits)
                     _l_mal = true
                     return
                 end
-                for j in (k..siguiente - 1)
-                    tabla[j] = ch
+                j = tabla + 2 * k
+                hasta = tabla + 2 * siguiente
+                v = ch | (largo << 10)
+                while j < hasta
+                    poke_word(j, v)
+                    j = j + 2
                 end
             else
-                # p: dónde va el siguiente nodo: 0 = tabla, 1 = izq, 2 = der, y su índice
-                donde = 0
-                idx = k >> salto
+                # donde: la dirección del siguiente nodo, en la tabla, en izq o en der
+                donde = tabla + 2 * (k >> salto)
                 quedan = largo - bits
                 while quedan != 0
-                    actual = 0
-                    if donde == 0
-                        actual = tabla[idx]
-                    elif donde == 1
-                        actual = _l_izq[idx]
-                    else
-                        actual = _l_der[idx]
-                    end
+                    actual = peek_word(donde)
                     if actual == 0
                         if libre >= 2 * _LHA_NC
                             _l_mal = true
                             return
                         end
-                        _l_izq[libre] = 0
-                        _l_der[libre] = 0
+                        poke_word(_l_izq + 2 * libre, 0)
+                        poke_word(_l_der + 2 * libre, 0)
                         actual = libre
-                        if donde == 0
-                            tabla[idx] = libre
-                        elif donde == 1
-                            _l_izq[idx] = libre
-                        else
-                            _l_der[idx] = libre
-                        end
+                        poke_word(donde, libre)
                         libre = libre + 1
                     end
                     if k & mascara != 0
-                        donde = 2
+                        donde = _l_der + 2 * actual
                     else
-                        donde = 1
+                        donde = _l_izq + 2 * actual
                     end
-                    idx = actual
                     k = (k << 1) & 0xFFFF
                     quedan = quedan - 1
                 end
-                if donde == 0
-                    tabla[idx] = ch
-                elif donde == 1
-                    _l_izq[idx] = ch
-                else
-                    _l_der[idx] = ch
-                end
+                poke_word(donde, ch)
             end
             inicio[largo] = siguiente
         end
@@ -264,19 +269,19 @@ func _lha_leer_pt(nn: Int, nbit: Int, especial: Int)
     if n == 0
         c = _lha_bits(nbit)
         for i in (0..nn - 1)
-            _l_pt_len[i] = 0
+            poke_byte(_l_pt_len + i, 0)
         end
         for i in (0..255)
-            _l_pt_table[i] = c
+            poke_word(_l_pt_table + 2 * i, c)
         end
         return
     end
     i = 0
     while i < n and i < _LHA_NPT
-        c = _l_bitbuf >> 13
+        c = _lha_mira() >> 13
         if c == 7
             mascara = 1 << 12
-            while mascara & _l_bitbuf != 0
+            while mascara & _lha_mira() != 0
                 mascara = mascara >> 1
                 c = c + 1
             end
@@ -286,19 +291,19 @@ func _lha_leer_pt(nn: Int, nbit: Int, especial: Int)
         else
             _lha_llenar(c - 3)
         end
-        _l_pt_len[i] = c
+        poke_byte(_l_pt_len + i, c)
         i = i + 1
         if i == especial
             c = _lha_bits(2)
             while c > 0 and i < _LHA_NPT
-                _l_pt_len[i] = 0
+                poke_byte(_l_pt_len + i, 0)
                 i = i + 1
                 c = c - 1
             end
         end
     end
     while i < nn
-        _l_pt_len[i] = 0
+        poke_byte(_l_pt_len + i, 0)
         i = i + 1
     end
     _lha_tabla(nn, _l_pt_len, 8, _l_pt_table)
@@ -309,23 +314,23 @@ func _lha_leer_c()
     if n == 0
         c = _lha_bits(_LHA_CBIT)
         for i in (0.._LHA_NC - 1)
-            _l_c_len[i] = 0
+            poke_byte(_l_c_len + i, 0)
         end
         for i in (0..4095)
-            _l_c_table[i] = c
+            poke_word(_l_c_table + 2 * i, c)
         end
         return
     end
     i = 0
     while i < n and i < _LHA_NC
-        c = _l_pt_table[_l_bitbuf >> 8]
+        c = peek_word(_l_pt_table + 2 * (_lha_mira() >> 8)) & 1023
         if c >= _LHA_NT
             mascara = 1 << 7
             while c >= _LHA_NT
-                if _l_bitbuf & mascara != 0
-                    c = _l_der[c]
+                if _lha_mira() & mascara != 0
+                    c = peek_word(_l_der + 2 * c)
                 else
-                    c = _l_izq[c]
+                    c = peek_word(_l_izq + 2 * c)
                 end
                 mascara = mascara >> 1
                 if mascara == 0 and c >= _LHA_NT
@@ -334,7 +339,7 @@ func _lha_leer_c()
                 end
             end
         end
-        _lha_llenar(_l_pt_len[c])
+        _lha_llenar(peek_byte(_l_pt_len + c))
         if c <= 2
             if c == 0
                 c = 1
@@ -344,81 +349,28 @@ func _lha_leer_c()
                 c = _lha_bits(_LHA_CBIT) + 20
             end
             while c > 0 and i < _LHA_NC
-                _l_c_len[i] = 0
+                poke_byte(_l_c_len + i, 0)
                 i = i + 1
                 c = c - 1
             end
         else
-            _l_c_len[i] = c - 2
+            poke_byte(_l_c_len + i, c - 2)
             i = i + 1
         end
     end
     while i < _LHA_NC
-        _l_c_len[i] = 0
+        poke_byte(_l_c_len + i, 0)
         i = i + 1
     end
     _lha_tabla(_LHA_NC, _l_c_len, 12, _l_c_table)
 end
 
-func _lha_dec_c() -> Int
-    if _l_bloque == 0
-        _l_bloque = _lha_bits(16)
-        _lha_leer_pt(_LHA_NT, 5, 3)
-        _lha_leer_c()
-        _lha_leer_pt(_l_np, _l_pbit, -1)
-        if _l_mal
-            return 0
-        end
-    end
-    _l_bloque = _l_bloque - 1
-    j = _l_c_table[_l_bitbuf >> 4]
-    if j < _LHA_NC
-        _lha_llenar(_l_c_len[j])
-    else
-        _lha_llenar(12)
-        mascara = 1 << 15
-        while j >= _LHA_NC
-            if _l_bitbuf & mascara != 0
-                j = _l_der[j]
-            else
-                j = _l_izq[j]
-            end
-            mascara = mascara >> 1
-            if mascara == 0 and j >= _LHA_NC
-                _l_mal = true
-                return 0
-            end
-        end
-        _lha_llenar(_l_c_len[j] - 12)
-    end
-    return j
-end
-
-func _lha_dec_p() -> Int
-    j = _l_pt_table[_l_bitbuf >> 8]
-    if j < _l_np
-        _lha_llenar(_l_pt_len[j])
-    else
-        _lha_llenar(8)
-        mascara = 1 << 15
-        while j >= _l_np
-            if _l_bitbuf & mascara != 0
-                j = _l_der[j]
-            else
-                j = _l_izq[j]
-            end
-            mascara = mascara >> 1
-            if mascara == 0 and j >= _l_np
-                _l_mal = true
-                return 0
-            end
-        end
-        _lha_llenar(_l_pt_len[j] - 8)
-    end
-    if j != 0
-        j = (1 << (j - 1)) + _lha_bits(j - 1)
-    end
-    return j
+# Las tablas del bloque siguiente
+func _lha_empezar_bloque()
+    _l_bloque = _lha_bits(16)
+    _lha_leer_pt(_LHA_NT, 5, 3)
+    _lha_leer_c()
+    _lha_leer_pt(_l_np, _l_pbit, -1)
 end
 
 # Los n primeros bytes del anillo, al fichero y al CRC
@@ -433,12 +385,27 @@ func _lha_volcar(n: Int)
 end
 
 # Descomprime n bytes (-lh5/6/7-) desde la posición "desde" del archivo al fichero abierto, por el anillo
+# Dónde está _l_pos en la ventana, y en _l_e_ult hasta dónde se puede leer de 2 en 2 bytes; 0 y 0 si no está
+func _lha_cursor() -> Int
+    _l_e_ult = 0
+    fin = _l_base + _l_vlen
+    if _l_fin < fin
+        fin = _l_fin
+    end
+    if _l_pos < _l_base or _l_pos >= fin
+        return 0
+    end
+    _l_e_ult = Int(_l_ent) + (fin - _l_base) - 1
+    return Int(_l_ent) + (_l_pos - _l_base)
+end
+
+# Los acumuladores y punteros van en variables locales (registros), y vuelven a las globales solo para leer las tablas de
+# un bloque, traer más archivo o volcar el anillo
 func _lha_descomprimir(desde: Int, comprimido: Int, n: Int, dicbit: Int) -> Bool
     _l_pos = desde
     _l_fin = desde + comprimido
-    _l_bitbuf = 0
-    _l_sub = 0
-    _l_cuenta = 0
+    _l_acum = 0
+    _l_nb = 0
     _l_bloque = 0
     _l_mal = false
     _l_np = dicbit + 1
@@ -446,9 +413,31 @@ func _lha_descomprimir(desde: Int, comprimido: Int, n: Int, dicbit: Int) -> Bool
     if dicbit == 13
         _l_pbit = 4
     end
-    _lha_llenar(16)
-    cuenta = 0
-    r = 0            # dónde va el siguiente byte en el anillo; lleno, se vuelca y vuelve a 0 (lo de antes sigue ahí)
+    _lha_rellenar()
+    var np: Int = _l_np
+    var c_table: Int = _l_c_table
+    var c_len: Int = _l_c_len
+    var pt_table: Int = _l_pt_table
+    var pt_len: Int = _l_pt_len
+    var anillo: Int = Int(_l_sal)
+    var fin_anillo: Int = anillo + _LHA_ANILLO
+    var r: Int = anillo      # dónde va el siguiente byte; al llegar al final se vuelca y vuelve (lo de antes sigue ahí)
+    var acum: Int = _l_acum
+    var nb: Int = _l_nb
+    var bloque: Int = 0
+    # por dónde va la lectura en la ventana del archivo: hasta e_ult se lee aquí, de 16 en 16 bits; lo demás (el final
+    # de la ventana y el del fichero), con _lha_rellenar, y ahí _l_pos es la que vale
+    var ent: Int = Int(_l_ent)
+    var e: Int = 0
+    var e_ult: Int = 0
+    var cuenta: Int = 0
+    var a: Int = 0
+    var c: Int = 0
+    var v: Int = 0
+    var mascara: Int = 0
+    var largo: Int = 0
+    var bits: Int = 0
+    var atras: Int = 0
     # cada 32 KB: la barra y la ventana al día, y Cancelar (un fichero grande tarda en un 68020)
     proximo = 32768
     while cuenta < n
@@ -460,47 +449,209 @@ func _lha_descomprimir(desde: Int, comprimido: Int, n: Int, dicbit: Int) -> Bool
                 return false
             end
         end
-        c = _lha_dec_c()
-        if _l_mal
-            return false
+        if bloque == 0
+            if e != 0
+                _l_pos = _l_base + (e - ent)
+            end
+            _l_acum = acum
+            _l_nb = nb
+            _lha_empezar_bloque()
+            if _l_mal
+                return false
+            end
+            if _l_pos > _l_fin + 4
+                return false     # se pasó del final: archivo roto
+            end
+            acum = _l_acum
+            nb = _l_nb
+            bloque = _l_bloque
+            if bloque == 0
+                bloque = 65536   # (como LHa: el contador es de 16 bits y se resta antes de mirar)
+            end
+            e = _lha_cursor()
+            e_ult = _l_e_ult
+        end
+        bloque = bloque - 1
+        # un código: literal o longitud
+        v = (acum >> (nb - 16)) & 0xFFFF
+        a = c_table + ((v >> 4) << 1)
+        largo = peek_word(a)
+        c = largo & 1023
+        largo = largo >> 10
+        if c >= _LHA_NC
+            mascara = 8
+            while c >= _LHA_NC
+                if mascara == 0
+                    return false
+                end
+                if v & mascara != 0
+                    a = _l_der + (c << 1)
+                else
+                    a = _l_izq + (c << 1)
+                end
+                c = peek_word(a)
+                mascara = mascara >> 1
+            end
+            a = c_len + c
+            largo = peek_byte(a)
+        end
+        nb = nb - largo
+        if nb < 17
+            if e < e_ult
+                acum = (acum << 16) | peek_word(e)
+                e = e + 2
+                nb = nb + 16
+            else
+                if e != 0
+                    _l_pos = _l_base + (e - ent)
+                end
+                _l_acum = acum
+                _l_nb = nb
+                _lha_rellenar()
+                if _l_pos > _l_fin + 4
+                    return false     # se pasó del final: archivo roto
+                end
+                acum = _l_acum
+                nb = _l_nb
+                e = _lha_cursor()
+                e_ult = _l_e_ult
+            end
         end
         if c <= 255
-            buffer_set_byte(_l_sal, r, c)
-            cuenta = cuenta + 1
+            poke_byte(r, c)
             r = r + 1
-            if r == _LHA_ANILLO
-                _lha_volcar(r)
-                r = 0
+            cuenta = cuenta + 1
+            if r == fin_anillo
+                _lha_volcar(_LHA_ANILLO)
+                r = anillo
             end
         else
             largo = c - 253
-            atras = _lha_dec_p() + 1
-            if _l_mal or atras > cuenta
+            # la distancia: cuántos bits tiene, y sus bits
+            v = (acum >> (nb - 16)) & 0xFFFF
+            a = pt_table + ((v >> 8) << 1)
+            bits = peek_word(a)
+            c = bits & 1023
+            bits = bits >> 10
+            if c >= np
+                mascara = 128
+                while c >= np
+                    if mascara == 0
+                        return false
+                    end
+                    if v & mascara != 0
+                        a = _l_der + (c << 1)
+                    else
+                        a = _l_izq + (c << 1)
+                    end
+                    c = peek_word(a)
+                    mascara = mascara >> 1
+                end
+                a = pt_len + c
+                bits = peek_byte(a)
+            end
+            nb = nb - bits
+            if nb < 17
+                if e < e_ult
+                    acum = (acum << 16) | peek_word(e)
+                    e = e + 2
+                    nb = nb + 16
+                else
+                    if e != 0
+                        _l_pos = _l_base + (e - ent)
+                    end
+                    _l_acum = acum
+                    _l_nb = nb
+                    _lha_rellenar()
+                    if _l_pos > _l_fin + 4
+                        return false     # se pasó del final: archivo roto
+                    end
+                    acum = _l_acum
+                    nb = _l_nb
+                    e = _lha_cursor()
+                    e_ult = _l_e_ult
+                end
+            end
+            atras = c + 1
+            if c > 1
+                c = c - 1
+                nb = nb - c
+                atras = (1 << c) + ((acum >> nb) & ((1 << c) - 1)) + 1
+                if nb < 17
+                    if e < e_ult
+                        acum = (acum << 16) | peek_word(e)
+                        e = e + 2
+                        nb = nb + 16
+                    else
+                        if e != 0
+                            _l_pos = _l_base + (e - ent)
+                        end
+                        _l_acum = acum
+                        _l_nb = nb
+                        _lha_rellenar()
+                        if _l_pos > _l_fin + 4
+                            return false     # se pasó del final: archivo roto
+                        end
+                        acum = _l_acum
+                        nb = _l_nb
+                        e = _lha_cursor()
+                        e_ult = _l_e_ult
+                    end
+                end
+            end
+            if atras > cuenta
                 return false
             end
-            origen = (r - atras) & (_LHA_ANILLO - 1)
             if cuenta + largo > n
                 largo = n - cuenta
             end
-            for k in (1..largo)
-                buffer_set_byte(_l_sal, r, buffer_get_byte(_l_sal, origen))
-                cuenta = cuenta + 1
-                r = r + 1
-                if r == _LHA_ANILLO
-                    _lha_volcar(r)
-                    r = 0
+            cuenta = cuenta + largo
+            a = r - atras
+            if a < anillo
+                a = a + _LHA_ANILLO
+            end
+            if a + largo <= fin_anillo and r + largo < fin_anillo
+                # ni lo que se copia ni a dónde va dan la vuelta: casi siempre. De 4 en 4 si no se pisan (el 68020 y el
+                # PowerPC leen y escriben en direcciones impares), y el resto byte a byte
+                v = r + largo
+                if atras >= 4
+                    v = v - 3
+                    while r < v
+                        c = peek_long(a)
+                        poke_long(r, c)
+                        a = a + 4
+                        r = r + 4
+                    end
+                    v = v + 3
                 end
-                origen = (origen + 1) & (_LHA_ANILLO - 1)
+                while r < v
+                    c = peek_byte(a)
+                    poke_byte(r, c)
+                    a = a + 1
+                    r = r + 1
+                end
+            else
+                while largo > 0
+                    c = peek_byte(a)
+                    poke_byte(r, c)
+                    a = a + 1
+                    if a == fin_anillo
+                        a = anillo
+                    end
+                    r = r + 1
+                    if r == fin_anillo
+                        _lha_volcar(_LHA_ANILLO)
+                        r = anillo
+                    end
+                    largo = largo - 1
+                end
             end
         end
         if _l_escrito_mal
             return false
         end
-        if _l_pos > _l_fin + 4
-            return false     # se pasó del final: archivo roto
-        end
     end
-    _lha_volcar(r)
+    _lha_volcar(r - anillo)
     return not _l_escrito_mal
 end
 
@@ -534,12 +685,37 @@ func _lha_copiar(desde: Int, n: Int) -> Bool
 end
 
 func _lha_crc_mas(crc: Int, b: Pointer, n: Int) -> Int
-    if n > 0
-        for i in (0..n - 1)
-            crc = _l_crc_tabla[(crc ^ buffer_get_byte(b, i)) & 0xFF] ^ (crc >> 8)
-        end
+    var p: Int = Int(b)
+    var fin: Int = p + n
+    var tabla: Int = _l_crc_tabla
+    var c: Int = crc
+    var a: Int = 0
+    # de 4 en 4: la cuenta del bucle costaba tanto como el CRC
+    while p < fin - 3
+        a = peek_byte(p)
+        a = tabla + (((c ^ a) & 0xFF) << 1)
+        c = peek_word(a) ^ (c >> 8)
+        p = p + 1
+        a = peek_byte(p)
+        a = tabla + (((c ^ a) & 0xFF) << 1)
+        c = peek_word(a) ^ (c >> 8)
+        p = p + 1
+        a = peek_byte(p)
+        a = tabla + (((c ^ a) & 0xFF) << 1)
+        c = peek_word(a) ^ (c >> 8)
+        p = p + 1
+        a = peek_byte(p)
+        a = tabla + (((c ^ a) & 0xFF) << 1)
+        c = peek_word(a) ^ (c >> 8)
+        p = p + 1
     end
-    return crc
+    while p < fin
+        a = peek_byte(p)
+        a = tabla + (((c ^ a) & 0xFF) << 1)
+        c = peek_word(a) ^ (c >> 8)
+        p = p + 1
+    end
+    return c
 end
 
 func _lha_w16(p: Int) -> Int
@@ -603,6 +779,10 @@ end
 
 # Lo que se reservó para extraer, devuelto
 func _lha_soltar()
+    if _l_tablas != nil
+        buffer_free(_l_tablas)
+        _l_tablas = nil
+    end
     if _l_ent != nil
         buffer_free(_l_ent)
         _l_ent = nil
@@ -658,7 +838,6 @@ end
 
 # Extrae el archivo entero en el cajón "destino" ("Work:Prog/" o "RAM:"; se añade "/" si hace falta)
 func lha_extraer(archivo: String, destino: String) -> String
-    _lha_preparar()
     var nuevos: [String] = []
     lha_escritos = nuevos
     if destino.length > 0 and destino[destino.length - 1] != ":" and destino[destino.length - 1] != "/"
@@ -674,7 +853,7 @@ func lha_extraer(archivo: String, destino: String) -> String
     _l_total = total
     _l_ent = buffer_alloc(_LHA_VENT)
     _l_sal = buffer_alloc(_LHA_ANILLO)
-    if _l_ent == nil or _l_sal == nil
+    if not _lha_preparar() or _l_ent == nil or _l_sal == nil
         _lha_soltar()
         return tr(1319, "no hay memoria para ") + archivo
     end

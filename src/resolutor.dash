@@ -41,6 +41,16 @@ struct Maquina
     mem: Int
     chip: Int
     libs: [String]        # "nombre versión", en minúsculas
+    morphos: String = ""  # la versión de MorphOS, o ""
+    nativo: String = ""   # de qué sistema de PowerPC ejecuta lo nativo: "ppc-amigaos", "ppc-morphos" o ""
+end
+
+# Si esa máquina cumple un requisito de AmigaOS 4 o MorphOS ("morphos 3", "arch ppc-amigaos")
+func maquina_cumple_ppc(m: Maquina, o: Opcion) -> Bool
+    if o.tipo == "arch"
+        return m.nativo == o.nombre
+    end
+    return m.morphos != "" and (o.version == "" or version_comparar(m.morphos, o.version) >= 0)
 end
 
 # Un paso del plan
@@ -395,6 +405,8 @@ func _cumple(o: Opcion) -> Bool
     t = o.tipo
     if t == "os"
         return _maq.os >= o.n
+    elif t == "morphos" or t == "arch"
+        return maquina_cumple_ppc(_maq, o)
     elif t == "cpu"
         c = _maq.cpu
         if c == 0

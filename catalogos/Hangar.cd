@@ -570,8 +570,6 @@ MSG_1268 (1268//)
 : se creará al instalar
 MSG_1269 (1269//)
 Se instalará en 
-MSG_1270 (1270//)
-Error: 
 MSG_1271 (1271//)
 Error: 
 MSG_1272 (1272//)
@@ -858,6 +856,10 @@ MSG_1427 (1427//)
 ? Lo que haya se guarda como .old.\n(Con VARIANTE=nombre se elige otra sin preguntar.)
 MSG_1428 (1428//)
 _Copiar|_No copiar
+MSG_1429 (1429//)
+sin antivirus para 
+MSG_1430 (1430//)
+ y 
 MSG_1431 (1431//)
  trae varias versiones de 
 MSG_1432 (1432//)
@@ -1572,3 +1574,23 @@ MSG_1882 (1882//)
  del lote...
 MSG_1883 (1883//)
  no está en el lote (o no es lo firmado): no se instala
+MSG_1884 (1884//)
+Queda en uso, vacío (bórralo tras reiniciar): 
+MSG_1890 (1890//)
+ no se instala: pone cosas de 68k en los cajones del sistema, y 
+MSG_1891 (1891//)
+ tiene las suyas.
+MSG_1892 (1892//)
+Mi equipo es para Amigas de 68k. No vale en 
+MSG_1893 (1893//)
+_Vale
+MSG_1894 (1894//)
+Este Hangar es para Amigas de 68k y esto es 
+MSG_1895 (1895//)
+.\nInstala programas de 68k en su propio cajón.\nNo pone nada en los cajones del sistema\n(LIBS:, DEVS:, C:, clases): eso lo trae tu sistema.
+MSG_1896 (1896//)
+No se pudo preguntar a Hangar: 
+MSG_1897 (1897//)
+Falta el texto después de 
+MSG_1898 (1898//)
+Falta el nombre después de 

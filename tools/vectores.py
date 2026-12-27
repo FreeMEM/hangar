@@ -159,7 +159,7 @@ def resolutor():
     o.append("Main")
     o.append("    bien = 0")
     for c in casos:
-        m = {"os": 0, "cpu": 0, "fpu": "false", "mmu": "false", "rtg": "false", "tcpip": "false", "chipset": "", "mem": 0, "chip": 0}
+        m = {"os": 0, "cpu": 0, "fpu": "false", "mmu": "false", "rtg": "false", "tcpip": "false", "chipset": "", "mem": 0, "chip": 0, "morphos": "", "arch": ""}
         libs = []
         for el in c["maquina"].split(","):
             w = el.split()
@@ -169,14 +169,14 @@ def resolutor():
                 m[w[0]] = int(w[1])
             elif w[0] == "has":
                 libs.append(" ".join(w[1:]))
-            elif w[0] == "chipset":
-                m["chipset"] = w[1]
+            elif w[0] in ("chipset", "morphos", "arch"):
+                m[w[0]] = w[1]
             else:
                 m[w[0]] = "true"
         o.append("    var libs: [String] = []" if c is casos[0] else "    libs = []")
         for l in libs:
             o.append(f"    libs.push({texto_dash(l)})")
-        o.append(f'    resolutor_empezar(Maquina({m["os"]}, {m["cpu"]}, {m["fpu"]}, {m["mmu"]}, {m["rtg"]}, {m["tcpip"]}, "{m["chipset"]}", {m["mem"]}, {m["chip"]}, libs))')
+        o.append(f'    resolutor_empezar(Maquina({m["os"]}, {m["cpu"]}, {m["fpu"]}, {m["mmu"]}, {m["rtg"]}, {m["tcpip"]}, "{m["chipset"]}", {m["mem"]}, {m["chip"]}, libs, "{m["morphos"]}", "{m["arch"]}"))')
         for nombre, prio, prot, entradas in c["repos"]:
             o.append(f'    resolutor_repo("{nombre}", {prio}, {"true" if prot else "false"})')
             for e in entradas:

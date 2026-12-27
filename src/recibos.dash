@@ -45,6 +45,7 @@ struct Recibo
     en_duda: Bool = false         # su línea Sum no cuadra: el .pkg se cambió o se cortó a medias
     elegidas: [String] = nil      # lo elegido de su Choice: "LIBS:icon.library = IconLib_46.4/Libs/icon.library"
     quita: [String] = nil         # su Remove: lo que se ejecuta al quitarlo (petición 16), tal cual
+    arq: String = ""              # de qué arquitectura es ("m68k-amigaos"); "" en lo de antes de la 0.33: es eso
 end
 
 # El nombre del fichero de un paquete en la base: su nombre en minúsculas, sin lo que no vale en un nombre
@@ -181,6 +182,9 @@ func recibo_texto(r: Recibo) -> String
     end
     t = t + "Id: " + str_from_int(r.id, 10) + "\nReason: " + _razon(r.motivo)
     t = t + "\nHold: " + hold + "\nDate: " + r.fecha + "\nTarget: " + r.destino + "\n"
+    if r.arq != ""
+        t = t + "Architecture: " + r.arq + "\n"
+    end
     if r.requiere != ""
         t = t + "Requires: " + r.requiere + "\n"
     end
@@ -399,6 +403,8 @@ func recibo_leer_texto(t: String) -> Recibo
                     r.fecha = v
                 elif k == "Destino"
                     r.destino = v
+                elif k == "Architecture"
+                    r.arq = v
                 elif k == "Requires"
                     r.requiere = v
                 elif k == "Provides"

@@ -49,6 +49,7 @@ _punta("7001", "A", "1.0", [("A/A", _hunk + b"A"), ("A/A.info", b"icono A")], "r
        v2="Requires: pkg:b\n")
 _punta("7002", "B", "1.0", [("B/B", _hunk + b"B")], "requiere\tpkg:c >= 1.0\nnec\tpaquete\tc\t>= 1.0\t7003\n",
        v2="Requires: pkg:c >= 1.0\n")
+_punta("7041", "Corto", "1.0", [("Corto/Corto", _hunk + b"Corto")])
 _punta("7003", "C", "1.2", [("C/C", _hunk + b"C")])
 _punta("7004", "T", "1.0", [("T/T", _hunk + b"T")], sha_malo=True)
 _punta("7005", "K", "1.0", [("K/K", _hunk + b"K"), ("K/K.prefs", b"ajustes de fabrica")], "config\tK/K.prefs\nasigna\tKAS: K\n",
@@ -145,6 +146,7 @@ _punta2("8013", "main", "gordo", "1.0", [("G/G", b"gordo")], "Installed-Size: 50
 # falta memoria (2026-12-05): gordor dice ocupar 2930 KB, y con MEMORIA=3000 no caben en RAM: dejando 1 MB libre
 _punta2("8060", "main", "gordor", "1.0", [("GR/GR", b"gordor")], "Installed-Size: 3000000\n")
 _punta2("8014", "main", "adiv", "1.0", [("ADIV/A", b"adiv")], "Declared: no\nRequires: pkg:noexiste\n")
+_punta2("8067", "main", "pidecpu", "1.0", [("PC/A", b"cpu")], "Requires: 68060\n")   # OFRECE dice qué le falta a la máquina
 _punta2("8010", "main", "zz", "1.0", [("U/U", b"zz pisa a uu")])
 # con su guion de Installer declarado (como Trasfondo): desde el Shell con SI no se lanza (se quedaría esperando a que
 # alguien conteste a su ventana; lo vio distro32, 2026-12-07)
@@ -163,6 +165,7 @@ _punta2("8064", "main", "vv", "1.1", [("VV/VV", b"vv 1.1"), ("VV/Arrancar", b"ec
 _punta2("8065", "main", "vv", "1.0", [("VV/VV", b"vv 1.0")], "Install: drawer VV\n", vieja=True)
 # Remove (tests/punta12.py, petición 16): al quitar qq se ejecuta su Quitar (con su asignación, que no está puesta
 # porque no se ha reiniciado), que borra lo que dejó fuera; y Falla, que acaba mal: se dice y se quita igual
+_punta2("8068", "main", "asig", "1.0", [("AS/A", b"asig")], "Install: drawer AS\nAssigns: ASDIR: AS\n")
 _punta2("8066", "main", "qq", "1.0", [("QQ/QQ", b"qq"), ("QQ/Quitar", b"Delete RAM:WBS/QQ.info QUIET\n"),
                                       ("QQ/Falla", b"Copy RAM:NoHayNada RAM:Otro\n")],
         "Install: drawer QQ\nAssigns: QQDIR: QQ\nRemove: Execute QQDIR:Quitar\nRemove: Execute QQ/Falla\n")
@@ -432,6 +435,21 @@ class Manejador(http.server.BaseHTTPRequestHandler):
                     return self.responder(200, d, "application/x-lha")
             if ident in PUNTA2:
                 return self.responder(200, PUNTA2[ident][3], "application/x-lha")
+        # uno que está, pero el servidor corta al pedir su ficha (punta19): la conexión se cierra sin contestar
+        if u.path == "/amiga/v1/buscar" and q.get("q", [""])[0].lower() == "sinficha":
+            return self.responder(200, "LISTA\t1\t0\t50\n7042\tSinFicha\t1.0\tutil/misc\t9\t2026-12-26\t0\tUno\n")
+        if u.path == "/amiga/v1/ficha/7042":
+            self.close_connection = True
+            return self.connection.close()
+        # uno que en el catálogo se llama de otra forma que en su manifiesto (punta18): la búsqueda no da el nombre exacto
+        if u.path == "/amiga/v1/buscar" and q.get("q", [""])[0].lower() == "corto":
+            return self.responder(200, "LISTA\t1\t0\t50\n7041\tCorto - El programa largo\t1.0\tutil/misc\t9\t2026-12-26\t0\tUno\n")
+        if u.path == "/amiga/v1/buscar" and q.get("q", [""])[0] in ("nohay", "../ficha/7041", "7041cosa"):
+            return self.responder(200, "LISTA\t0\t0\t50\n")
+        if u.path.startswith("/amiga/v1/ficha-pkg/"):
+            v = u.path.split("/")
+            if v[4] == "main" and v[5] == "corto":
+                u = urllib.parse.urlparse("/amiga/v1/ficha/7041")
         if u.path == "/amiga/v1/buscar" and q.get("q", [""])[0] in [v[0] for v in PUNTA.values()]:
             n = q["q"][0]
             filas = [f"{k}\t{v[0]}\t{v[1]}\tutil/misc\t{len(v[2])}\t2026-11-10\t0\tPaquete {v[0]}\n" for k, v in PUNTA.items() if v[0] == n]
@@ -469,6 +487,8 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         if u.path.startswith("/punta/") and u.path[7:11] in PUNTA:
             return self.responder(200, PUNTA[u.path[7:11]][2], "application/x-lha")
         if u.path == "/amiga/v1/buscar":
+            if q.get("q") == ["noexiste"]:       # como el de verdad: lo que no hay es una lista vacía, no un error (punta9)
+                return self.responder(200, "LISTA\t0\t0\t50\n")
             # comprueba que la búsqueda llega en UTF-8 bien codificada
             if q.get("q") != ["player ñ"]:
                 return self.responder(400, f"ERROR\tq rara: {q.get('q')}\n")

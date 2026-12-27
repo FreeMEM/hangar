@@ -1,0 +1,11 @@
+# Qué hay en el disco (tests/punta17.py)
+
+Main
+    for par in [["conlib1", "RAM:P/CL1/CL1"], ["hangarprueba", "LIBS:hangarprueba.library"], ["vprueba", "LIBS:vprueba.library"], ["hangareq", "LIBS:hangareq.library"], ["eqdep", "RAM:P/EQD/EQD"], ["eqdos", "RAM:P/EQ2/EQ2"]]
+        if file_exists(par[1])
+            Print par[0] + " si"
+        else
+            Print par[0] + " no"
+        end
+    end
+end

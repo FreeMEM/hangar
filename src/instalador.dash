@@ -285,12 +285,16 @@ func instalador_ejecutar(instalador: String, guion: String, nombre: String) -> B
     if not file_write_text("T:hangar_installer", t)
         return false
     end
+    # T:hangar_installer está mientras corre el Installer y no después: los Instalar de nuestros programas lo miran
+    # para saber que los lanza Hangar (docs/OFRECER.md). Se quita también cuando algo falla
     if not run_program("C:Execute T:hangar_installer")
+        file_delete("T:hangar_installer")
         return false
     end
     hasta = time_ms() + 30 * 60 * 1000
     while not file_exists(marca)
         if time_ms() > hasta
+            file_delete("T:hangar_installer")
             return false
         end
         # la ventana de progreso sigue viva mientras el Installer pregunta en la suya

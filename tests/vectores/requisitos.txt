@@ -68,3 +68,27 @@ cpu 68080
 
 > pkg:x |
 ! pkg:x |
+
+> OS 4.1, V53, MUI 4
+os 53
+os 53
+has muimaster.library 20
+
+> MorphOS, MorphOS 3, morphos 3.18
+morphos
+morphos 3
+morphos 3.18
+
+> MorphOS v3, MorphOS tres, MorphOS 3 18
+! MorphOS v3
+! MorphOS tres
+! MorphOS 3 18
+
+> ppc-amigaos, PPC-MorphOS
+arch ppc-amigaos
+arch ppc-morphos
+
+> ppc-warpup, V55, OS 4.2
+! ppc-warpup
+! V55
+! OS 4.2

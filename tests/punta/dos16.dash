@@ -1,0 +1,17 @@
+# Para tests/punta16.py: un Hangar abierto y otro que le pide algo (OFRECE k)
+Main
+    r = run_start("DH0:HangarSolo", 0)
+    time_delay(1500)                     # que abra (con su firma y sus listas)
+    Print "segundo: rc #{run_command("DH0:Hangar OFRECE k")}"
+    n = 0
+    while not run_ready(r) and n < 100
+        time_delay(50)
+        n = n + 1
+    end
+    if not run_ready(r)
+        Print "el primero no acaba"
+        rexx_send("HANGAR", "FIN")
+        return
+    end
+    Print run_finish(r)
+end

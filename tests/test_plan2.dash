@@ -3,6 +3,9 @@
 # expect-out: maquina cpu 68020 fpu no aga
 # expect-out: variantes []: Prog = [020] 060 no 000 no; Libs/x.library = [000]
 # expect-out: ninguna: ninguna variante de Y vale para este Amiga
+# expect-out: tres sistemas aqui: 68k quedan 1
+# expect-out: tres sistemas AmigaOS 4: os4 quedan 1
+# expect-out: tres sistemas MorphOS: mos quedan 1
 # expect-out: motivos pedido dependencia dependencia
 # expect-out: sin version: misma 0.19970224 otra 0 con version 1.2
 import "../src/plan2.dash"
@@ -36,6 +39,26 @@ Main
     var w: [String] = []
     w.push("Y = Y.060; 68060")
     Print "ninguna: " + aplicar_variantes("RAM:N/", w)
+    # un paquete con los tres sistemas dentro (PPC_PLAN, E4): cada uno coge el suyo
+    for sis in ["", "AmigaOS 4", "MorphOS"]
+        dir_create("RAM:N/T")
+        file_write_text("RAM:N/T/x.os4", "os4")
+        file_write_text("RAM:N/T/x.mos", "mos")
+        file_write_text("RAM:N/T/x.68k", "68k")
+        var t: [String] = []
+        t.push("T/x = T/x.os4; ppc-amigaos")
+        t.push("T/x = T/x.mos; ppc-morphos")
+        t.push("T/x = T/x.68k")
+        maquina_prueba = sis
+        e = aplicar_variantes("RAM:N/", t)
+        cual = sis
+        if sis == ""
+            cual = "aqui"
+        end
+        Print "tres sistemas " + cual + ": " + e + file_read_text("RAM:N/T/x") + " quedan " + str_from_int(dir_read("RAM:N/T"), 10)
+        file_delete("RAM:N/T/x")
+    end
+    maquina_prueba = ""
     Print "motivos " + motivo_de("explicit") + " " + motivo_de("dependency") + " " + motivo_de("recommended")
     # lo de Aminet instalado sin versión ("0"): la misma entrada (el mismo Id), que ahora tiene la de su fecha, no es
     # más nueva; otra subida (otro Id) sí (docs/SISTEMA_LOOP.md del servicio, S5)

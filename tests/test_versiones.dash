@@ -18,6 +18,9 @@
 # expect-out: disco 1: Prog 3000 Prog 2.1
 # expect-out: sitios: si si si no
 # expect-out: linea: Prog	3000	Prog	2.1	otro
+# expect-out: piezas: si si no no no no
+# expect-out: xad: [Zoom|8144|||sistema]
+# expect-out: libreria: [zoom.library|8144|zoom|1.9|sistema]
 # expect-out: con Juegos: 2
 # expect-out: sin Juegos: 1 (ram:disco/juegos)
 # expect-out: ver: (sin versión) | (sin versión) 24-02-1997 | 0.1997022 | 1.2
@@ -106,6 +109,17 @@ Main
     end
     Print "sitios:" + t
     Print "linea: " + str_trim(inventario_texto(inv))
+    # lo de Libs/xad (Zoom, COP) no es el programa de Aminet que se llama igual: va sin su $VER:
+    t = ""
+    for r in ["LIBS:xad/Zoom", "Work:Libs/xad/COP", "LIBS:zoom.library", "C:Zoom", "SYS:Utilities/Zoom", "Work:Zoom/Zoom"]
+        trozos = str_split(str_replace(r, ":", "/"), "/")
+        t = t + " " + si_no(inventario_pieza(FicheroDisco(trozos[trozos.length - 1], 8144, "Zoom", "1.9", r)))
+    end
+    Print "piezas:" + t
+    var pieza: [FicheroDisco] = [FicheroDisco("Zoom", 8144, "Zoom", "1.9", "LIBS:xad/Zoom")]
+    Print "xad: [" + str_replace(str_trim(inventario_texto(pieza)), "\t", "|") + "]"
+    var libreria: [FicheroDisco] = [FicheroDisco("zoom.library", 8144, "zoom", "1.9", "LIBS:zoom.library")]
+    Print "libreria: [" + str_replace(str_trim(inventario_texto(libreria)), "\t", "|") + "]"
     # un cajón que se salta (ENVARC:Hangar/disco_excluir, Stuff:Juegos de Ferrán García)
     dir_create("RAM:Disco/Juegos")
     file_copy("RAM:Disco/Sub/Prog", "RAM:Disco/Juegos/Juego")

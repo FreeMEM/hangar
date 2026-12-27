@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.31.0"
+@version "Hangar 0.32.0"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -18,8 +18,9 @@ import "comunidad.dash"
 import "equipo.dash"
 import "amipkg.dash"
 import "inv_sistema.dash"
+import "maquina.dash"
 
-const VERSION = "0.31.0"
+const VERSION = "0.32.0"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -98,6 +99,7 @@ const ID_FU_QUITAR = 91
 const ID_FU_INSTALAR = 92
 const ID_FU_CERRAR = 93
 const ID_RED = 94             # sin red al abrir (petición 17): volver a probar
+const ID_OFRECE = 95          # lo que pidió Ofrece (OFRECE a b, docs/OFRECER.md): instalarlo con la ventana
 
 # Lo que se baja: aquí se queda cada versión (para volver a ella) y aquí se descomprime antes de ponerla en su sitio
 const CACHE = "PROGDIR:Cache"
@@ -319,6 +321,7 @@ func refrescar()
 end
 
 var cli_destino: String = ""
+var quitar_en_uso: [String] = []   # los cajones que, ya vacíos, no se pudieron borrar al quitar (un programa en marcha)
 var cli_lote: String = ""       # LOTE=cajón: instalar del lote sin conexión (api2.dash, lote_abrir)
 
 # Dónde se instala: lo del campo "En:" de la ventana, o desde el Shell DESTINO=... (o el de siempre)
@@ -533,6 +536,8 @@ func _ver_ficha(i: Int)
             o = o + "  ·  " + tr(1396, "¡ANTIVIRUS: ") + corta(f.antivirus, 40) + "!"
         elif str_starts(f.antivirus, "limpio")
             o = o + "  ·  " + tr(1397, "antivirus: limpio")
+        elif str_starts(f.antivirus, API_SIN_ANTIVIRUS)
+            o = o + "  ·  " + api_sin_antivirus(f.antivirus)
         end
         if f.descargas > 0
             o = o + "  ·  " + str_from_int(f.descargas, 10) + tr(1408, " descargas")
@@ -1014,11 +1019,13 @@ func aviso_legible(c: String) -> String
             end
         elif w.length == 2 and w[0] == "os"
             t = tr(1071, "AmigaOS de la versión ") + w[1]
-            for par in [["36", "2.0"], ["37", "2.04"], ["39", "3.0"], ["40", "3.1"], ["44", "3.5"], ["45", "3.9"], ["46", "3.1.4"], ["47", "3.2"]]
+            for par in [["36", "2.0"], ["37", "2.04"], ["39", "3.0"], ["40", "3.1"], ["44", "3.5"], ["45", "3.9"], ["46", "3.1.4"], ["47", "3.2"], ["53", "4.1"]]
                 if par[0] == w[1]
                     t = tr(1072, "AmigaOS ") + par[1]
                 end
             end
+        elif w[0] == "morphos"
+            t = str_trim("MorphOS " + o[7:])
         elif w.length == 2 and w[0] == "cpu"
             t = "un " + w[1]
         end
@@ -1378,6 +1385,12 @@ end
 # pone en su sitio guardando lo que hubiera (tr_poner). false si algo falla (quien llama deshace la transacción).
 # motivo: "pedido" (lo pide el usuario) o "dependencia" (lo necesita otro); al actualizar, lo pedido sigue pedido.
 func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
+    # en AmigaOS 4 y MorphOS, nada que vaya a los cajones del sistema: antes de bajar y de tocar nada
+    if maquina_ppc() != "" and toca_el_sistema(f)
+        estado_texto = f.nombre + tr(1890, " no se instala: pone cosas de 68k en los cajones del sistema, y ") + maquina_ppc() + tr(1891, " tiene las suyas.")
+        estado(estado_texto)
+        return false
+    end
     if destino == ""
         destino = "SYS:"
     end
@@ -1478,7 +1491,8 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
         # Hangar apunta todo lo que copie, para quitarlo entero y saber dónde está. Con un manifiesto escrito a mano
         # (AmiSSL 6: su Install-AmiSSL lo dejaría todo en Work:AmiSSL, fuera del recibo), manda su Install
         g = guion_del_paquete(nuevo_dir, puestos)
-        if g != "" and instalador_ruta() == ""
+        if g != "" and (instalador_ruta() == "" or maquina_ppc() != "")
+            # (en AmigaOS 4 o MorphOS tampoco: el guion escribiría en los cajones del sistema)
             g = ""      # sin Installer en el Amiga no hay que preguntar: fallaría seguro; se copia sin él
         end
         if g != "" and cli and cli_si
@@ -1704,6 +1718,7 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
     r.lanzamiento = f.release
     r.epoch = f.epoch
     r.repo = f.repo
+    r.arq = "m68k-amigaos"       # (este Hangar solo pide lo de 68k)
     r.motivo = motivo
     r.retenido = anterior.id != 0 and anterior.retenido
     r.requiere = f.requiere
@@ -1798,6 +1813,9 @@ end
 
 # Copia origen a d guardando lo que hubiera como d.old (vuelve al desinstalar). false si no se pudo
 func poner_en_sistema(origen: String, d: String) -> Bool
+    if maquina_ppc() != ""
+        return false       # (instalar_ficha ya lo paró; esto, por si llega por otro camino)
+    end
     if file_exists(d)
         tr_guardar(d + ".old")
         tr_guardar(d)
@@ -2145,6 +2163,8 @@ func desinstalar()
         tr_recuperar()
         tr_empezar(tr(1132, "Quitar ") + r.nombre + " " + r.version)
     end
+    var nadie: [String] = []
+    quitar_en_uso = nadie
     if quitar_paquete(r)
         # lo que se instaló para otros y ya no pide nadie: se ofrece quitarlo también (y lo que deje huérfano eso)
         var fuera: [String] = [r.nombre]
@@ -2178,6 +2198,9 @@ func desinstalar()
             resultado = r.nombre + tr(1136, " quitado")
             estado(resultado)
         end
+        for c in quitar_en_uso
+            estado(tr(1884, "Queda en uso, vacío (bórralo tras reiniciar): ") + c)
+        end
     else
         fallos = tr_deshacer(tr_diario())
         estado(tr(1137, "No se pudo quitar ") + r.nombre + tr(1138, ": está como antes"))
@@ -2186,7 +2209,18 @@ func desinstalar()
     despues_de_progreso()
     var nada: [String] = []
     quitar_dejar = nada
+    mios_al_dia()
     refrescar()
+end
+
+# Tras quitar o deshacer con Míos a la vista: la lista, otra vez (lo quitado seguía en ella). El título no cambia
+func mios_al_dia()
+    if cli or consulta != "i:"
+        return
+    end
+    titulo = mui_get_text(w_ventana)
+    instalados()
+    mui_set_text(w_ventana, titulo)
 end
 
 # Pone al día todo lo instalado con Hangar que tenga versión nueva (menos lo retenido), con sus dependencias, en una
@@ -2259,6 +2293,11 @@ func sistema_de_ficha(f: Ficha) -> [String]
         end
     end
     return r
+end
+
+# Si instalarlo escribe en los cajones del sistema. Un guion del Installer escribe donde quiere: cuenta como que sí
+func toca_el_sistema(f: Ficha) -> Bool
+    return sistema_de_ficha(f).length > 0 or str_starts(str_lower(str_trim(f.instala)), "installer")
 end
 
 # De eso, lo que está de verdad en este Amiga
@@ -3210,6 +3249,7 @@ func deshacer_ultima()
     else
         estado(tr(1217, "Deshecho, pero ") + cuantos(fallos, tr(1218, "fichero no volvió"), tr(1219, "ficheros no volvieron")) + tr(1220, " a su sitio"))
     end
+    mios_al_dia()
     if ficha_actual != nil
         refrescar()
     end
@@ -3308,6 +3348,16 @@ func dejar_de(r: Recibo, quitar_sis: Bool) -> [String]
     return dejar
 end
 
+# Las asignaciones del paquete que están puestas (al arrancar, o por quitar_ordenes): una que apunta a su cajón lo tiene
+# cogido, y quedaría vacío y "en uso". Con su ruta y REMOVE: si el usuario la cambió a otro sitio, no se toca
+func quitar_asignaciones(lineas: String)
+    for l in str_split(lineas, "\n")
+        if str_starts(str_lower(l), "assign ")
+            run_command("C:Assign >NIL: " + l[7:] + " REMOVE")
+        end
+    end
+end
+
 func quitar_paquete(r: Recibo) -> Bool
     quitar_ordenes(r)
     amipkg_leer()
@@ -3342,11 +3392,13 @@ func quitar_paquete(r: Recibo) -> Bool
             end
         end
     end
+    asigna = bloque_asignaciones(r.nombre)
     if r.bloque and not bloque_quitar(r.nombre)
         return false
     end
     tr_recibo(r.nombre)
     file_delete(recibo_ruta(r.nombre))
+    quitar_asignaciones(asigna)
     # los cajones vacíos, de dentro afuera (no van al diario: deshacer los vuelve a crear)
     var cajones: [String] = []
     for f in r.ficheros
@@ -3391,6 +3443,10 @@ func quitar_paquete(r: Recibo) -> Bool
             end
             if dir_read(c) == 0
                 file_delete(c)
+                # vacío y sigue ahí: lo tiene un programa en marcha (su PROGDIR:); tras reiniciar se puede borrar
+                if dir_read(c) >= 0
+                    quitar_en_uso.push(c)
+                end
             end
             otra = true
         end
@@ -3982,6 +4038,21 @@ func ventana_tanda(ds: [Decision], n: Int) -> Int
     return r
 end
 
+# Lo que se quedó fuera del plan porque a la máquina le falta algo, uno por línea ("tachyon: necesita 68030")
+func falta_a_la_maquina() -> String
+    t = ""
+    for p in resolutor_pasos
+        if p.tipo == "=" and str_starts(p.motivo, "machine ")
+            que = p.motivo[8:]
+            if str_starts(que, "cpu ")
+                que = que[4:]
+            end
+            t = t + "\n" + p.nombre + tr(1700, ": necesita ") + que
+        end
+    end
+    return t
+end
+
 # Lo planeado (resolutor_pasos): la ventana de antes de empezar y, si se acepta, la tanda
 func tanda_preparar_y_hacer()
     us = tanda_unidades()
@@ -3989,6 +4060,9 @@ func tanda_preparar_y_hacer()
     if us.length == 0 or n == 0
         if tanda_instalar
             estado(tr(1764, "No hay nada que se pueda instalar"))
+            if tanda_ofrecida != ""            # viene de otro programa: en el título no se vería
+                preguntar(tr(1764, "No hay nada que se pueda instalar") + ": " + tanda_ofrecida + falta_a_la_maquina(), tr(1365, "_Vale"))
+            end
         else
             estado(tr(1693, "Todo está al día"))
         end
@@ -4310,6 +4384,12 @@ func ventana_equipo()
     if cli
         return
     end
+    # lo que dice el sistema del procesador y la memoria allí no es verdad (68020 y todo memoria chip), y lo que falta
+    # en un Amiga de siempre allí ya está o no vale
+    if maquina_ppc() != ""
+        preguntar(tr(1892, "Mi equipo es para Amigas de 68k. No vale en ") + maquina_ppc() + ".", tr(1893, "_Vale"))
+        return
+    end
     pv_abrir(tr(1771, "Mi equipo"), ventana_o_nada())
     estado(tr(1772, "Mirando el equipo..."))
     t = equipo_texto()
@@ -4406,19 +4486,70 @@ func ventana_equipo()
     if nombres.length == 0
         return
     end
+    instalar_varios(nombres, tr(1779, "Instalar lo de Mi equipo"))
+end
+
+# Instala varias cosas de una vez, con la ventana de antes de empezar y la tanda. false si no se pudo ni planear (el
+# porqué, en plan2_error)
+func instalar_varios(nombres: [String], titulo: String) -> Bool
     mv = movidos_al_dia()
-    pv_abrir(tr(1779, "Instalar lo de Mi equipo"), ventana_o_nada())
+    pv_abrir(titulo, ventana_o_nada())
     estado(tr(1780, "Preparando..."))
     bien = plan2_varios(nombres)
     pv_cerrar()
     despues_de_progreso()
     if not bien
         estado(tr(1781, "No se puede instalar: ") + plan2_error)
-        return
+        return false
     end
     tanda_instalar = true
     tanda_preparar_y_hacer()
     tanda_instalar = false
+    return true
+end
+
+# OFRECE a b (docs/OFRECER.md): lo que el usuario marcó en la ventana del Instalar de otro programa nuestro. Se instala
+# con la ventana de Hangar y sus preguntas, nunca a ciegas: no es INSTALA x SI
+var ofrecidos: [String] = []
+var tanda_ofrecida: String = ""     # lo que se instala ahora, si lo pidió Ofrece
+
+func ofrecidos_poner(texto: String)
+    for w in str_split(str_lower(str_replace(texto, ",", " ")), " ")
+        if w != "" and not (w in ofrecidos)
+            ofrecidos.push(w)
+        end
+    end
+end
+
+func ofrecidos_instalar()
+    var ns: [String] = []
+    for n in ofrecidos
+        ns.push(n)
+    end
+    var nada: [String] = []
+    ofrecidos = nada
+    if ns.length == 0
+        return
+    end
+    tanda_ofrecida = ""
+    for n in ns
+        if tanda_ofrecida != ""
+            tanda_ofrecida = tanda_ofrecida + ", "
+        end
+        tanda_ofrecida = tanda_ofrecida + n
+    end
+    if not instalar_varios(ns, tr(1765, "Instalar"))
+        preguntar(tr(1781, "No se puede instalar: ") + plan2_error, tr(1365, "_Vale"))
+    end
+    tanda_ofrecida = ""
+end
+
+# Dónde está este Hangar, para quien quiera lanzarlo desde fuera (Ofrece): ENVARC:Hangar/cajon
+func cajon_apuntar()
+    real = file_real_path("PROGDIR:")
+    if real != "" and env_get("Hangar/cajon") != real
+        env_set("Hangar/cajon", real, true)
+    end
 end
 
 func _eq_linea_lista(r: ReglaEquipo, marcado: Bool) -> String
@@ -4969,7 +5100,7 @@ end
 func orden_adopta(nombre: String) -> Int
     f0 = buscar_paquete(nombre)
     if f0 == nil
-        Print tr(1273, "No hay ningún paquete que se llame ") + nombre
+        no_hay_paquete(nombre)
         return 10
     end
     if recibo_de_ficha(f0).id != 0
@@ -5432,24 +5563,65 @@ func destino_cambiado()
     estado(tr(1269, "Se instalará en ") + d)
 end
 
-# El paquete del catálogo que se llama así (o con ese número): nil si no está
+# "7041" es el número de una ficha; "7zdec" es un nombre (se instalaba la ficha 7, otro programa)
+func _solo_cifras(n: String) -> Bool
+    i = 0
+    while i < n.length
+        if str_code(n, i) < 48 or str_code(n, i) > 57
+            return false
+        end
+        i = i + 1
+    end
+    return n != ""
+end
+
+# Por qué se quedó sin contestar el servicio en la última buscar_paquete. "" si contestó: entonces, nil es que no existe
+var buscar_fallo: String = ""
+
+func no_hay_paquete(nombre: String)
+    if buscar_fallo != ""
+        Print tr(1896, "No se pudo preguntar a Hangar: ") + buscar_fallo
+    else
+        Print tr(1273, "No hay ningún paquete que se llame ") + nombre
+    end
+end
+
+# La ficha, o nil si no vale; si es que el servicio no contestó, queda dicho en buscar_fallo
+func _ficha_buena(f: Ficha) -> Ficha
+    if f.error == ""
+        return f
+    end
+    if api_sin_respuesta
+        buscar_fallo = f.error
+    end
+    return nil
+end
+
+# El paquete del catálogo que se llama así (o con ese número, o con ese nombre de paquete): nil si no está
 func buscar_paquete(nombre: String) -> Ficha
     n = str_trim(nombre)
-    if n != "" and str_code(n, 0) >= 48 and str_code(n, 0) <= 57
-        f = api_ficha(Int(n))
-        if f.error == ""
-            return f
-        end
-        return nil
+    buscar_fallo = ""
+    if _solo_cifras(n)
+        return _ficha_buena(api_ficha(Int(n)))
     end
     l = api_buscar(n, 0)
     if l.error != ""
-        estado(tr(1270, "Error: ") + l.error)
+        buscar_fallo = l.error
         return nil
     end
     for p in l.paquetes
         if str_lower(p.nombre) == str_lower(n)
-            return api_ficha(p.id)
+            return _ficha_buena(api_ficha(p.id))
+        end
+    end
+    # o el de su manifiesto ("dash-lang" es Dash - Development Amiga Synthesis Hub): primero lo de su autor
+    n = str_lower(n)
+    if formato_nombre_valido(n)
+        for repo in ["main", "aminet"]
+            f = _ficha_buena(api_ficha_pkg(repo, url_codificar(n)))
+            if f != nil or buscar_fallo != ""
+                return f
+            end
         end
     end
     return nil
@@ -5583,7 +5755,7 @@ func orden(palabras0: [String]) -> Int
             cli_variantes.push(p[9:])
         elif str_starts(str_upper(p), "VARIANT=")
             cli_variantes.push(p[8:])
-        elif str_starts(str_upper(p), "CORTE=") or str_starts(str_upper(p), "CORTE_DESHAZ=") or str_starts(str_upper(p), "ESPACIO=") or str_starts(str_upper(p), "MEMORIA=") or str_starts(str_upper(p), "ESCRIBE_MAL=")
+        elif str_starts(str_upper(p), "CORTE=") or str_starts(str_upper(p), "CORTE_DESHAZ=") or str_starts(str_upper(p), "ESPACIO=") or str_starts(str_upper(p), "MEMORIA=") or str_starts(str_upper(p), "ESCRIBE_MAL=") or str_starts(str_upper(p), "SISTEMA=")
             i = i      # ganchos de la prueba de cortes, ya leídos al empezar
         else
             if resto != ""
@@ -5592,6 +5764,14 @@ func orden(palabras0: [String]) -> Int
             resto = resto + p
         end
         i = i + 1
+    end
+    if resto == "" and que in ["BUSCA", "SEARCH"]
+        Print tr(1897, "Falta el texto después de ") + str_upper(palabras[0])
+        return 10
+    end
+    if resto == "" and que in ["INSTALA", "INSTALL", "QUITA", "REMOVE", "RETEN", "HOLD", "SUELTA", "UNHOLD", "VUELVE", "ROLLBACK", "ADOPTA", "ADOPT"]
+        Print tr(1898, "Falta el nombre después de ") + str_upper(palabras[0])
+        return 10
     end
     if que == "BUSCA" or que == "SEARCH"
         l = api_buscar(resto, 0)
@@ -5624,7 +5804,7 @@ func orden(palabras0: [String]) -> Int
         end
         f = buscar_paquete(resto)
         if f == nil
-            Print tr(1273, "No hay ningún paquete que se llame ") + resto
+            no_hay_paquete(resto)
             return 10
         end
         ficha_actual = f
@@ -5661,6 +5841,10 @@ func orden(palabras0: [String]) -> Int
         end
         desinstalar()
         if recibo_leer(r.id).id == 0
+            # quitado, pero un cajón vacío sigue en uso: 5, para que un guion lo intente otra vez tras reiniciar
+            if quitar_en_uso.length > 0
+                return 5
+            end
             return 0
         end
         return 5
@@ -5714,6 +5898,15 @@ func orden(palabras0: [String]) -> Int
         if w_ventana != 0
             mui_window_activate(w_ventana)
         end
+        return 0
+    elif que == "OFRECE" or que == "OFFER"
+        # desde otro Hangar (ARexx) con esta ventana abierta: se contesta ya y se instala en su bucle
+        if w_ventana == 0
+            return 5
+        end
+        ofrecidos_poner(resto)
+        mui_window_activate(w_ventana)
+        mui_post_event(ID_OFRECE)
         return 0
     elif que == "FUENTE" or que == "FUENTES" or que == "SOURCE" or que == "SOURCES"
         return orden_fuente(resto)
@@ -5846,6 +6039,8 @@ Main
             tr_corte = Int(w[6:])
         elif str_starts(w, "CORTE_DESHAZ=")
             tr_corte_deshacer = Int(w[13:])
+        elif str_starts(w, "SISTEMA=")
+            maquina_prueba = str_replace(arg(ai)[8:], "_", " ")
         elif str_starts(w, "ESPACIO=")
             prueba_libre_kb = Int(w[8:])
         elif str_starts(w, "MEMORIA=")
@@ -5859,7 +6054,16 @@ Main
     cortada = tr_recuperar()
     # desde el Shell, con una orden: sin ventana
     # (desde el Workbench, un argumento es la ruta de un icono, con ":": entonces, la ventana)
-    if arg_count() > 0 and str_find(arg(0), ":") < 0
+    con_orden = arg_count() > 0 and str_find(arg(0), ":") < 0
+    if con_orden and (str_upper(arg(0)) == "OFRECE" or str_upper(arg(0)) == "OFFER")
+        con_orden = false          # con la ventana
+        for k in (0..arg_count() - 1)
+            if k > 0
+                ofrecidos_poner(arg(k))
+            end
+        end
+    end
+    if con_orden
         cli = true
         if cortada >= 0
             Print tr(1283, "Una instalación se cortó a mitad la última vez: se ha deshecho.")
@@ -6048,7 +6252,14 @@ Main
     arexx = rexx_port("HANGAR")
     # un solo Hangar con ventana: dos a la vez escribirían en la misma base. Si ya hay otro, se trae delante y este se va
     if not arexx
-        rexx_send("HANGAR", "FRENTE")
+        aviso_otro = "FRENTE"
+        if ofrecidos.length > 0
+            aviso_otro = "OFRECE"
+            for n in ofrecidos
+                aviso_otro = aviso_otro + " " + n
+            end
+        end
+        rexx_send("HANGAR", aviso_otro)
         if rexx_rc() == 0
             mui_app_end()
             program_exit(0)
@@ -6081,9 +6292,18 @@ Main
             estado(tr(1876, "Sin conexión con Hangar: se ve lo instalado; se vuelve a probar cada 30 segundos"))
             mui_timer(30000, ID_RED)
         end
+        # en AmigaOS 4 o MorphOS, la primera vez: qué se puede esperar de este Hangar allí
+        if maquina_ppc() != "" and env_get("Hangar/aviso_ppc") == ""
+            env_set("Hangar/aviso_ppc", "si", true)
+            preguntar(tr(1894, "Este Hangar es para Amigas de 68k y esto es ") + maquina_ppc() + tr(1895, ".\nInstala programas de 68k en su propio cajón.\nNo pone nada en los cajones del sistema\n(LIBS:, DEVS:, C:, clases): eso lo trae tu sistema."), tr(1893, "_Vale"))
+        end
         # lo que el usuario movió a mano, apuntado; la primera vez, qué hay ya en el disco; y si hay versiones nuevas
         avisar_movidos()
-        if env_get("Hangar/escaneado") == ""
+        cajon_apuntar()
+        # (viene a instalar algo: lo de mirar el disco se pregunta la próxima vez)
+        if ofrecidos.length > 0
+            mui_post_event(ID_OFRECE)
+        elif env_get("Hangar/escaneado") == ""
             env_set("Hangar/escaneado", "si", true)
             # dónde va a mirar, a la vista, y dónde se cambia (Ferrán García no sabía por qué se saltó Stuff:)
             donde = tr(1495, "\n\nMiraré en: ") + str_replace(_unir_barras(disco_sitios()), "|", ", ") + tr(1496, "\n(Se cambia en el menú, Dónde mirar el disco...)")
@@ -6238,6 +6458,8 @@ Main
             actualizar_todo_ventana()
         elif ev == ID_MARCAR
             marcar_linea()
+        elif ev == ID_OFRECE
+            ofrecidos_instalar()
         elif ev == ID_TANDA
             actualizar_marcados()
         elif ev == ID_RETENER

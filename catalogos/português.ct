@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (08.12.2026)
+## version $VER: Hangar.catalog 1.0 (26.12.2026)
 ## language português
 ## codeset 0
 ;
@@ -857,9 +857,6 @@ MSG_1268
 MSG_1269
 Vai ser instalado em 
 ; Se instalará en 
-MSG_1270
-Erro: 
-; Error: 
 MSG_1271
 Erro: 
 ; Error: 
@@ -1289,6 +1286,12 @@ MSG_1427
 MSG_1428
 _Copiar|_Não copiar
 ; _Copiar|_No copiar
+MSG_1429
+sem antivírus para 
+; sin antivirus para 
+MSG_1430
+ e 
+;  y 
 MSG_1431
  traz várias versões de 
 ;  trae varias versiones de 
@@ -2360,3 +2363,33 @@ MSG_1882
 MSG_1883
  não está no lote (ou não é o assinado): não se instala
 ;  no está en el lote (o no es lo firmado): no se instala
+MSG_1884
+Ainda em uso, vazio (apague-o depois de reiniciar): 
+; Queda en uso, vacío (bórralo tras reiniciar): 
+MSG_1890
+ não se instala: põe ficheiros de 68k nas gavetas do sistema, e o 
+;  no se instala: pone cosas de 68k en los cajones del sistema, y 
+MSG_1891
+ tem os seus.
+;  tiene las suyas.
+MSG_1892
+O meu equipamento é para Amigas 68k. Não funciona no 
+; Mi equipo es para Amigas de 68k. No vale en 
+MSG_1893
+_OK
+; _Vale
+MSG_1894
+Este Hangar é para Amigas 68k e isto é 
+; Este Hangar es para Amigas de 68k y esto es 
+MSG_1895
+.\nInstala programas de 68k na sua própria gaveta.\nNão põe nada nas gavetas do sistema\n(LIBS:, DEVS:, C:, classes): o seu sistema traz os seus.
+; .\nInstala programas de 68k en su propio cajón.\nNo pone nada en los cajones del sistema\n(LIBS:, DEVS:, C:, clases): eso lo trae tu sistema.
+MSG_1896
+Não foi possível perguntar ao Hangar: 
+; No se pudo preguntar a Hangar: 
+MSG_1897
+Falta o texto depois de 
+; Falta el texto después de 
+MSG_1898
+Falta o nome depois de 
+; Falta el nombre después de 

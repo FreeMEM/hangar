@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Remove (petición 16 de distro32): al quitar un paquete se ejecutan sus órdenes Remove antes de borrar nada, con
-sus asignaciones puestas; si una falla, se dice y se quita igual. Desde el Shell, contra el servidor falso, en un
+sus asignaciones puestas; si una falla, se dice y se quita igual. Y su asignación no deja el cajón vacío y en uso, pero
+las que el usuario u otro programa pusieron con el mismo nombre se quedan. Desde el Shell, contra el servidor falso, en un
 arranque del A1200 emulado con un Workbench entero (C:Execute, C:Delete, C:Copy):
 
     flock /run/user/1000/dash-emu-red.lock python3 tests/punta12.py
@@ -48,6 +49,14 @@ def main():
         ("ver12", ""),
         ("Hangar", "QUITA qq SI"),
         ("ver12", ""),
+        ("Hangar", "INSTALA asig SI DESTINO=RAM:Q/"),
+        ("ver12", "suma"),
+        ("Hangar", "QUITA asig SI"),
+        ("ver12", "asig"),
+        ("Hangar", "INSTALA asig SI DESTINO=RAM:Q/"),
+        ("ver12", "ajena"),
+        ("Hangar", "QUITA asig SI"),
+        ("ver12", "asig"),
     ]
 
     def en_disco(hd):
@@ -70,10 +79,17 @@ def main():
         print(f"=== {p} {a}  (rc {rc})\n{o.rstrip()}")
     esperado = [
         (1, 0, ["qq 1.0 instalado"]),
-        (2, None, ["icono=si qq=si recibo=si remove=2"]),
+        (2, None, ["icono=si qq=si recibo=si remove=2 cajon=si"]),
         (3, 0, ["Antes de quitar qq: Execute QQDIR:Quitar", 'Antes de quitar qq: Execute "RAM:Q/QQ/Falla"',
                 'No salió bien (Execute "RAM:Q/QQ/Falla"): se quita igual', "qq quitado"]),
-        (4, None, ["icono=no qq=no recibo=no remove=0"]),
+        (4, None, ["icono=no qq=no recibo=no remove=0 cajon=no"]),
+        # su asignación no deja el cajón en uso, y de ASDIR: solo se quita su carpeta
+        (6, None, ["antes: suyo=si otro=si"]),
+        (7, 0, ["asig quitado"]),
+        (8, None, ["queda: cajon=no otro=si"]),
+        (10, None, ["antes: suyo=no otro=si"]),
+        (11, 0, ["asig quitado"]),
+        (12, None, ["queda: cajon=no otro=si"]),
     ]
     fallos = 0
     for i, rc, textos in esperado:

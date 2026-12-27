@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (08.12.2026)
+## version $VER: Hangar.catalog 1.0 (26.12.2026)
 ## language suomi
 ## codeset 0
 ;
@@ -857,9 +857,6 @@ MSG_1268
 MSG_1269
 Asennetaan kohteeseen 
 ; Se instalará en 
-MSG_1270
-Virhe: 
-; Error: 
 MSG_1271
 Virhe: 
 ; Error: 
@@ -1289,6 +1286,12 @@ MSG_1427
 MSG_1428
 _Kopioi|_Älä kopioi
 ; _Copiar|_No copiar
+MSG_1429
+ei virustorjuntaa: 
+; sin antivirus para 
+MSG_1430
+ ja 
+;  y 
 MSG_1431
  sisältää useita versioita kirjastosta 
 ;  trae varias versiones de 
@@ -2360,3 +2363,33 @@ MSG_1882
 MSG_1883
  ei ole erässä (tai ei ole allekirjoitettu): ei asenneta
 ;  no está en el lote (o no es lo firmado): no se instala
+MSG_1884
+Yhä käytössä, tyhjä (poista se uudelleenkäynnistyksen jälkeen): 
+; Queda en uso, vacío (bórralo tras reiniciar): 
+MSG_1890
+ jätetään asentamatta: se laittaa 68k-tiedostoja järjestelmän laatikoihin, ja niissä on jo järjestelmän omat: 
+;  no se instala: pone cosas de 68k en los cajones del sistema, y 
+MSG_1891
+.
+;  tiene las suyas.
+MSG_1892
+Oma kone on 68k-Amigoille. Se ei toimi tässä: 
+; Mi equipo es para Amigas de 68k. No vale en 
+MSG_1893
+_OK
+; _Vale
+MSG_1894
+Tämä Hangar on 68k-Amigoille, ja tämä on 
+; Este Hangar es para Amigas de 68k y esto es 
+MSG_1895
+.\nSe asentaa 68k-ohjelmat omaan laatikkoonsa.\nSe ei laita mitään järjestelmän laatikoihin\n(LIBS:, DEVS:, C:, luokat): järjestelmässäsi on omat.
+; .\nInstala programas de 68k en su propio cajón.\nNo pone nada en los cajones del sistema\n(LIBS:, DEVS:, C:, clases): eso lo trae tu sistema.
+MSG_1896
+Hangarilta ei voitu kysyä: 
+; No se pudo preguntar a Hangar: 
+MSG_1897
+Teksti puuttuu tämän jälkeen: 
+; Falta el texto después de 
+MSG_1898
+Nimi puuttuu tämän jälkeen: 
+; Falta el nombre después de 

@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (08.12.2026)
+## version $VER: Hangar.catalog 1.0 (26.12.2026)
 ## language français
 ## codeset 0
 ;
@@ -857,9 +857,6 @@ MSG_1268
 MSG_1269
 Sera installé dans 
 ; Se instalará en 
-MSG_1270
-Erreur : 
-; Error: 
 MSG_1271
 Erreur : 
 ; Error: 
@@ -1289,6 +1286,12 @@ MSG_1427
 MSG_1428
 _Copier|_Ne pas copier
 ; _Copiar|_No copiar
+MSG_1429
+pas d'antivirus pour 
+; sin antivirus para 
+MSG_1430
+ et 
+;  y 
 MSG_1431
  apporte plusieurs versions de 
 ;  trae varias versiones de 
@@ -2360,3 +2363,33 @@ MSG_1882
 MSG_1883
  n'est pas dans le lot (ou n'est pas ce qui a été signé) : non installé
 ;  no está en el lote (o no es lo firmado): no se instala
+MSG_1884
+Encore utilisé, vide (supprimez-le après redémarrage) : 
+; Queda en uso, vacío (bórralo tras reiniciar): 
+MSG_1890
+ n'est pas installé : il met des fichiers 68k dans les tiroirs du système, et 
+;  no se instala: pone cosas de 68k en los cajones del sistema, y 
+MSG_1891
+ a les siens.
+;  tiene las suyas.
+MSG_1892
+Ma machine est pour les Amiga 68k. Cela ne marche pas sur 
+; Mi equipo es para Amigas de 68k. No vale en 
+MSG_1893
+_OK
+; _Vale
+MSG_1894
+Ce Hangar est pour les Amiga 68k et ceci est 
+; Este Hangar es para Amigas de 68k y esto es 
+MSG_1895
+.\nIl installe les programmes 68k dans leur propre tiroir.\nIl ne met rien dans les tiroirs du système\n(LIBS:, DEVS:, C:, classes) : votre système a les siens.
+; .\nInstala programas de 68k en su propio cajón.\nNo pone nada en los cajones del sistema\n(LIBS:, DEVS:, C:, clases): eso lo trae tu sistema.
+MSG_1896
+Impossible d'interroger Hangar : 
+; No se pudo preguntar a Hangar: 
+MSG_1897
+Il manque le texte après 
+; Falta el texto después de 
+MSG_1898
+Il manque le nom après 
+; Falta el nombre después de 

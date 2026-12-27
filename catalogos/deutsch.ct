@@ -1,4 +1,4 @@
-## version $VER: Hangar.catalog 1.0 (08.12.2026)
+## version $VER: Hangar.catalog 1.0 (26.12.2026)
 ## language deutsch
 ## codeset 0
 ;
@@ -857,9 +857,6 @@ MSG_1268
 MSG_1269
 Wird installiert in 
 ; Se instalará en 
-MSG_1270
-Fehler: 
-; Error: 
 MSG_1271
 Fehler: 
 ; Error: 
@@ -1289,6 +1286,12 @@ MSG_1427
 MSG_1428
 _Kopieren|_Nicht kopieren
 ; _Copiar|_No copiar
+MSG_1429
+kein Virenscanner für 
+; sin antivirus para 
+MSG_1430
+ und 
+;  y 
 MSG_1431
  bringt mehrere Versionen von 
 ;  trae varias versiones de 
@@ -2360,3 +2363,33 @@ MSG_1882
 MSG_1883
  ist nicht im Bündel (oder nicht das Signierte): wird nicht installiert
 ;  no está en el lote (o no es lo firmado): no se instala
+MSG_1884
+Noch in Benutzung, leer (nach dem Neustart löschen): 
+; Queda en uso, vacío (bórralo tras reiniciar): 
+MSG_1890
+ wird nicht installiert: es legt 68k-Dateien in die Systemschubladen, und 
+;  no se instala: pone cosas de 68k en los cajones del sistema, y 
+MSG_1891
+ hat eigene.
+;  tiene las suyas.
+MSG_1892
+Mein Rechner ist für 68k-Amigas. Es geht nicht unter 
+; Mi equipo es para Amigas de 68k. No vale en 
+MSG_1893
+_OK
+; _Vale
+MSG_1894
+Dieses Hangar ist für 68k-Amigas, und das hier ist 
+; Este Hangar es para Amigas de 68k y esto es 
+MSG_1895
+.\nEs installiert 68k-Programme in ihre eigene Schublade.\nIn die Systemschubladen (LIBS:, DEVS:, C:, Klassen)\nlegt es nichts: Ihr System bringt eigene mit.
+; .\nInstala programas de 68k en su propio cajón.\nNo pone nada en los cajones del sistema\n(LIBS:, DEVS:, C:, clases): eso lo trae tu sistema.
+MSG_1896
+Hangar konnte nicht gefragt werden: 
+; No se pudo preguntar a Hangar: 
+MSG_1897
+Es fehlt der Text nach 
+; Falta el texto después de 
+MSG_1898
+Es fehlt der Name nach 
+; Falta el nombre después de 

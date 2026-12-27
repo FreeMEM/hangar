@@ -1,0 +1,20 @@
+# En qué sistema corre Hangar, además de AmigaOS 3 (PPC_PLAN, E2). Este Hangar es de 68k y
+# también arranca en AmigaOS 4 y en MorphOS, que traen su propia versión de las librerías, los dispositivos y las
+# clases: poner allí las de 68k estropea el sistema.
+
+var maquina_prueba: String = ""      # SISTEMA=... en las pruebas: como si fuera ese
+
+# "AmigaOS 4", "MorphOS" o "" (AmigaOS 3, y AROS). La versión de exec no basta: la de AROS también pasa de 50 y la de
+# MorphOS es la 51, así que se miran además aros.library y el módulo residente "MorphOS" (medido en la ISO de la 3.22)
+func maquina_ppc() -> String
+    if maquina_prueba != ""
+        return maquina_prueba
+    end
+    if library_version("exec.library") < 50 or library_version("aros.library") >= 0
+        return ""
+    end
+    if resident_version("MorphOS") > 0
+        return "MorphOS"
+    end
+    return "AmigaOS 4"
+end

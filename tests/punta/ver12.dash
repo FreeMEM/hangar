@@ -1,5 +1,5 @@
 # Para tests/punta12.py (Remove): "ver12 prep" deja fuera de su cajón lo que quitará el paquete (como un icono de
-# SYS:WBStartup); sin nada, qué hay y cuántas órdenes Remove tiene su recibo
+# SYS:WBStartup); "suma" y "ajena" ponen ASDIR:, y "asig" dice qué queda de ella; sin nada, qué hay y cuántas órdenes Remove tiene su recibo
 import "../../src/recibos.dash"
 
 func si_no(b: Bool) -> String
@@ -16,11 +16,28 @@ Main
         Print "preparado"
         return
     end
+    # ASDIR: como estaría tras reiniciar: "suma", la del paquete y otra carpeta detrás (Assign ADD de otro programa);
+    # "ajena", la que el usuario apuntó a otro sitio
+    if arg(0) == "suma" or arg(0) == "ajena"
+        dir_create("RAM:Otro")
+        file_write_text("RAM:Otro/mio", "x")
+        if arg(0) == "suma"
+            run_command("C:Assign ASDIR: RAM:Q/AS")
+            run_command("C:Assign ASDIR: RAM:Otro ADD")
+        else
+            run_command("C:Assign ASDIR: RAM:Otro")
+        end
+        Print "antes: suyo=" + si_no(file_exists("ASDIR:A")) + " otro=" + si_no(file_exists("ASDIR:mio"))
+        return
+    elif arg(0) == "asig"
+        Print "queda: cajon=" + si_no(dir_read("RAM:Q/AS") >= 0) + " otro=" + si_no(file_exists("ASDIR:mio"))
+        return
+    end
     recibos_cajon = "PROGDIR:Base"
     r = recibo_de("qq")
     n = 0
     if r.quita != nil
         n = r.quita.length
     end
-    Print "icono=" + si_no(file_exists("RAM:WBS/QQ.info")) + " qq=" + si_no(file_exists("RAM:Q/QQ/QQ")) + " recibo=" + si_no(r.id != 0) + " remove=" + str_from_int(n, 10)
+    Print "icono=" + si_no(file_exists("RAM:WBS/QQ.info")) + " qq=" + si_no(file_exists("RAM:Q/QQ/QQ")) + " recibo=" + si_no(r.id != 0) + " remove=" + str_from_int(n, 10) + " cajon=" + si_no(dir_read("RAM:Q/QQ") >= 0)
 end

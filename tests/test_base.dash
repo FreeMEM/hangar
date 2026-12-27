@@ -8,7 +8,7 @@
 # expect-out: quitado 0 fallos; vuelve el de antes: si; base: 1
 # expect-out: verificar bien 0
 # expect-out: verificar mal 2: cambiado RAM:Prog/TF | falta RAM:Prog/TF.info
-# expect-out: formato PKG-DB 2 [Reason: dependency] [Hold: yes] fichero tunefinder.pkg
+# expect-out: formato PKG-DB 2 [Reason: dependency] [Hold: yes] [Architecture: m68k-amigaos] leida m68k-amigaos fichero tunefinder.pkg
 # expect-out: base 1 pasada: 1 -> Uno 3.0 explicit; queda el viejo: no
 # expect-out: suma: entero=si cambiado=en duda copia=tunefinder 1.5
 import "../src/recibos.dash"
@@ -41,6 +41,7 @@ Main
     r.motivo = "dependencia"
     r.retenido = true
     r.requiere = "pkg:codesets"
+    r.arq = "m68k-amigaos"
     recibo_guardar(r)
     l = recibo_leer(4050)
     Print "leido " + recibo_clave(l.nombre) + " " + l.version + " r" + str_from_int(l.lanzamiento, 10) + " " + l.motivo + " retenido=" + recibo_si_no(l.retenido) + " " + str_from_int(l.ficheros.length, 10) + " ficheros [Requires: " + l.requiere + "]"
@@ -63,7 +64,7 @@ Main
     Print "verificar mal " + str_from_int(mal.length, 10) + ": " + mal[0] + " | " + mal[1]
     # el formato 2 en el disco
     texto = file_read_text("RAM:Base/tunefinder.pkg")
-    Print "formato " + texto[:8] + " [" + _linea(texto, "Reason") + "] [" + _linea(texto, "Hold") + "] fichero tunefinder.pkg"
+    Print "formato " + texto[:8] + " [" + _linea(texto, "Reason") + "] [" + _linea(texto, "Hold") + "] [" + _linea(texto, "Architecture") + "] leida " + l.arq + " fichero tunefinder.pkg"
     # una base de la versión 1 se pasa sola
     escribir("RAM:Base/uno", "HANGAR-BASE 1\nPaquete: uno\nNombre: Uno\nVersion: 3.0\nRelease: 1\nId: 77\nMotivo: pedido\nRetenido: no\nFecha: x\nDestino: RAM:\n")
     n1 = recibos_a_v2()

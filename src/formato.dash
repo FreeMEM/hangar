@@ -263,6 +263,9 @@ func formato_opcion(t: String) -> Opcion
     end
     if ws.length == 2 and (w == "os" or w == "amigaos" or w == "kickstart")
         e = formato_exec(ws[1])
+        if ws[1] == "4.1"
+            e = 53      # AmigaOS 4 (PPC_PLAN, E4)
+        end
         if e > 0
             return Opcion("os", "", "", "", e)
         end
@@ -270,9 +273,22 @@ func formato_opcion(t: String) -> Opcion
     end
     if ws.length == 1 and w.length > 1 and str_code(w, 0) == 118 and _cifras(w[1:])
         e = _numero(w[1:])
-        if e >= 33 and e <= 50
+        if e >= 33 and e <= 54
             return Opcion("os", "", "", "", e)
         end
+    end
+    # MorphOS, con su versión mínima si la dice; y para Variant, que la máquina ejecute lo nativo de ese sistema
+    if w == "morphos" and ws.length <= 2
+        if ws.length == 1
+            return Opcion("morphos", "", "", "", 0)
+        end
+        if _es_version(ws[1]) and not str_starts(ws[1], "v")
+            return Opcion("morphos", "", "", ws[1], 0)
+        end
+        return _opcion_mala()
+    end
+    if ws.length == 1 and (w == "ppc-amigaos" or w == "ppc-morphos")
+        return Opcion("arch", w, "", "", 0)
     end
     if ws.length == 1
         if _cpu(w) > 0
@@ -382,8 +398,10 @@ func formato_canonica(o: Opcion) -> String
         return t + " " + str_from_int(o.n, 10)
     elif t == "mem" or t == "chip"
         return t + " " + str_from_int(o.n, 10)
-    elif t == "chipset" or t == "aminet"
+    elif t == "chipset" or t == "aminet" or t == "arch"
         return t + " " + o.nombre
+    elif t == "morphos" and o.version != ""
+        return "morphos " + o.version
     elif t == "assign"
         return "assign " + o.nombre
     elif t == "has"
@@ -418,7 +436,7 @@ end
 # Si es de la máquina (se comprueba, no se instala)
 func formato_de_maquina(o: Opcion) -> Bool
     t = o.tipo
-    return t == "os" or t == "cpu" or t == "fpu" or t == "mmu" or t == "rtg" or t == "hypervisor" or t == "tcpip" or t == "chipset" or t == "mem" or t == "chip"
+    return t == "os" or t == "cpu" or t == "fpu" or t == "mmu" or t == "rtg" or t == "hypervisor" or t == "tcpip" or t == "chipset" or t == "mem" or t == "chip" or t == "morphos" or t == "arch"
 end
 
 # ---------------------------------------------------------------------------------------------------------------

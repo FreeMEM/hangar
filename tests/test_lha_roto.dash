@@ -1,0 +1,45 @@
+# Test: archivos .lha estropeados a propósito, un byte cada vez: dan un error, el Amiga sigue y no se pierde memoria.
+# Que no se lee ni se escribe fuera de lo reservado lo mira tests/lha_vigilado.py, en el PC.
+# emu-server: falso.py 47122
+# memcheck
+# expect-out: 120 archivos rotos, y la mayoría da error: si
+# expect-out: el bueno sigue saliendo: 4
+# expect-out: memcheck: vivos 0 objetos y 0 strings (escapados 0 y 0), errores 0
+import "../src/lha.dash"
+import "../lib/tachyon/http.dash"
+
+Main
+    r = http_a_fichero("http://127.0.0.1:47122/prueba/n1lh7.lha", "RAM:a.lha", 20000)
+    n = file_size("RAM:a.lha")
+    b = buffer_alloc(n)
+    file_load("RAM:a.lha", b, n)
+    azar = 12345
+    errores = 0
+    for vez in (1..120)
+        azar = (azar * 1103 + 12289) & 0xFFFFF
+        # casi siempre al principio de los datos, donde están las tablas del primer bloque
+        p = 60 + azar % 400
+        if vez % 4 == 0
+            p = 60 + azar % (n - 70)
+        end
+        antes = buffer_get_byte(b, p)
+        buffer_set_byte(b, p, (antes + 1 + azar % 254) & 255)
+        file_save("RAM:roto.lha", b, n)
+        e = lha_extraer("RAM:roto.lha", "RAM:roto")
+        if e != ""
+            errores = errores + 1
+        end
+        buffer_set_byte(b, p, antes)
+    end
+    mayoria = "no"
+    if errores > 60
+        mayoria = "si"
+    end
+    Print "120 archivos rotos, y la mayoría da error: " + mayoria
+    e = lha_extraer("RAM:a.lha", "RAM:roto")
+    if e != ""
+        Print e
+    end
+    Print "el bueno sigue saliendo: " + str_from_int(lha_escritos.length, 10)
+    buffer_free(b)
+end
