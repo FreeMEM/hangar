@@ -23,7 +23,9 @@ from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
 DASH = Path(os.environ.get("DASH", Path.home() / "Projects" / "FreeMEMLang"))
-PUERTO = 47131
+# CORTES_PARTE=instalar, quitar o actualizar: solo esa parte (entera tarda unos 50 min; por partes caben a la vez)
+PARTE = os.environ.get("CORTES_PARTE", "")
+PUERTO = {"": 47131, "instalar": 47153, "quitar": 47154, "actualizar": 47155}[PARTE]
 sys.path.insert(0, str(DASH / "tools"))
 from emu_run import run_programs  # noqa: E402
 sys.path.insert(0, str(R / "tests" / "servers"))
@@ -38,7 +40,7 @@ def compilar(src, exe):
 
 
 def main():
-    b = R / "build" / "punta"
+    b = R / "build" / ("cortes_" + PARTE if PARTE else "punta")
     b.mkdir(parents=True, exist_ok=True)
     compilar(R / "src" / "hangar.dash", b / "Hangar")
     compilar(R / "tests" / "punta" / "tocar.dash", b / "tocar")
@@ -52,21 +54,22 @@ def main():
     servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
                                 cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.5)
-    N = int(os.environ.get("CORTES", "16"))
+    N = int(os.environ.get("CORTES", "16")) if PARTE in ("", "instalar") else 0
     pasos = []
     for n in range(1, N + 1):
         pasos += [("Hangar", f"INSTALA A SI DESTINO=RAM:P/ CORTE={n}"), ("Hangar", "LISTA"),
                   ("Hangar", "QUITA A SI"), ("vercortes", "")]
     # cortes a mitad de deshacer: se corta la instalación en el paso 6 y luego el deshacer en el paso 1, 2 y 3
-    for m in (1, 2, 3):
+    for m in (1, 2, 3) if PARTE in ("", "instalar") else ():
         pasos += [("Hangar", "INSTALA A SI DESTINO=RAM:P/ CORTE=6"), ("Hangar", f"LISTA CORTE_DESHAZ={m}"),
                   ("Hangar", "LISTA"), ("vercortes", "")]
 
     # cortes al quitar: A (con B y C) instalado entero; se quita cortando en el paso N; tras el corte, al arrancar se
     # deshace y todo sigue instalado (si no hubo corte, se quitó: se vuelve a instalar para el siguiente)
-    Q = int(os.environ.get("CORTES_QUITA", "12"))
+    Q = int(os.environ.get("CORTES_QUITA", "12")) if PARTE in ("", "quitar") else 0
     inicio_quitar = len(pasos)
-    pasos.append(("Hangar", "INSTALA A SI DESTINO=RAM:P/"))
+    if Q:
+        pasos.append(("Hangar", "INSTALA A SI DESTINO=RAM:P/"))
     for n in range(1, Q + 1):
         pasos += [("Hangar", f"QUITA A SI CORTE={n}"), ("Hangar", "LISTA"), ("vercortes", ""),
                   ("Hangar", "INSTALA A SI DESTINO=RAM:P/")]
@@ -74,11 +77,12 @@ def main():
     # cortes al actualizar: uu 1.0 instalado, el servidor da 1.1; se actualiza cortando en el paso N (y cortando el
     # deshacer de un corte); tras el corte, al arrancar se deshace y queda uu 1.0 entero. Luego se quita y se vuelve a
     # poner la 1.0 para el siguiente.
-    U = int(os.environ.get("CORTES_ACT", "5"))
+    U = int(os.environ.get("CORTES_ACT", "5")) if PARTE in ("", "actualizar") else 0
     inicio_act = len(pasos)
-    pasos += [("Hangar", "QUITA A SI"), ("Hangar", "INSTALA uu SI DESTINO=RAM:P/")]
+    if U:
+        pasos += [("Hangar", "QUITA A SI"), ("Hangar", "INSTALA uu SI DESTINO=RAM:P/")]
     casos_act = [(f"ACTUALIZA SI CORTE={n}", "LISTA") for n in range(1, U + 1)]
-    casos_act += [("ACTUALIZA SI CORTE=3", f"LISTA CORTE_DESHAZ={m}") for m in (1, 2, 3)]
+    casos_act += [("ACTUALIZA SI CORTE=3", f"LISTA CORTE_DESHAZ={m}") for m in (1, 2, 3) if U]
     for act, lista in casos_act:
         pasos += [("Hangar", act), ("Hangar", lista), ("Hangar", "LISTA"), ("veract", ""),
                   ("Hangar", "QUITA uu SI"), ("Hangar", "INSTALA uu SI DESTINO=RAM:P/")]
@@ -118,7 +122,7 @@ def main():
             print(f"FALLO {pasos[k][1]}: sin corte, no quedó la 1.1: {ver[0].strip()}")
             fallos += 1
     print(f"actualizar: {act_cortados} cortes, {act_enteros} enteras")
-    if act_enteros == 0:
+    if act_enteros == 0 and U:
         print("FALLO: ninguna actualización llegó al final (sube CORTES_ACT)")
         fallos += 1
     for k in range(inicio_quitar + 1, inicio_act, 4):

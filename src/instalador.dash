@@ -592,6 +592,9 @@ func _devolver_sistema()
             end
             if mas_vieja and file_copy(_vig_copias[i], r)
                 instalador_devueltos.push(r + " (" + _ver_texto(nv) + tr(1866, " en vez de ") + _ver_texto(av) + ")")
+            elif not mas_vieja and sistema_retenido(r) and file_copy(_vig_copias[i], r)
+                # retenido (C6): vuelve el de antes aunque el nuevo sea más nuevo
+                instalador_devueltos.push(r + tr(1908, " (retenido)"))
             end
         end
         file_delete(_vig_copias[i])

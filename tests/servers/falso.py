@@ -172,6 +172,15 @@ _punta2("8066", "main", "qq", "1.0", [("QQ/QQ", b"qq"), ("QQ/Quitar", b"Delete R
 # C4 (tests/punta10.py): lo escrito se relee; con ESCRIBE_MAL=N el fichero N sale estropeado y se deshace todo
 _punta2("8063", "main", "fragil", "1.0", [("FR/FR", b"programa fragil"), ("FR/fragil.library", b"lib fragil")],
         "Install: system LIBS:fragil.library\n")
+# C6 (tests/punta21.py): "¿qué hay de nuevo para mi sistema?" (system). c6nueva trae una c6prueba.library más nueva que
+# la suelta del disco; c6ret, una c6retenida.library que el usuario ha retenido (no se instala)
+def _c6lib(nombre, version):
+    return b"\0\0\x03\xf3libreria\0" + f"$VER: {nombre} {version} (1.12.26)".encode() + b"\0"
+_punta2("8070", "main", "c6nueva", "2.5", [("C6/C6", b"c6"), ("C6/c6prueba.library", _c6lib("c6prueba.library", "2.5"))],
+        "Install: system LIBS:c6prueba.library\n")
+_punta2("8071", "main", "c6ret", "1.5", [("C6R/C6R", b"c6r"), ("C6R/c6retenida.library", _c6lib("c6retenida.library", "1.5"))],
+        "Install: system LIBS:c6retenida.library\n")
+SISTEMA_PEDIDO = []    # las líneas que mandó el Amiga en la última pregunta system
 # Url repetible (P6a): el primer sitio no lo tiene (404), el segundo da otra cosa (SHA-256 distinto), el tercero vale
 _punta2("8015", "main", "espejo", "1.0", [("ESP/E", b"espejo")], antes=f"Url: {B}/punta2/9999.lha\nUrl: {B}/punta2/roto.lha\n")
 # Lo que se pone en el sistema (tests/punta3.py): dos programas con la misma librería en LIBS: y uno con otra
@@ -302,6 +311,25 @@ def respuesta2(ruta, cuerpo_post=None):
                 texto += f"{p[0]}\tnueva\t4050\tTuneFinder\t1.4\t1.5\tTuneFinder/TuneFinder\n"
             else:
                 texto += f"{p[0]}\tdesconocido\t\t\t\t\t\n"
+    elif accion == "system":
+        # como el servicio (src/mi_sistema.rs): nombre, dueño, de, versión instalada, estado, la del catálogo, id,
+        # paquete, pkg y propio (si ese paquete es el de la librería o solo la lleva dentro: c6otra); c6muda, sin
+        # propio, como contestaba el servicio antes de tener esa columna
+        elegidas = []
+        texto += "\n"
+        SISTEMA_PEDIDO[:] = cuerpo_post.decode("latin-1").splitlines()
+        nuevas = {"c6prueba.library": ("desconocido", "", "2.5", "98070", "C6Nueva", "c6nueva", "si"),
+                  "c6retenida.library": ("desconocido", "", "1.5", "98071", "C6Ret", "c6ret", "si"),
+                  "c6otra.library": ("desconocido", "", "3.0", "98072", "C6Prog", "c6prog", "no"),
+                  "c6muda.library": ("desconocido", "", "4.0", "98072", "C6Prog", "c6prog", None),
+                  "asl.library": ("so", "3.1", "48.1", "5", "asl48", "asl48", "si")}
+        for l in SISTEMA_PEDIDO:
+            p = l.split("\t")
+            if p[0] in nuevas:
+                d, de, nv, i, paq, pkg, propio = nuevas[p[0]]
+                texto += f"{p[0]}\t{d}\t{de}\t{p[3]}\tnueva\t{nv}\t{i}\t{paq}\t{pkg}" + ("\n" if propio is None else f"\t{propio}\n")
+            else:
+                texto += f"{p[0]}\tdesconocido\t\t{p[3]}\tsin-datos\t\t\t\t\t\n"
     else:
         elegidas = list(REPO2.get(repo, {}).values())   # buscar: sin las de punta a punta
     for e in elegidas:

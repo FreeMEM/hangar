@@ -928,6 +928,11 @@ func resolutor_instalar_varios(pedidos: [String]) -> Bool
     _reset_plan()
     var cortes: [Int] = []
     resolutor_cortes = cortes
+    return resolutor_sumar_varios(pedidos)
+end
+
+# Lo mismo, detrás del plan que ya hay (C6: los paquetes que traen una librería más nueva, tras resolutor_actualizar)
+func resolutor_sumar_varios(pedidos: [String]) -> Bool
     for pedido in pedidos
         nombre = pedido
         repo = ""

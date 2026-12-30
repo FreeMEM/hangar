@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.32.0"
+@version "Hangar 0.33.0"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -20,7 +20,7 @@ import "amipkg.dash"
 import "inv_sistema.dash"
 import "maquina.dash"
 
-const VERSION = "0.32.0"
+const VERSION = "0.33.0"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -491,6 +491,14 @@ end
 func _ver_ficha(i: Int)
     if i < 0 or i >= actuales.length
         limpiar_ficha()
+        return
+    end
+    # una línea de Actualizar que solo informa (C6: lo del sistema); si se puede retener o soltar, se dice cómo
+    if consulta == "u:" and actuales[i].id == 0
+        limpiar_ficha()
+        if i < act_sistema.length and act_sistema[i] != ""
+            estado(tr(1910, "Para retenerlo o soltarlo: botón derecho, Retener o soltar el elegido"))
+        end
         return
     end
     estado(tr(1037, "Cargando la ficha..."))
@@ -2254,6 +2262,20 @@ func aviso_fuentes()
     end
 end
 
+# C6: lo del sistema operativo que tiene una versión más nueva en el catálogo (no se toca sin preguntar) y si no se
+# pudo mirar el sistema
+func aviso_sistema()
+    if plan2_sistema_error != ""
+        estado(tr(1903, "No se pudo mirar el sistema: ") + plan2_sistema_error)
+    end
+    for x in plan2_sistema_so
+        estado(tr(1904, "Del sistema operativo, no se toca: ") + x)
+    end
+    for x in plan2_sistema_otros
+        estado(tr(1911, "Con el mismo nombre en otro paquete, no se instala: ") + x)
+    end
+end
+
 func _actualizar_todo() -> Bool
     mv = movidos_al_dia()
     # el formato 2: una pregunta firmada por repositorio y el plan del resolutor
@@ -2263,6 +2285,7 @@ func _actualizar_todo() -> Bool
         return false
     end
     aviso_fuentes()
+    aviso_sistema()
     if resolutor_pasos.length > 0
         instalado_bien = false
         hacer_plan2(tr(1141, "Actualizar todo"))
@@ -2380,6 +2403,14 @@ func donde_esta()
 end
 
 func retener()
+    # C6: en la lista de Actualizar, una línea con ficheros del sistema
+    if consulta == "u:" and not cli
+        i = mui_get_value(w_lista)
+        if i >= 0 and i < act_sistema.length and act_sistema[i] != ""
+            retener_sistema(act_sistema[i])
+            return
+        end
+    end
     if ficha_actual == nil
         return
     end
@@ -2393,6 +2424,25 @@ func retener()
         estado(r.nombre + " " + r.version + tr(1143, " retenido: no se actualizará"))
     else
         estado(r.nombre + tr(1144, " ya se actualiza"))
+    end
+end
+
+# C6: los ficheros del sistema de una línea de Actualizar: retenidos, ni una actualización ni un paquete los cambian
+# (salen del plan); si ya lo estaban, se sueltan. La lista se hace otra vez con el plan nuevo.
+func retener_sistema(rutas: String)
+    rs = str_split(rutas, "\n")
+    si = not sistema_retenido(rs[0])
+    for x in rs
+        if not sistema_retener(x, si)
+            estado(tr(1905, "No se pudo guardar ") + sistema_retenidos_fichero)
+            return
+        end
+    end
+    actualizaciones()
+    if si
+        estado(str_join(rs, ", ") + tr(1906, " retenido: no se toca"))
+    else
+        estado(str_join(rs, ", ") + tr(1907, " ya se puede actualizar"))
     end
 end
 
@@ -3552,6 +3602,7 @@ var act_unidad: [Int] = []       # por línea de la lista de Actualizar: su prog
 var act_nombres: [String] = []   # por programa: su nombre del formato 2
 var act_marcados: [Bool] = []
 var act_textos: [String] = []    # su línea, sin la marca
+var act_sistema: [String] = []   # por línea: los ficheros del sistema que se retienen o sueltan con ella ("\n" entre ellos)
 
 # Lo que la ventana de antes de empezar dejó decidido (instalar_ficha y los suyos lo miran con tanda = true)
 var tanda: Bool = false
@@ -3614,10 +3665,12 @@ func actualizaciones()
     var b: [String] = []
     var c: [Bool] = []
     var d: [String] = []
+    var sis: [String] = []
     act_unidad = a
     act_nombres = b
     act_marcados = c
     act_textos = d
+    act_sistema = sis
     pv_abrir(tr(1642, "Mirando versiones"), ventana_o_nada())
     estado(tr(1139, "Mirando versiones (comprobando firmas)..."))
     bien = plan2_actualizar()
@@ -3643,6 +3696,7 @@ func actualizaciones()
         nom = _nombre_paso(p.nombre)
         if p.tipo == "=" or p.entrada == nil
             act_unidad.push(-1)
+            act_sistema.push("")
             actuales.push(Paquete(rec.id, nom, rec.version, "", 0, "", ""))
             lista_poner("    " + nom + tr(1643, ": se queda como está (") + p.motivo + ")")
         else
@@ -3655,6 +3709,13 @@ func actualizaciones()
             otros = fin - 1 - us[k]
             if otros > 0
                 t = t + tr(1644, " (y ") + cuantos(otros, tr(1645, "cosa más"), tr(1646, "cosas más")) + ")"
+            end
+            ks = plan2_para_sistema(p.nombre)
+            if ks >= 0
+                t = t + tr(1902, " (para el sistema: ") + plan2_sistema_porque[ks] + ")"
+                act_sistema.push(plan2_sistema_rutas[ks])
+            else
+                act_sistema.push("")
             end
             if e.corto != ""
                 t = t + "  -  " + e.corto
@@ -3676,6 +3737,22 @@ func actualizaciones()
             hay = hay + 1
         end
         k = k + 1
+    end
+    # C6: si no se pudo mirar el sistema, lo del sistema operativo (solo se dice) y lo retenido que tiene versión
+    # nueva (se suelta desde aquí)
+    if plan2_sistema_error != ""
+        _act_info(tr(1903, "No se pudo mirar el sistema: ") + plan2_sistema_error, "")
+    end
+    for x in plan2_sistema_so
+        _act_info(tr(1904, "Del sistema operativo, no se toca: ") + x, "")
+    end
+    for x in plan2_sistema_otros
+        _act_info(tr(1911, "Con el mismo nombre en otro paquete, no se instala: ") + x, "")
+    end
+    j = 0
+    while j < plan2_sistema_ret.length
+        _act_info(plan2_sistema_ret_texto[j] + tr(1909, ": retenido, no se toca"), plan2_sistema_ret[j])
+        j = j + 1
     end
     lista_quieta(false)
     mas_apagado()
@@ -3730,6 +3807,14 @@ func marcar_linea()
     poner_boton_tanda()
 end
 
+# Una línea de la lista de Actualizar que solo informa (sin ficha); con rutas, se retienen o sueltan con ella
+func _act_info(t: String, rutas: String)
+    act_unidad.push(-1)
+    act_sistema.push(rutas)
+    actuales.push(Paquete(0, "", "", "", 0, "", ""))
+    lista_poner("    " + t)
+end
+
 # Una línea de la lista de Actualizar que ya está hecha (Instalar sobre ella, o tras una tanda): fuera
 func act_quitar_linea(i: Int)
     if i < 0 or i >= actuales.length
@@ -3737,6 +3822,9 @@ func act_quitar_linea(i: Int)
     end
     actuales.remove(i)
     mui_list_remove(w_lista, i)
+    if i < act_sistema.length
+        act_sistema.remove(i)
+    end
     if i < act_unidad.length
         u = act_unidad[i]
         act_unidad.remove(i)
@@ -5863,6 +5951,20 @@ func orden(palabras0: [String]) -> Int
         deshacer_ultima()
         return 0
     elif que == "RETEN" or que == "SUELTA" or que == "HOLD" or que == "UNHOLD"
+        si = que == "RETEN" or que == "HOLD"
+        # un fichero del sistema ("RETEN LIBS:icon.library"): ni una actualización ni un paquete lo cambian (C6)
+        if str_find(resto, ":") > 0
+            if not sistema_retener(resto, si)
+                Print tr(1905, "No se pudo guardar ") + sistema_retenidos_fichero
+                return 10
+            end
+            if si
+                Print resto + tr(1906, " retenido: no se toca")
+            else
+                Print resto + tr(1907, " ya se puede actualizar")
+            end
+            return 0
+        end
         r = recibo_de(resto)
         if r.id == 0
             Print resto + tr(1275, " no está instalado con Hangar")

@@ -2393,3 +2393,36 @@ Falta o texto depois de
 MSG_1898
 Falta o nome depois de 
 ; Falta el nombre después de 
+MSG_1901
+retido: não se mexe
+; retenido: no se toca
+MSG_1902
+ (para o sistema: 
+;  (para el sistema: 
+MSG_1903
+Não foi possível verificar o sistema: 
+; No se pudo mirar el sistema: 
+MSG_1904
+Do sistema operativo, não se mexe: 
+; Del sistema operativo, no se toca: 
+MSG_1905
+Não foi possível guardar 
+; No se pudo guardar 
+MSG_1906
+ retido: não se mexe
+;  retenido: no se toca
+MSG_1907
+ já pode ser atualizado
+;  ya se puede actualizar
+MSG_1908
+ (retido)
+;  (retenido)
+MSG_1909
+: retido, não se mexe
+; : retenido, no se toca
+MSG_1910
+Para o reter ou soltar: botão direito, Reter ou soltar o selecionado
+; Para retenerlo o soltarlo: botón derecho, Retener o soltar el elegido
+MSG_1911
+Mesmo nome noutro pacote, não se instala: 
+; Con el mismo nombre en otro paquete, no se instala: 

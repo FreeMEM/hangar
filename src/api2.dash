@@ -660,6 +660,63 @@ func api2_reconocer(inventario: String) -> Reconocidos
     return v
 end
 
+# "¿Qué hay de nuevo para mi sistema?" (S4 del servicio): por cada fichero del sistema que se mandó, de quién es y la
+# versión más nueva que hay en el catálogo
+struct NovedadSis
+    nombre: String      # el del fichero, en minúsculas ("nlist.mcc")
+    dueno: String       # "so" (del sistema operativo), "paquete" o "desconocido"
+    de: String          # qué sistemas ("3.1,3.2") o qué paquete lo trae
+    local: String       # la versión instalada ("20.128", o "")
+    estado: String      # "nueva", "igual", "local-mas-nueva" o "sin-datos"
+    nueva: String       # la más alta del catálogo
+    id: Int
+    paquete: String     # el nombre del paquete que la trae
+    pkg: String         # su nombre en el formato 2 (para api2_traer), o ""
+    propio: String      # "si": el paquete de esa librería, revisado en el servicio; "no" o "" (no se sabe): se dice, no se instala
+end
+
+struct NovedadesSis
+    lista: [NovedadSis]
+    error: String
+end
+
+# Con la respuesta firmada system del primer repositorio. El texto, el de sistema_para_servicio
+func api2_sistema(texto: String) -> NovedadesSis
+    var ns: [NovedadSis] = []
+    v = NovedadesSis(ns, "")
+    if texto == ""
+        return v
+    end
+    if api2_repos.length == 0
+        v.error = tr(1025, "no hay repositorios")
+        return v
+    end
+    r = api2_pedir(api2_repos[0], "system", texto)
+    if r.error != ""
+        v.error = r.error
+        return v
+    end
+    for l in str_split(r.texto, "\n")
+        p = str_split(l, "\t")
+        if p.length >= 8 and p[0] != ""
+            id = 0
+            if p[6] != ""
+                id = Int(p[6])
+            end
+            pkg = ""
+            if p.length >= 9
+                pkg = p[8]
+            end
+            propio = ""
+            if p.length >= 10
+                propio = p[9]
+            end
+            v.lista.push(NovedadSis(p[0], p[1], p[2], p[3], p[4], p[5], id, p[7], pkg, propio))
+        end
+    end
+    return v
+end
+
 # Mete en la caché del resolutor lo de un paquete en todos los repositorios; da el primer error, si lo hay
 func api2_traer(nombre: String) -> String
     error = ""

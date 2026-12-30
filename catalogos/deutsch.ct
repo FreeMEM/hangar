@@ -2393,3 +2393,36 @@ Es fehlt der Text nach
 MSG_1898
 Es fehlt der Name nach 
 ; Falta el nombre después de 
+MSG_1901
+zurückgehalten: wird nicht angefasst
+; retenido: no se toca
+MSG_1902
+ (für das System: 
+;  (para el sistema: 
+MSG_1903
+Das System konnte nicht geprüft werden: 
+; No se pudo mirar el sistema: 
+MSG_1904
+Vom Betriebssystem, wird nicht angefasst: 
+; Del sistema operativo, no se toca: 
+MSG_1905
+Konnte nicht speichern: 
+; No se pudo guardar 
+MSG_1906
+ zurückgehalten: wird nicht angefasst
+;  retenido: no se toca
+MSG_1907
+ wird wieder aktualisiert
+;  ya se puede actualizar
+MSG_1908
+ (zurückgehalten)
+;  (retenido)
+MSG_1909
+: zurückgehalten, wird nicht angefasst
+; : retenido, no se toca
+MSG_1910
+Zum Halten oder Freigeben: rechte Maustaste, Gewähltes halten oder freigeben
+; Para retenerlo o soltarlo: botón derecho, Retener o soltar el elegido
+MSG_1911
+Gleicher Name in einem anderen Paket, wird nicht installiert: 
+; Con el mismo nombre en otro paquete, no se instala: 

@@ -2393,3 +2393,36 @@ Teksti puuttuu tämän jälkeen:
 MSG_1898
 Nimi puuttuu tämän jälkeen: 
 ; Falta el nombre después de 
+MSG_1901
+pidätetty: ei kosketa
+; retenido: no se toca
+MSG_1902
+ (järjestelmää varten: 
+;  (para el sistema: 
+MSG_1903
+Järjestelmää ei voitu tarkistaa: 
+; No se pudo mirar el sistema: 
+MSG_1904
+Käyttöjärjestelmästä, ei kosketa: 
+; Del sistema operativo, no se toca: 
+MSG_1905
+Ei voitu tallentaa 
+; No se pudo guardar 
+MSG_1906
+ pidätetty: ei kosketa
+;  retenido: no se toca
+MSG_1907
+ voidaan taas päivittää
+;  ya se puede actualizar
+MSG_1908
+ (pidätetty)
+;  (retenido)
+MSG_1909
+: pidätetty, ei kosketa
+; : retenido, no se toca
+MSG_1910
+Lukitse tai vapauta: oikea painike, Lukitse tai vapauta valittu
+; Para retenerlo o soltarlo: botón derecho, Retener o soltar el elegido
+MSG_1911
+Sama nimi toisessa paketissa, ei asenneta: 
+; Con el mismo nombre en otro paquete, no se instala: 

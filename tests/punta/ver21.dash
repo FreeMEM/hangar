@@ -1,0 +1,14 @@
+# Para tests/punta21.py (C6): la versión de las dos librerías del sistema y qué hay retenido
+import "../../src/inv_sistema.dash"
+
+func v(ruta: String) -> String
+    x = sistema_version_de(ruta)
+    if x[0] < 0
+        return "?"
+    end
+    return str_from_int(x[0], 10) + "." + str_from_int(x[1], 10)
+end
+
+Main
+    Print "c6prueba=" + v("LIBS:c6prueba.library") + " c6retenida=" + v("LIBS:c6retenida.library") + " retenidos=" + str_from_int(sistema_retenidos().length, 10)
+end

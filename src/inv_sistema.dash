@@ -378,11 +378,24 @@ func _sis_cajon(sitio: String, cajon: String, rel: String, hondo: Int, salida: [
     end
 end
 
+# El mismo fichero, se llegue por donde se llegue: "SYS:Classes/x" y "DH0:Classes/x" (raiz: el cajón de SYS:)
+func _sis_clave(ruta: String, raiz: String) -> String
+    k = str_lower(ruta)
+    if not str_starts(k, "sys:") or raiz == "" or raiz == "sys:"
+        return k
+    end
+    if raiz[raiz.length - 1] != ":" and raiz[raiz.length - 1] != "/"
+        return raiz + "/" + k[4:]
+    end
+    return raiz + k[4:]
+end
+
 # Todo lo del sistema, mirado (puede tardar: llama a latido() entre fichero y fichero)
 func sistema_recorrer() -> [FicheroSis]
     var r: [FicheroSis] = []
     dos_requesters(false)
     _sis_leer_assigns()
+    raiz = str_lower(sistema_cajones("SYS:")[0])
     i = 0
     while i < _sis_sitios.length
         sitio = _sis_sitios[i]
@@ -391,7 +404,11 @@ func sistema_recorrer() -> [FicheroSis]
             prefijo = prefijo + "/"
         end
         for c in sistema_cajones(sitio)
-            _sis_cajon(prefijo, c, "", _sis_hondo[i], r)
+            # sin su cajón en el disco (uno sin L/), AmigaDOS deja el assign en la raíz de SYS:, y lo que hay ahí no es
+            # del sistema
+            if c == sitio or str_lower(c) != raiz
+                _sis_cajon(prefijo, c, "", _sis_hondo[i], r)
+            end
         end
         i = i + 1
     end
@@ -400,9 +417,23 @@ func sistema_recorrer() -> [FicheroSis]
     if b == nil
         return r
     end
+    # por dos sitios se llega al mismo fichero (los de MUI:Libs, también en LIBS:): se lee una vez
+    var mirados: {String: Int} = {}
+    i = 0
     for f in r
         latido()
-        sistema_mirar(f, b)
+        k = _sis_clave(f.ruta, raiz)
+        if mirados.has(k)
+            g = r[mirados[k]]
+            f.crc = g.crc
+            f.version = g.version
+            f.revision = g.revision
+            f.texto = g.texto
+        else
+            sistema_mirar(f, b)
+            mirados[k] = i
+        end
+        i = i + 1
         nombre = str_lower(f.rel)
         if str_ends(nombre, ".library") or str_ends(nombre, ".device") or str_ends(nombre, ".resource")
             f.rom = resident_version(f.rel)
@@ -410,13 +441,13 @@ func sistema_recorrer() -> [FicheroSis]
     end
     buffer_free(b)
     # lo tapado: el mismo sitio y nombre en un cajón anterior del assign
-    var vistos: [String] = []
+    var vistos: {String: Int} = {}
     for f in r
         k = str_lower(f.sitio + f.rel)
-        if k in vistos
+        if vistos.has(k)
             f.primero = false
         else
-            vistos.push(k)
+            vistos[k] = 1
         end
     end
     return r
@@ -445,6 +476,82 @@ func sistema_texto(fs: [FicheroSis]) -> String
         t = t + f.sitio + f.rel + "\t" + str_from_int(f.tamano, 10) + "\t" + str_from_int(f.crc, 10) + "\t" + str_from_int(f.version, 10) + "\t" + str_from_int(f.revision, 10) + "\t" + str_from_int(f.rom, 10) + "\t" + tapado + "\n"
     end
     return t
+end
+
+# Para la pregunta "¿qué hay de nuevo para mi sistema?" (S4 del servicio, api2_sistema): de cada fichero que se usa (no
+# los tapados) "nombre TAB tamaño TAB CRC en hexadecimal TAB versión", con el nombre sin cajón y en minúsculas
+func sistema_para_servicio(fs: [FicheroSis]) -> String
+    t = ""
+    for f in fs
+        if f.primero and f.tamano > 0
+            t = t + str_lower(sistema_base(f.rel)) + "\t" + str_from_int(f.tamano, 10) + "\t" + recibo_hex(f.crc) + "\t" + sistema_version_texto(f) + "\n"
+        end
+    end
+    return t
+end
+
+# "MUI/NList.mcc" -> "NList.mcc"
+func sistema_base(rel: String) -> String
+    i = rel.length - 1
+    while i >= 0 and str_code(rel, i) != 47 and str_code(rel, i) != 58     # "/" y ":"
+        i = i - 1
+    end
+    return rel[i + 1:]
+end
+
+# Los ficheros del sistema retenidos (C6: "mi icon.library no se toca"), uno por línea: ni una actualización ni un
+# paquete ni un Installer los cambian. Como se escribieron ("LIBS:icon.library"); se comparan sin mayúsculas
+var sistema_retenidos_fichero: String = "ENVARC:Hangar/retenidos"
+
+func sistema_retenidos() -> [String]
+    var r: [String] = []
+    if not file_exists(sistema_retenidos_fichero)
+        return r
+    end
+    for l in str_split(file_read_text(sistema_retenidos_fichero), "\n")
+        x = str_trim(l)
+        if x != "" and not str_starts(x, "#")
+            r.push(x)
+        end
+    end
+    return r
+end
+
+func sistema_retenido(ruta: String) -> Bool
+    b = str_lower(ruta)
+    for x in sistema_retenidos()
+        if str_lower(x) == b
+            return true
+        end
+    end
+    return false
+end
+
+# Retiene (si) o suelta un fichero del sistema; false si no se pudo guardar
+func sistema_retener(ruta: String, si: Bool) -> Bool
+    var r: [String] = []
+    for x in sistema_retenidos()
+        if str_lower(x) != str_lower(ruta)
+            r.push(x)
+        end
+    end
+    if si
+        r.push(ruta)
+    end
+    t = ""
+    for x in r
+        t = t + x + "\n"
+    end
+    # su cajón ("ENVARC:Hangar"), si aún no está
+    f = sistema_retenidos_fichero
+    i = f.length - 1
+    while i >= 0 and str_code(f, i) != 47 and str_code(f, i) != 58     # "/" y ":"
+        i = i - 1
+    end
+    if i > 0 and str_code(f, i) == 47
+        dir_create(f[:i])
+    end
+    return file_write_text(f, t)
 end
 
 # La versión de un fichero suelto por su RomTag y su cadena: [versión, revisión] ([-1, -1] si no se sabe)
@@ -484,6 +591,9 @@ end
 func _sis_pisar(destino: String, nueva: String, igual_vale: Bool) -> String
     if not file_exists(destino)
         return ""
+    end
+    if sistema_retenido(destino)
+        return tr(1901, "retenido: no se toca")
     end
     if file_size(destino) == file_size(nueva) and recibo_crc(destino) == recibo_crc(nueva)
         return tr(1828, "ya es ese mismo fichero")

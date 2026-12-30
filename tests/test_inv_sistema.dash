@@ -8,8 +8,11 @@
 # expect-out: fuente -1 crc si
 # expect-out: numeros 38.1248 40.5 3.8 1.2 -1.-1
 # expect-out: asl si version 40+ libs si
+# expect-out: raiz no repetidos si
 # expect-out: solo_identidad 1.0
 # expect-out: pisar vieja[la que hay es igual o más nueva (38.1436)] nueva[] igual[ya es ese mismo fichero] otra_mayor[la que hay es más nueva (39.3)] sin_version[no se sabe la versión de la nueva] sin_revision[no se sabe si es más nueva que la que hay (38)] nada[] variante_igual[] variante_vieja[la que hay es más nueva (39.3)]
+# expect-out: retenido[retenido: no se toca] 1 suelto[] 0
+# expect-out: servicio si
 import "../src/inv_sistema.dash"
 
 # Un ejecutable hunk con un trozo de código: el código, en "codigo" (bytes)
@@ -86,7 +89,31 @@ Main
     asl = false
     version = -1
     libs = false
-    for x in sistema_recorrer()
+    # un disco sin L/ deja L: en la raíz: lo de la raíz no es del sistema. Y lo que se ve por dos sitios (LIBS: y
+    # MUI:Libs, LIBS: y SYS:Classes) se lee una vez: su CRC y su versión, los del fichero de verdad en los dos
+    file_write_text("SYS:enlaraiz", "no es del sistema")
+    en_raiz = false
+    repetidos = true
+    var por_ruta: {String: String} = {}
+    todos = sistema_recorrer()
+    cuenta = 0
+    for x in todos
+        if str_lower(x.rel) == "enlaraiz"
+            en_raiz = true
+        end
+        k = str_lower(x.ruta)
+        dato = str_from_int(x.crc, 10) + " " + sistema_version_texto(x) + " " + x.texto
+        if por_ruta.has(k) and por_ruta[k] != dato
+            repetidos = false
+        end
+        por_ruta[k] = dato
+        cuenta = cuenta + 1
+        if cuenta % 8 == 0 and x.crc != recibo_crc(x.ruta)
+            repetidos = false
+        end
+    end
+    file_delete("SYS:enlaraiz")
+    for x in todos
         if str_lower(x.sitio + x.rel) == "libs:asl.library" and x.primero
             asl = true
             version = x.version
@@ -100,6 +127,7 @@ Main
         mas = "40+"
     end
     Print "asl " + si_no(asl) + " version " + mas + " libs " + si_no(libs)
+    Print "raiz " + si_no(en_raiz) + " repetidos " + si_no(repetidos)
     # solo con su cadena de identidad y sin ser un ejecutable bien hecho (la HB de tests/punta4.py), por la ruta entera
     var h: [Int] = [0, 0, 3, 243, 0]
     texto_bytes("vprueba 1.0 (1.1.25) #9 HB", h)
@@ -131,6 +159,16 @@ Main
     t = t + " variante_igual[" + sistema_puede_cambiar("RAM:IS/r1436", "RAM:IS/r1436b") + "]"
     t = t + " variante_vieja[" + sistema_puede_cambiar("RAM:IS/r39", "RAM:IS/r1436b") + "]"
     Print t
+    # C6: un fichero retenido no se pisa ni con uno más nuevo; suelto, sí
+    sistema_retenidos_fichero = "RAM:IS/Ajustes/retenidos"
+    sistema_retener("RAM:IS/R1248", true)
+    t = "retenido[" + sistema_puede_pisar("RAM:IS/r1248", "RAM:IS/r1436") + "] " + str_from_int(sistema_retenidos().length, 10)
+    sistema_retener("ram:is/r1248", false)
+    Print t + " suelto[" + sistema_puede_pisar("RAM:IS/r1248", "RAM:IS/r1436") + "] " + str_from_int(sistema_retenidos().length, 10)
+    # lo que se manda al servicio (S4): el nombre sin cajón y en minúsculas, el CRC en hexadecimal; lo tapado, no
+    fa = FicheroSis("MUI:", "Libs/MUI/NList.mcc", "", 1234, -1, 20, 128, "", -1, true)
+    fb = FicheroSis("LIBS:", "tapada.library", "", 10, 255, 1, -1, "", -1, false)
+    Print "servicio " + si_no(sistema_para_servicio([fa, fb]) == "nlist.mcc\t1234\tffffffff\t20.128\n")
 end
 
 # Una librería con su RomTag (versión) y su cadena de identidad

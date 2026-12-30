@@ -2393,3 +2393,36 @@ Texten saknas efter
 MSG_1898
 Namnet saknas efter 
 ; Falta el nombre después de 
+MSG_1901
+låst: rörs inte
+; retenido: no se toca
+MSG_1902
+ (för systemet: 
+;  (para el sistema: 
+MSG_1903
+Kunde inte kontrollera systemet: 
+; No se pudo mirar el sistema: 
+MSG_1904
+Från operativsystemet, rörs inte: 
+; Del sistema operativo, no se toca: 
+MSG_1905
+Kunde inte spara 
+; No se pudo guardar 
+MSG_1906
+ låst: rörs inte
+;  retenido: no se toca
+MSG_1907
+ kan uppdateras igen
+;  ya se puede actualizar
+MSG_1908
+ (låst)
+;  (retenido)
+MSG_1909
+: låst, rörs inte
+; : retenido, no se toca
+MSG_1910
+För att låsa eller låsa upp: höger knapp, Lås eller lås upp det valda
+; Para retenerlo o soltarlo: botón derecho, Retener o soltar el elegido
+MSG_1911
+Samma namn i ett annat paket, installeras inte: 
+; Con el mismo nombre en otro paquete, no se instala: 

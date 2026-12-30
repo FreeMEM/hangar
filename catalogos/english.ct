@@ -2393,3 +2393,36 @@ The text is missing after
 MSG_1898
 The name is missing after 
 ; Falta el nombre después de 
+MSG_1901
+held: not touched
+; retenido: no se toca
+MSG_1902
+ (for the system: 
+;  (para el sistema: 
+MSG_1903
+Could not check the system: 
+; No se pudo mirar el sistema: 
+MSG_1904
+From the operating system, not touched: 
+; Del sistema operativo, no se toca: 
+MSG_1905
+Could not save 
+; No se pudo guardar 
+MSG_1906
+ held: not touched
+;  retenido: no se toca
+MSG_1907
+ can be updated again
+;  ya se puede actualizar
+MSG_1908
+ (held)
+;  (retenido)
+MSG_1909
+: held, not touched
+; : retenido, no se toca
+MSG_1910
+To hold or release it: right button, Hold or release the selected one
+; Para retenerlo o soltarlo: botón derecho, Retener o soltar el elegido
+MSG_1911
+Same name in another package, not installed: 
+; Con el mismo nombre en otro paquete, no se instala: 

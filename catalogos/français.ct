@@ -2393,3 +2393,36 @@ Il manque le texte après
 MSG_1898
 Il manque le nom après 
 ; Falta el nombre después de 
+MSG_1901
+retenu : on n'y touche pas
+; retenido: no se toca
+MSG_1902
+ (pour le système : 
+;  (para el sistema: 
+MSG_1903
+Impossible de vérifier le système : 
+; No se pudo mirar el sistema: 
+MSG_1904
+Du système d'exploitation, on n'y touche pas : 
+; Del sistema operativo, no se toca: 
+MSG_1905
+Impossible d'enregistrer 
+; No se pudo guardar 
+MSG_1906
+ retenu : on n'y touche pas
+;  retenido: no se toca
+MSG_1907
+ peut de nouveau être mis à jour
+;  ya se puede actualizar
+MSG_1908
+ (retenu)
+;  (retenido)
+MSG_1909
+ : retenu, on n'y touche pas
+; : retenido, no se toca
+MSG_1910
+Pour le retenir ou le libérer : bouton droit, Retenir ou libérer le programme choisi
+; Para retenerlo o soltarlo: botón derecho, Retener o soltar el elegido
+MSG_1911
+Même nom dans un autre paquet, pas installé : 
+; Con el mismo nombre en otro paquete, no se instala: 
