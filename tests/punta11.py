@@ -11,7 +11,6 @@ un "Execute VVDIR:Arrancar" que la 1.0 no trae; lo vio la prueba de Trasfondo 2.
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
@@ -20,6 +19,7 @@ PUERTO = 47141
 sys.path.insert(0, str(DASH / "tools"))
 from emu_run import run_programs  # noqa: E402
 sys.path.insert(0, str(R / "tests" / "servers"))
+from arranca import arrancar  # noqa: E402
 
 
 def compilar(src, exe):
@@ -42,9 +42,7 @@ def main():
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
     raiz = Ed25519PrivateKey.from_private_bytes(bytes([5]) * 32).public_key().public_bytes(
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
-    servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
-                                cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1.5)
+    servidor = arrancar(PUERTO)
     pasos = [
         ("Hangar", "INSTALA vv SI DESTINO=RAM:V/"),
         ("ver11", ""),
@@ -65,7 +63,7 @@ def main():
     try:
         res = run_programs([str(b / p) for p, _ in pasos], args=[a for _, a in pasos], timeout=1500,
                            system=os.environ.get("DASH_EMU_SYS_MUI") or os.environ.get("DASH_EMU_SYS"),
-                           extra_config="bsdsocket_library = 1\n", on_disk=en_disco)
+                           extra_config="bsdsocket_library = 1\nuae_cycle_exact = false\n", on_disk=en_disco)
     finally:
         servidor.terminate()
     salidas = [(r.output or "", r.rc) for r in res]

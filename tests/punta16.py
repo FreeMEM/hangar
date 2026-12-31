@@ -14,7 +14,6 @@ import re
 import shutil
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -23,6 +22,8 @@ from cryptography.hazmat.primitives import serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: E402
 
 PUERTO = 47140
+sys.path.insert(0, str(R / "tests" / "servers"))
+from arranca import arrancar  # noqa: E402
 
 
 def pub(n):
@@ -67,9 +68,7 @@ def main():
     compilar(R / "tests" / "punta" / "ver16.dash", b / "ver16")
     compilar(R / "tests" / "punta" / "dos16.dash", b / "dos16")
     compilar(sola(b / "sola"), b / "HangarSolo", autoclose=400)
-    servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
-                                cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(2)
+    servidor = arrancar(PUERTO)
     pasos = [("HangarSolo", "OFRECE a"), ("ver16", ""), ("dos16", ""), ("ver16", ""), ("HangarSolo", "OFRECE t"),
              ("HangarSolo", "OFRECE noexiste"), ("HangarSolo", "OFRECE pidecpu"), ("Hangar", "LISTA")]
     if "--paso" in sys.argv:                    # uno solo (desde 0), para mirarlo

@@ -1,0 +1,28 @@
+# Los avisos del sistema de ACTUALIZA (plan2_aviso): pocas líneas, ninguna de más de 70 letras, y cada nombre una vez
+# expect-out: nada 0
+# expect-out: uno 1 [Aviso: asl.library]
+# expect-out: 1 [Aviso: 68040.library, datatypes.library, diskfont.library,]
+# expect-out: 2 [  lowlevel.library, mathtrans.library, ilbm.datatype,]
+# expect-out: 3 [  picture.datatype, sound.datatype, AddDataTypes, Assign]
+# expect-out: largo 2 [Un título más largo que toda la línea, para ver que el primer nombre va detrás: a.library,]
+# expect-out: veces 2
+import "../src/plan2.dash"
+
+Main
+    var nada: [String] = []
+    Print "nada " + str_from_int(plan2_aviso("Aviso: ", nada).length, 10)
+    u = plan2_aviso("Aviso: ", ["asl.library"])
+    Print "uno " + str_from_int(u.length, 10) + " [" + u[0] + "]"
+    k = 1
+    for l in plan2_aviso("Aviso: ", ["68040.library", "datatypes.library", "diskfont.library", "lowlevel.library", "mathtrans.library", "ilbm.datatype", "picture.datatype", "sound.datatype", "AddDataTypes", "Assign"])
+        Print str_from_int(k, 10) + " [" + l + "]"
+        k = k + 1
+    end
+    g = plan2_aviso("Un título más largo que toda la línea, para ver que el primer nombre va detrás: ", ["a.library", "b.library"])
+    Print "largo " + str_from_int(g.length, 10) + " [" + g[0] + "]"
+    var v: [String] = []
+    plan2_decir(v, "ilbm.datatype")
+    plan2_decir(v, "ilbm.datatype")
+    plan2_decir(v, "ILBM")
+    Print "veces " + str_from_int(v.length, 10)
+end

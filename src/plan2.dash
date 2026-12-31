@@ -428,7 +428,7 @@ end
 
 # C6 (docs/SISTEMA_LOOP.md del servicio): lo del sistema con versión más nueva en el catálogo. Los paquetes que la
 # traen, para instalarlos (el nombre, en plan2_sistema_pkgs, y el porqué, en plan2_sistema_porque); lo del sistema
-# operativo, solo dicho (plan2_sistema_so: no se toca sin preguntar, C2); lo retenido, nada. Si no se puede mirar,
+# operativo, solo dicho (plan2_sistema_so, los nombres: no se toca sin preguntar, C2); lo retenido, nada. Si no se puede mirar,
 # queda en plan2_sistema_error y lo demás sigue.
 var plan2_sistema_pkgs: [String] = []
 var plan2_sistema_porque: [String] = []
@@ -441,7 +441,7 @@ var plan2_sistema_rutas: [String] = []
 var plan2_sistema_ret: [String] = []
 var plan2_sistema_ret_texto: [String] = []
 # lo que trae otro paquete que el servicio no da por revisado (propio "no"; puede ser otra cosa con el mismo nombre): se
-# dice, no se instala ("LIBS:muimaster.library 19.35 -> 21.227 (Zune68)")
+# dice, no se instala ("muimaster.library 21.227")
 var plan2_sistema_otros: [String] = []
 
 func _plan2_sistema() -> [String]
@@ -485,10 +485,10 @@ func _plan2_sistema() -> [String]
                 plan2_sistema_ret.push(donde)
                 plan2_sistema_ret_texto.push(cambio)
             elif n.dueno == "so"
-                plan2_sistema_so.push(cambio)
+                plan2_decir(plan2_sistema_so, sistema_base(donde))
             elif n.propio != "si"
                 # solo se instala el paquete que el servicio da por revisado para esa librería (llamarse igual no basta)
-                plan2_sistema_otros.push(cambio)
+                plan2_decir(plan2_sistema_otros, sistema_base(donde) + " " + n.nueva)
             elif n.pkg != "" and recibo_de(n.pkg).id == 0
                 k = _plan2_en(plan2_sistema_pkgs, n.pkg)
                 if k < 0
@@ -510,6 +510,45 @@ end
 # El sitio de un paquete en plan2_sistema_pkgs (-1: no trae nada para el sistema)
 func plan2_para_sistema(nombre: String) -> Int
     return _plan2_en(plan2_sistema_pkgs, nombre)
+end
+
+# Lo que solo se dice, una vez (el mismo fichero sale por CLASSES: y por SYS:Classes)
+func plan2_decir(l: [String], x: String)
+    if _plan2_en(l, x) < 0
+        l.push(x)
+    end
+end
+
+# Un aviso con muchos nombres, en las menos líneas posibles: el título y detrás los nombres, separados por comas; las
+# líneas siguientes, sangradas
+const PLAN2_ANCHO = 70
+
+func plan2_aviso(titulo: String, nombres: [String]) -> [String]
+    var r: [String] = []
+    if nombres.length == 0
+        return r
+    end
+    l = titulo
+    vacia = true          # la línea aún no lleva ningún nombre
+    k = 0
+    while k < nombres.length
+        x = nombres[k]
+        if k < nombres.length - 1
+            x = x + ","
+        end
+        if not vacia and l.length + 1 + x.length > PLAN2_ANCHO
+            r.push(l)
+            l = "  " + x
+        elif vacia
+            l = l + x
+        else
+            l = l + " " + x
+        end
+        vacia = false
+        k = k + 1
+    end
+    r.push(l)
+    return r
 end
 
 func _plan2_en(l: [String], x: String) -> Int

@@ -45,6 +45,8 @@ What it does:
 - Holds a version, goes back to the previous one, verifies what is
   installed and repairs it.
 - Unpacks .lha archives itself: no LhA needed.
+- Tells you which Amiga you have and what could be missing in it.
+- Installs from GitHub repositories you add yourself, if you want.
 - Opens with a showcase of the latest programs from their authors, with
   buttons for news, the whole catalogue and each category; each program's
   page shows its screenshot, its readme, where it comes from and what the
@@ -52,6 +54,10 @@ What it does:
 - On the server, every version an author uploads is checked with an Amiga
   antivirus, started on an emulated Amiga and reviewed by hand before it is
   published; authors whose program name already exists are verified first.
+
+To know what is new for your Amiga, Hangar sends its server the list of
+installed programs and system files: name, size, version and a checksum, never
+their contents. The server answers and does not keep the list.
 
 The program speaks English, Spanish, French, German, Swedish, Finnish and
 Portuguese: it follows your Locale settings.
@@ -68,6 +74,28 @@ itself up to date from its own catalogue.
 Videos: https://youtu.be/mKkdU85AGAQ (English)
         https://youtu.be/--DT377pLzg (Spanish)
 Website: https://hangar.freemem.space
+
+What's new since 0.24.0
+-----------------------
+- "Update all" also updates six system libraries that we have checked by
+  hand: codesets, identify, openurl, popupmenu, reqtools and ttengine. For
+  the others, if the catalogue has another one with the same name and a
+  higher version, it only tells you. HOLD LIBS:x.library keeps one as it is.
+- Unpacks .lha archives almost three times faster.
+- Does not overwrite newer system files, and reads back every file it writes.
+- If there is not enough memory or disk space, it says so before touching
+  anything.
+- Undo keeps the last three installations.
+- Works without a network: it opens with what you have installed.
+- ADOPT records a program you installed by hand, so it can be updated and
+  removed.
+- If a program is both on Aminet and in its author's own releases, you get
+  the newer one.
+- "My Amiga", your own GitHub sources, AmiSSL 6, and a window that fits in
+  640x256.
+
+This version has been tested on an emulated Amiga with AmigaOS 3.1, not on a
+real one. If something fails, please tell us.
 """,
 }
 ver = sys.argv[1]
@@ -77,6 +105,7 @@ errores = m.comprobar(perfil, texto, lha)
 if errores:
     sys.exit("No vale para Aminet:\n  " + "\n  ".join(errores))
 dest = Path.home() / "Proyectos/hangar/cliente/build/aminet"
+dest.mkdir(parents=True, exist_ok=True)
 (dest / "Hangar.readme").write_bytes(texto.encode("latin-1"))
 shutil.copyfile(lha, dest / "Hangar.lha")
 print(texto)

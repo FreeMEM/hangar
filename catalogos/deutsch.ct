@@ -2426,3 +2426,24 @@ Zum Halten oder Freigeben: rechte Maustaste, Gewähltes halten oder freigeben
 MSG_1911
 Gleicher Name in einem anderen Paket, wird nicht installiert: 
 ; Con el mismo nombre en otro paquete, no se instala: 
+MSG_1912
+: ja\n
+; : sí\n
+MSG_1913
+ gehört zu 
+;  es de 
+MSG_1914
+ zu 
+;  a la 
+MSG_1915
+: von 
+; : de 
+MSG_1916
+ nach 
+;  a 
+MSG_1917
+ein 
+; un 
+MSG_1918
+. Vielleicht noch in Benutzung (neu starten und noch einmal versuchen): 
+; . Puede estar en uso (reinicia y prueba otra vez): 

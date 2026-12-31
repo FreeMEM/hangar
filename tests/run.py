@@ -13,6 +13,8 @@ comparing what they print, line by line.
 
 Lines a test can have:
     # expect-out: <line>        expected output, one per printed line, in order
+    # expect-out-31: <line>     the same, only true on AmigaOS 3.1: with $HANGAR_MAQUINA set to anything else (32),
+                                that line can say anything and the result tells so
     # memcheck                 always compiled with --memcheck (its summary line is in the expect-out)
     # dash-flags: <flags>       extra ./dash options (e.g. --stack 65536)
     # cflags: <flags>           extra gcc options/objects (DASH_CFLAGS), paths relative to the repo
@@ -45,6 +47,20 @@ EMU_BASE = ""
 def directives(src: Path, key: str):
     tag = f"# {key}:"
     return [l.split(tag, 1)[1].strip() for l in src.read_text().splitlines() if l.strip().startswith(tag)]
+
+
+def expected_lines(src: Path):
+    """The expected output, and the numbers (from 1) of the lines that do not apply to this machine"""
+    on_31 = os.environ.get("HANGAR_MAQUINA", "31") == "31"
+    lines, not_here = [], []
+    for l in src.read_text().splitlines():
+        l = l.strip()
+        for tag, applies in (("# expect-out:", True), ("# expect-out-31:", on_31)):
+            if l.startswith(tag):
+                lines.append(l.split(tag, 1)[1].strip())
+                if not applies:
+                    not_here.append(len(lines))
+    return lines, not_here
 
 
 def compile_test(src: Path, memcheck: bool):
@@ -101,7 +117,7 @@ def main():
         if err:
             results[src.stem] = (False, "compile failed:\n" + err)
             continue
-        expected = directives(src, "expect-out")
+        expected, not_here = expected_lines(src)
         system = os.environ.get("DASH_EMU_SYS_SSL", "") if "amisslmaster.library" in directives(src, "emu-needs") else sysdir
         # emu-system: VARIABLE   another emulated system ($VARIABLE: a whole Workbench, with C:Execute...); skipped
         # when that variable is not set
@@ -119,29 +135,32 @@ def main():
             cfg = EMU_BASE + "".join(c + "\n" for c in directives(src, "emu-config"))
             if directives(src, "emu-server"):
                 cfg += "bsdsocket_library = 1\n"
-            to_run.setdefault((cfg, system), []).append((src, exe, expected))
+            to_run.setdefault((cfg, system), []).append((src, exe, expected, not_here))
 
     if to_run and not os.environ.get("DASH_KICKSTART"):
         print("warning: $DASH_KICKSTART not set, FS-UAE uses AROS: results do not count", file=sys.stderr)
     for (cfg, system), group in to_run.items():
         servers = [subprocess.Popen([sys.executable, str(ROOT / "tests" / "servers" / d.split()[0])] + d.split()[1:],
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                   for src, _, _ in group for d in directives(src, "emu-server")]
+                   for src, *_ in group for d in directives(src, "emu-server")]
         if servers:
             time.sleep(1)       # let them listen
         try:
-            outs = run_programs([exe for _, exe, _ in group], timeout=args.timeout + 20 * len(group),
+            outs = run_programs([exe for _, exe, *_ in group], timeout=args.timeout + 20 * len(group),
                                 kickstart=os.environ.get("DASH_KICKSTART"), extra_config=cfg, system=system or None)
         except RuntimeError as e:
-            for src, _, _ in group:
+            for src, *_ in group:
                 results[src.stem] = (False, f"emulator: {e}")
             continue
         finally:
             for server in servers:
                 server.kill()
                 server.wait()
-        for (src, _, expected), out in zip(group, outs):
+        for (src, _, expected, not_here), out in zip(group, outs):
             got = (out.output or "").replace("\r", "").splitlines()
+            for i in not_here:
+                if i <= len(got):
+                    expected[i - 1] = got[i - 1]
             leak = None
             if args.memcheck and not any(e.startswith("memcheck:") for e in expected):
                 # --memcheck adds a summary line: nothing alive and no errors, or it fails
@@ -155,7 +174,8 @@ def main():
             elif out.timed_out:
                 results[src.stem] = (False, "TIMEOUT\n" + "\n".join(got))
             elif got == expected and out.rc == 0:
-                results[src.stem] = (True, "ok (emulator)")
+                skipped = f"; line {', '.join(map(str, not_here))}: only on 3.1, not checked" if not_here else ""
+                results[src.stem] = (True, "ok (emulator)" + skipped)
             else:
                 diff = [f"  line {i + 1}: expected {e!r}, got {g!r}"
                         for i, (e, g) in enumerate(zip(expected + [None] * len(got), got + [None] * len(expected)))

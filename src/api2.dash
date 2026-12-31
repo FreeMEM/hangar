@@ -557,7 +557,7 @@ func api2_pedir(repo: RepoConf, ruta: String, cuerpo: String) -> Respuesta2
     if cuerpo == ""
         r = cert_get(url, API_ESPERA_MS)
     else
-        r = cert_post(url, cuerpo, "text/plain; charset=iso-8859-1", API_ESPERA_MS)
+        r = cert_consultar(url, cuerpo, "text/plain; charset=iso-8859-1", API_ESPERA_MS)
     end
     e = api_error(r)
     if e != ""

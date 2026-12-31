@@ -1,11 +1,12 @@
 # Test: lo que pide un programa (las líneas "nec" de la ficha) comprobado en el A1200 emulado (68020 sin FPU,
 # Kickstart 3.1, sin pila TCP/IP): qué tiene, qué falta y qué no se puede saber desde aquí.
+# Que falte AmigaOS 3.2 solo toca en 3.1.
 # expect-out: necesita 7
 # expect-out: Necesita:
 # expect-out:   un 68020 o mejor: sí
 # expect-out:   un 68030 o mejor: falta
 # expect-out:   AmigaOS 3.1 o mejor: sí
-# expect-out:   AmigaOS 3.2 o mejor: falta
+# expect-out-31:   AmigaOS 3.2 o mejor: falta
 # expect-out:   reqtools.library 38: falta
 # expect-out:   chipset AGA
 # expect-out: Es para AmigaOS 4

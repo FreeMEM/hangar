@@ -2426,3 +2426,24 @@ Pour le retenir ou le libérer : bouton droit, Retenir ou libérer le programme 
 MSG_1911
 Même nom dans un autre paquet, pas installé : 
 ; Con el mismo nombre en otro paquete, no se instala: 
+MSG_1912
+ : oui\n
+; : sí\n
+MSG_1913
+ appartient à 
+;  es de 
+MSG_1914
+ à 
+;  a la 
+MSG_1915
+ : de 
+; : de 
+MSG_1916
+ à 
+;  a 
+MSG_1917
+un 
+; un 
+MSG_1918
+. Peut-être utilisé (redémarrez et réessayez) : 
+; . Puede estar en uso (reinicia y prueba otra vez): 

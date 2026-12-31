@@ -227,6 +227,11 @@ TANDA_ROTO = {"8040"}
 # y el de tgordo, despacio (unos 10 s)
 TANDA_LENTO = {"8031"}
 
+# FALSO_HANGAR=2 (tests/punta18.py): un Hangar más nuevo que cualquiera, y la copia vieja de Aminet, que sale antes al buscar
+if os.environ.get("FALSO_HANGAR") == "2":
+    _punta2("8111", "aminet", "hangar", "0.24.0", [("Hangar/Hangar", _hunk + b"el de Aminet")])
+    _punta2("8109", "main", "hangar", "99.0", [("Hangar/Hangar", _hunk + b"el otro Hangar")])
+
 # Mi equipo (tests/punta6.py y test_equipo, idea de Israel Ortuño): lo que propone el servicio. eqlib pone una librería
 # en LIBS: y necesita eqdep; eqdos no pide nada; eq000 es solo para un 68000 y eqmui solo sin MUI (en el A1200 con
 # MUI no salen); eqnada no está en el repositorio (se queda fuera, y se dice)
@@ -384,17 +389,41 @@ class Manejador(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    # Respuestas cortadas (tests/test_cortada.dash): con /corta1 delante de la ruta, cada consulta llega a medias la primera
+    # vez y entera la segunda; con /corta9, siempre a medias; con /calla1, la primera se queda a medias sin cerrar.
+    # FALSO_CORTA=1: todo lo que no es una descarga, como /corta1 (tests/punta18.py). /cuantas/RUTA: las veces que se pidió
+    VISTAS = {}
+
+    def quitar_modo(self):
+        self.modo = "corta1" if os.environ.get("FALSO_CORTA") else ""
+        for m in ("corta1", "corta9", "calla1"):
+            if self.path.startswith(f"/{m}/"):
+                self.modo, self.path = m, self.path[len(m) + 1:]
+        if not self.path.startswith("/cuantas/"):
+            clave = f"{self.command} {self.path}"
+            self.VISTAS[clave] = self.VISTAS.get(clave, 0) + 1
+            self.primera = self.VISTAS[clave] == 1
+
     def responder(self, codigo, texto, tipo="text/plain; charset=iso-8859-1", firma=None, firma2=None):
         datos = texto.encode("latin-1") if isinstance(texto, str) else texto
+        entero = len(datos)
+        a_medias = self.modo == "corta9" or (self.modo and self.primera)
+        if a_medias and entero > 1 and tipo.startswith(("text/", "application/json")):
+            datos = datos[:entero // 2]
+            self.close_connection = True
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
         if firma is not None:
             self.send_header("X-Hangar-Firma", firma)
         if firma2 is not None:
             self.send_header("X-Pkg-Signature", firma2)
-        self.send_header("Content-Length", str(len(datos)))
+        self.send_header("Content-Length", str(entero))
         self.end_headers()
         self.wfile.write(datos)
+        if len(datos) < entero and self.modo == "calla1":
+            import time
+            self.wfile.flush()
+            time.sleep(8)
 
     def despacio(self, datos):
         import time
@@ -408,6 +437,10 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             time.sleep(0.3)
 
     def do_GET(self):
+        self.quitar_modo()
+        if self.path.startswith("/cuantas/"):
+            self.modo = ""
+            return self.responder(200, str(sum(n for c, n in self.VISTAS.items() if self.path[8:] in c)))
         # FALSO_LENTO=N: cada petición GET tarda N segundos (tests/punta7.py: la red no congela la ventana)
         if os.environ.get("FALSO_LENTO"):
             import time
@@ -580,6 +613,7 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         self.responder(404, "ERROR\tno existe\n")
 
     def do_POST(self):
+        self.quitar_modo()
         n = int(self.headers.get("Content-Length", 0))
         crudo = self.rfile.read(n)
         if os.environ.get("FALSO_REGISTRO"):

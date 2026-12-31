@@ -1,6 +1,6 @@
 # Hangar: busca, instala y pone al día el software del Amiga. Busca en el catálogo de hangar.freemem.space, enseña la ficha, instala
 # (baja el .lha y lo descomprime, sin C:lha), actualiza, desinstala y ejecuta.
-@version "Hangar 0.33.0"
+@version "Hangar 0.33.1"
 @catalog "Hangar.catalog" 1 "español"
 import "api.dash"
 import "lha.dash"
@@ -20,7 +20,7 @@ import "amipkg.dash"
 import "inv_sistema.dash"
 import "maquina.dash"
 
-const VERSION = "0.33.0"
+const VERSION = "0.33.1"
 
 const ID_BUSCAR = 1
 const ID_NOVEDADES = 2
@@ -321,6 +321,7 @@ func refrescar()
 end
 
 var cli_destino: String = ""
+var quitar_fallo: String = ""       # el fichero que no se pudo borrar al quitar
 var quitar_en_uso: [String] = []   # los cajones que, ya vacíos, no se pudieron borrar al quitar (un programa en marcha)
 var cli_lote: String = ""       # LOTE=cajón: instalar del lote sin conexión (api2.dash, lote_abrir)
 
@@ -435,7 +436,7 @@ func poner_lista(l: Lista, anadir: Bool)
         estado(tr(1035, "No hay nada con \"") + consulta[2:] + "\"")
         mui_set_text(w_titulo, tr(1036, "\33bNo hay nada con \"") + corta(consulta[2:], 30) + "\"")
     else
-        estado(str_from_int(actuales.length, 10) + " de " + str_from_int(total, 10))
+        estado(str_from_int(actuales.length, 10) + tr(1702, " de ") + str_from_int(total, 10))
     end
 end
 
@@ -598,10 +599,10 @@ func _ver_ficha(i: Int)
         # descomprimió (lo contó Ferrán García)
         sis = en_el_sistema(f)
         if sis.length > 0 and str_lower(cajon_de(sis[0])) != str_lower(r.destino)
-            d = d + corta(tr(1045, "Instalado: ") + version_ver(instalada) + " en " + cajon_de(sis[0]), a) + "\n"
+            d = d + corta(tr(1045, "Instalado: ") + version_ver(instalada) + tr(1841, " en ") + cajon_de(sis[0]), a) + "\n"
             d = d + corta(tr(1467, "  (y su cajón en ") + r.destino + ")", a)
         else
-            d = d + corta(tr(1045, "Instalado: ") + version_ver(instalada) + " en " + r.destino, a)
+            d = d + corta(tr(1045, "Instalado: ") + version_ver(instalada) + tr(1841, " en ") + r.destino, a)
         end
     elif sin_recibo != ""
         d = d + corta(tr(1046, "Ya está en ") + sin_recibo, a)
@@ -802,6 +803,11 @@ func elegir_origen(pedido: String) -> String
         nom = nom[:a]
     end
     rec = recibo_de(nom)
+    # el propio Hangar, siempre del suyo: en Aminet hay una copia vieja (una subida por semana, como mucho), y
+    # INSTALA hangar la cogía porque en la búsqueda sale antes
+    if nom == "hangar" and a > 0 and pedido[a + 1:] == "aminet"
+        return "hangar@main"
+    end
     if nom == "hangar" or es_fuente_propia(rec.repo) or (a > 0 and es_fuente_propia(pedido[a + 1:]))
         return pedido
     end
@@ -1035,7 +1041,7 @@ func aviso_legible(c: String) -> String
         elif w[0] == "morphos"
             t = str_trim("MorphOS " + o[7:])
         elif w.length == 2 and w[0] == "cpu"
-            t = "un " + w[1]
+            t = tr(1917, "un ") + w[1]
         end
         partes.push(t)
     end
@@ -1547,14 +1553,14 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
             i = 0
             while i < duenos_f.length
                 if duenos_f[i] == bajo
-                    estado_texto = tr(1106, "No se instala ") + f.nombre + ": " + d + " es de " + duenos_n[i]
+                    estado_texto = tr(1106, "No se instala ") + f.nombre + ": " + d + tr(1913, " es de ") + duenos_n[i]
                     return false
                 end
                 i = i + 1
             end
             de_amipkg = amipkg_dueno(d)
             if de_amipkg != ""
-                estado_texto = tr(1106, "No se instala ") + f.nombre + ": " + d + " es de " + de_amipkg + " (amipkg)"
+                estado_texto = tr(1106, "No se instala ") + f.nombre + ": " + d + tr(1913, " es de ") + de_amipkg + " (amipkg)"
                 return false
             end
         end
@@ -1800,7 +1806,7 @@ func instalar_ficha(f: Ficha, destino: String, motivo: String) -> Bool
         if nf == 0
             nf = escritos.length
         end
-        estado(f.nombre + " " + version_ver(f.version) + tr(1115, " instalado en ") + destino + " (" + cuantos(nf, "fichero", "ficheros") + ")")
+        estado(f.nombre + " " + version_ver(f.version) + tr(1115, " instalado en ") + destino + " (" + cuantos(nf, tr(1857, "fichero"), tr(1858, "ficheros")) + ")")
     end
     return true
 end
@@ -2134,7 +2140,7 @@ func desinstalar()
     if r.motivo == "adoptado"
         aviso = aviso + tr(1123, "\n\nSe instaló a mano: se borra todo lo que hay en su cajón,\ntambién lo que hayas guardado ahí.")
     end
-    if preguntar(tr(1124, "¿Quitar ") + r.nombre + " " + version_ver(r.version) + "?\n" + cuantos(r.ficheros.length, "fichero", "ficheros") + " en " + r.destino + aviso, tr(1368, "_Quitar|_Cancelar")) != 1
+    if preguntar(tr(1124, "¿Quitar ") + r.nombre + " " + version_ver(r.version) + "?\n" + cuantos(r.ficheros.length, tr(1857, "fichero"), tr(1858, "ficheros")) + tr(1841, " en ") + r.destino + aviso, tr(1368, "_Quitar|_Cancelar")) != 1
         return
     end
     # lo suyo en LIBS:, C:, DEVS:... se queda: otro programa puede usarlo (de Hangar o no). Lo que otro recibo también
@@ -2211,7 +2217,11 @@ func desinstalar()
         end
     else
         fallos = tr_deshacer(tr_diario())
-        estado(tr(1137, "No se pudo quitar ") + r.nombre + tr(1138, ": está como antes"))
+        porque = ""
+        if quitar_fallo != ""
+            porque = tr(1918, ". Puede estar en uso (reinicia y prueba otra vez): ") + quitar_fallo
+        end
+        estado(tr(1137, "No se pudo quitar ") + r.nombre + tr(1138, ": está como antes") + porque)
     end
     pv_cerrar()
     despues_de_progreso()
@@ -2268,11 +2278,11 @@ func aviso_sistema()
     if plan2_sistema_error != ""
         estado(tr(1903, "No se pudo mirar el sistema: ") + plan2_sistema_error)
     end
-    for x in plan2_sistema_so
-        estado(tr(1904, "Del sistema operativo, no se toca: ") + x)
+    for l in plan2_aviso(tr(1904, "Del sistema operativo, no se toca: "), plan2_sistema_so)
+        estado(l)
     end
-    for x in plan2_sistema_otros
-        estado(tr(1911, "Con el mismo nombre en otro paquete, no se instala: ") + x)
+    for l in plan2_aviso(tr(1911, "Con el mismo nombre en otro paquete, no se instala: "), plan2_sistema_otros)
+        estado(l)
     end
 end
 
@@ -2384,7 +2394,7 @@ func donde_esta()
     if r.id != 0
         cajon = r.destino
         p = principal(r)
-        t = t + tr(1472, "\n\nApuntado en Hangar en:\n  ") + r.destino + "  (" + cuantos(r.ficheros.length, "fichero", "ficheros") + ")"
+        t = t + tr(1472, "\n\nApuntado en Hangar en:\n  ") + r.destino + "  (" + cuantos(r.ficheros.length, tr(1857, "fichero"), tr(1858, "ficheros")) + ")"
         if p != ""
             t = t + tr(1473, "\nSu programa:\n  ") + p
             cajon = cajon_de(p)
@@ -2545,7 +2555,7 @@ func volver_atras()
     if v.url == ""
         nota = tr(1151, "\n(Está en la caché: no hace falta la red.)")
     end
-    if preguntar(tr(1152, "¿Volver de ") + r.nombre + " " + r.version + " a la " + v.version + "?" + nota, tr(1371, "_Volver|_Cancelar")) != 1
+    if preguntar(tr(1152, "¿Volver de ") + r.nombre + " " + r.version + tr(1914, " a la ") + v.version + "?" + nota, tr(1371, "_Volver|_Cancelar")) != 1
         return
     end
     _volver_a(r, ficha_de_vuelta(ficha_actual, vs, k), v.version)
@@ -2636,7 +2646,7 @@ func _volver_atras1()
     if not en_cache
         nota = tr(1164, "\n(No está en la caché: se baja de su sitio, si aún está.)")
     end
-    if preguntar(tr(1165, "¿Volver de ") + r.nombre + " " + actual + " a la " + v.version + " (" + v.fecha + ")?" + nota, tr(1374, "_Volver|_Cancelar")) != 1
+    if preguntar(tr(1165, "¿Volver de ") + r.nombre + " " + actual + tr(1914, " a la ") + v.version + " (" + v.fecha + ")?" + nota, tr(1374, "_Volver|_Cancelar")) != 1
         return
     end
     f = ficha_actual
@@ -2772,7 +2782,7 @@ func buscar_movidos() -> [String]
                     bloque_mover(r.nombre, dest, nuevo)
                 end
                 recibo_guardar(r)
-                hechos.push(r.nombre + ": de " + dest + " a " + nuevo)
+                hechos.push(r.nombre + tr(1915, ": de ") + dest + tr(1916, " a ") + nuevo)
             end
         end
     end
@@ -2942,7 +2952,7 @@ func _contar_versiones(callado: Bool)
         if n == 1
             estado(tr(1184, "1 programa tiene versión nueva: pulsa Actualizar"))
         else
-            estado(cuantos(n, "programa", "programas") + tr(1185, " tienen versión nueva: pulsa Actualizar"))
+            estado(cuantos(n, tr(1685, "programa"), tr(1686, "programas")) + tr(1185, " tienen versión nueva: pulsa Actualizar"))
         end
     else
         if not callado
@@ -3018,7 +3028,7 @@ func verificar()
             rotos.push(r)
             total_mal = total_mal + mal.length
             actuales.push(Paquete(r.id, r.nombre, r.version, "", 0, "", r.destino))
-            lista_poner("! " + r.nombre + " " + r.version + ": " + cuantos(mal.length, "fichero", "ficheros") + "")
+            lista_poner("! " + r.nombre + " " + r.version + ": " + cuantos(mal.length, tr(1857, "fichero"), tr(1858, "ficheros")) + "")
             for m in mal
                 actuales.push(Paquete(r.id, r.nombre, r.version, "", 0, "", r.destino))
                 lista_poner("    " + m)
@@ -3031,14 +3041,14 @@ func verificar()
         estado(cuantos(todos.length, tr(1195, "programa verificado"), tr(1196, "programas verificados")) + tr(1197, ": todo bien"))
         return
     end
-    estado(cuantos(rotos.length, "programa", "programas") + tr(1198, " con ") + cuantos(total_mal, "fichero", "ficheros") + tr(1199, " que faltan o cambiaron"))
+    estado(cuantos(rotos.length, tr(1685, "programa"), tr(1686, "programas")) + tr(1198, " con ") + cuantos(total_mal, tr(1857, "fichero"), tr(1858, "ficheros")) + tr(1199, " que faltan o cambiaron"))
     no_estan = cuantos(rotos.length, tr(1200, "programa no está"), tr(1201, "programas no están"))
     if preguntar(no_estan + tr(1202, " como se instalaron.\n¿Reinstalarlos? Lo que se pise se puede deshacer."), tr(1377, "_Reparar|_Dejarlo")) != 1
         return
     end
-    if not tr_empezar(tr(1203, "Reparar ") + cuantos(rotos.length, "programa", "programas") + "")
+    if not tr_empezar(tr(1203, "Reparar ") + cuantos(rotos.length, tr(1685, "programa"), tr(1686, "programas")) + "")
         tr_recuperar()
-        tr_empezar(tr(1204, "Reparar ") + cuantos(rotos.length, "programa", "programas") + "")
+        tr_empezar(tr(1204, "Reparar ") + cuantos(rotos.length, tr(1685, "programa"), tr(1686, "programas")) + "")
     end
     hecho = true
     for r in rotos
@@ -3409,6 +3419,7 @@ func quitar_asignaciones(lineas: String)
 end
 
 func quitar_paquete(r: Recibo) -> Bool
+    quitar_fallo = ""
     quitar_ordenes(r)
     amipkg_leer()
     i = 0
@@ -3433,6 +3444,7 @@ func quitar_paquete(r: Recibo) -> Bool
             continue
         end
         if not guardar and not tr_borrar(f)
+            quitar_fallo = f
             return false
         end
         copia = recibo_copia(f)
@@ -3743,11 +3755,11 @@ func actualizaciones()
     if plan2_sistema_error != ""
         _act_info(tr(1903, "No se pudo mirar el sistema: ") + plan2_sistema_error, "")
     end
-    for x in plan2_sistema_so
-        _act_info(tr(1904, "Del sistema operativo, no se toca: ") + x, "")
+    for l in plan2_aviso(tr(1904, "Del sistema operativo, no se toca: "), plan2_sistema_so)
+        _act_info(l, "")
     end
-    for x in plan2_sistema_otros
-        _act_info(tr(1911, "Con el mismo nombre en otro paquete, no se instala: ") + x, "")
+    for l in plan2_aviso(tr(1911, "Con el mismo nombre en otro paquete, no se instala: "), plan2_sistema_otros)
+        _act_info(l, "")
     end
     j = 0
     while j < plan2_sistema_ret.length
@@ -4735,7 +4747,7 @@ func inventario()
             end
         end
     end
-    estado(tr(1236, "Comparando ") + cuantos(inv.length, "programa", "programas") + tr(1237, " con el catálogo..."))
+    estado(tr(1236, "Comparando ") + cuantos(inv.length, tr(1685, "programa"), tr(1686, "programas")) + tr(1237, " con el catálogo..."))
     v = api2_reconocer(inventario_texto(inv))
     if v.error != ""
         estado(tr(1238, "Error: ") + v.error)
@@ -4773,7 +4785,7 @@ func inventario()
     end
     lista_quieta(false)
     mas_apagado()
-    resumen = tr(1239, "En el catálogo hay versión nueva de ") + cuantos(actuales.length, "programa", "programas") + tr(1240, " del disco; ") + str_from_int(conocidos, 10) + " de " + cuantos(inv.length, tr(1241, "fichero reconocido"), tr(1242, "ficheros reconocidos"))
+    resumen = tr(1239, "En el catálogo hay versión nueva de ") + cuantos(actuales.length, tr(1685, "programa"), tr(1686, "programas")) + tr(1240, " del disco; ") + str_from_int(conocidos, 10) + tr(1702, " de ") + cuantos(inv.length, tr(1241, "fichero reconocido"), tr(1242, "ficheros reconocidos"))
     estado(resumen)
     apuntados = adoptar(inv, v)
     if apuntados > 0

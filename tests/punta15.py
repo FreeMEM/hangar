@@ -10,7 +10,6 @@ marcha. QUITA borra los ficheros, pero el cajón vacío no se puede borrar: lo d
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
@@ -19,6 +18,7 @@ PUERTO = 47145
 sys.path.insert(0, str(DASH / "tools"))
 from emu_run import run_programs  # noqa: E402
 sys.path.insert(0, str(R / "tests" / "servers"))
+from arranca import arrancar  # noqa: E402
 
 
 def compilar(src, exe):
@@ -33,6 +33,7 @@ def main():
     b = R / "build" / "punta15"
     b.mkdir(parents=True, exist_ok=True)
     compilar(R / "src" / "hangar.dash", b / "Hangar")
+    compilar(R / "tests" / "punta" / "espera.dash", b / "espera")
     sistema = os.environ.get("DASH_EMU_SYS_COMPLETO") or sys.exit("hace falta DASH_EMU_SYS_COMPLETO (Workbench entero)")
     # la clave pública de prueba del servidor falso
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -41,11 +42,10 @@ def main():
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
     raiz = Ed25519PrivateKey.from_private_bytes(bytes([5]) * 32).public_key().public_bytes(
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
-    servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
-                                cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1.5)
+    servidor = arrancar(PUERTO)
     pasos = [
         ("Hangar", "INSTALA vv SI DESTINO=RAM:V/"),
+        ("espera", ""),     # que "retener", que mira una vez por segundo, entre en el cajón antes de quitarlo
         ("Hangar", "QUITA vv SI"),
         ("Hangar", "LISTA"),
     ]
@@ -65,7 +65,7 @@ def main():
     try:
         res = run_programs([str(b / p) for p, _ in pasos], args=[a for _, a in pasos], timeout=1500,
                            system=sistema, background=[(str(Path(sistema) / "C" / "Execute"), "DH0:retener")],
-                           extra_config="bsdsocket_library = 1\n", on_disk=en_disco)
+                           extra_config="bsdsocket_library = 1\nuae_cycle_exact = false\n", on_disk=en_disco)
     finally:
         servidor.terminate()
     salidas = [(r.output or "", r.rc) for r in res]
@@ -73,8 +73,8 @@ def main():
         print(f"=== {p} {a}  (rc {rc})\n{o.rstrip()}")
     esperado = [
         (0, 0, ["vv 1.1 instalado"]),
-        (1, 5, ["vv quitado", "Queda en uso, vacío (bórralo tras reiniciar): RAM:V/VV"]),
-        (2, 0, []),
+        (2, 5, ["vv quitado", "Queda en uso, vacío (bórralo tras reiniciar): RAM:V/VV"]),
+        (3, 0, []),
     ]
     fallos = 0
     for i, rc, textos in esperado:
@@ -86,8 +86,8 @@ def main():
         if rc is not None and r != rc:
             print(f"FALLO paso {i} ({pasos[i][1]}): rc {r}, se esperaba {rc}")
             fallos += 1
-    if "vv 1.1" in salidas[2][0]:
-        print("FALLO paso 2: vv sigue en la lista")
+    if "vv 1.1" in salidas[3][0]:
+        print("FALLO paso 3: vv sigue en la lista")
         fallos += 1
     print("TODO BIEN" if fallos == 0 else f"{fallos} FALLOS")
     return 1 if fallos else 0

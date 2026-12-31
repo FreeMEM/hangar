@@ -24,13 +24,36 @@ func _req_mayor(v: String) -> Int
     return Int(v)
 end
 
-# La versión de una librería o clase MUI ("nlist.mcc" vive en LIBS:mui/); -1 si no está
-func _req_libreria(nombre: String) -> Int
-    v = library_version(nombre)
-    if v < 0 and (str_ends(nombre, ".mcc") or str_ends(nombre, ".mcp"))
-        v = library_version("mui/" + nombre)
+# El de detrás ("45.1" -> 1), o 0
+func _req_revision(v: String) -> Int
+    i = str_find(v, ".")
+    if i < 0
+        return 0
     end
-    return v
+    v = v[i + 1:]
+    i = str_find(v, ".")
+    if i >= 0
+        v = v[:i]
+    end
+    if v == ""
+        return 0
+    end
+    return Int(v)
+end
+
+# Si está la librería o clase MUI ("nlist.mcc" vive en LIBS:mui/) con esa versión y revisión, o una más nueva
+func _req_libreria(nombre: String, version: String) -> Bool
+    lib = nombre
+    v = library_version(lib)
+    if v < 0 and (str_ends(nombre, ".mcc") or str_ends(nombre, ".mcp"))
+        lib = "mui/" + nombre
+        v = library_version(lib)
+    end
+    if v < 0
+        return false
+    end
+    m = _req_mayor(version)
+    return v > m or (v == m and library_revision(lib) >= _req_revision(version))
 end
 
 # 1 si este Amiga lo cumple, 0 si no, -1 si no se puede saber desde aquí (chipset, MMU, memoria)
@@ -44,11 +67,7 @@ func necesidad_cumplida(n: Necesidad) -> Int
     elif n.tipo == "os"
         return _si(library_version("exec.library") >= Int(n.valor))
     elif n.tipo == "lib"
-        v = _req_libreria(n.valor)
-        if v < 0
-            return 0
-        end
-        return _si(v >= _req_mayor(n.version))
+        return _si(_req_libreria(n.valor, n.version))
     elif n.tipo == "red"
         return _si(library_version("bsdsocket.library") >= 0)
     elif n.tipo == "paquete"
@@ -70,7 +89,7 @@ end
 # Lo que pide, en palabras ("MUI 3.8", "68020", "AmigaOS 3.1")
 func necesidad_texto(n: Necesidad) -> String
     if n.tipo == "cpu"
-        return "un " + n.valor
+        return tr(1917, "un ") + n.valor
     elif n.tipo == "fpu"
         return "FPU"
     elif n.tipo == "mmu"
@@ -139,7 +158,7 @@ func necesidades_texto(f: Ficha) -> String
         if n.tipo == "sistema"
             t = t + tr(1355, "Es para ") + n.valor + "\n"
         elif c == 1
-            t = t + "  " + que + ": sí\n"
+            t = t + "  " + que + tr(1912, ": sí\n")
         elif c == 0
             t = t + "  " + que + tr(1358, ": falta\n")
         else

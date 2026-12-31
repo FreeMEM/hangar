@@ -2426,3 +2426,24 @@ To hold or release it: right button, Hold or release the selected one
 MSG_1911
 Same name in another package, not installed: 
 ; Con el mismo nombre en otro paquete, no se instala: 
+MSG_1912
+: yes\n
+; : sí\n
+MSG_1913
+ belongs to 
+;  es de 
+MSG_1914
+ to 
+;  a la 
+MSG_1915
+: from 
+; : de 
+MSG_1916
+ to 
+;  a 
+MSG_1917
+a 
+; un 
+MSG_1918
+. It may be in use (reboot and try again): 
+; . Puede estar en uso (reinicia y prueba otra vez): 

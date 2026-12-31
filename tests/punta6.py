@@ -13,7 +13,6 @@ import os
 import re
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
@@ -21,6 +20,8 @@ DASH = Path(os.environ.get("DASH", Path.home() / "Projects" / "FreeMEMLang"))
 PUERTO = 47136
 sys.path.insert(0, str(DASH / "tools"))
 from emu_run import run_programs  # noqa: E402
+sys.path.insert(0, str(R / "tests" / "servers"))
+from arranca import arrancar  # noqa: E402
 
 
 def compilar(src, exe, autoclose=0):
@@ -106,9 +107,7 @@ def main():
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
     raiz = Ed25519PrivateKey.from_private_bytes(bytes([5]) * 32).public_key().public_bytes(
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
-    servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
-                                cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(2)
+    servidor = arrancar(PUERTO)
     pasos = [
         ("HangarSolo", ""),
         ("ver6", ""),

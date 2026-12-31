@@ -1,0 +1,37 @@
+# Una librería con su revisión: "amisslmaster.library 6.2" pide la 6.2, y ni "6" ni "6.1" valen. Se mira con exec, que
+# siempre está, en el resolutor (al instalar) y en la ficha ("Necesita: ... sí")
+# expect-out: instalar: la suya si, una revision mas no, una version mas no
+# expect-out: ficha: la suya 1, una revision mas 0, una version mas 0, solo la version 1, sin version 1, no esta 0
+import "../src/requisitos.dash"
+import "../src/resolutor.dash"
+
+func si_no(b: Bool) -> String
+    if b
+        return "si"
+    end
+    return "no"
+end
+
+func pide(v: String) -> String
+    for a in formato_lista("exec.library " + v, true, false)
+        return si_no(resolutor_alt_cumplida(a))
+    end
+    return "?"
+end
+
+func ficha(lib: String, v: String) -> String
+    return str_from_int(necesidad_cumplida(Necesidad("lib", lib, v, 0)), 10)
+end
+
+Main
+    v = library_version("exec.library")
+    r = library_revision("exec.library")
+    suya = str_from_int(v, 10) + "." + str_from_int(r, 10)
+    mas = str_from_int(v, 10) + "." + str_from_int(r + 1, 10)
+    otra = str_from_int(v + 1, 10) + ".0"
+    var libs: [String] = []
+    resolutor_empezar(Maquina(v, 68020, false, false, false, true, "", 100000, 2000, libs, "", "m68k-amigaos"))
+    resolutor_libs_reales = true
+    Print "instalar: la suya " + pide(suya) + ", una revision mas " + pide(mas) + ", una version mas " + pide(otra)
+    Print "ficha: la suya " + ficha("exec.library", suya) + ", una revision mas " + ficha("exec.library", mas) + ", una version mas " + ficha("exec.library", otra) + ", solo la version " + ficha("exec.library", str_from_int(v, 10)) + ", sin version " + ficha("exec.library", "") + ", no esta " + ficha("nohay.library", "1.0")
+end

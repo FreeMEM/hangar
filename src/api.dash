@@ -462,7 +462,7 @@ end
 func api_versiones(inventario: String) -> Versiones
     var cs: [Comparacion] = []
     v = Versiones(cs, "")
-    r = cert_post(api_base + "/versiones", inventario, "text/plain; charset=iso-8859-1", API_ESPERA_MS)
+    r = cert_consultar(api_base + "/versiones", inventario, "text/plain; charset=iso-8859-1", API_ESPERA_MS)
     e = _api_error(r)
     if e != ""
         v.error = e
@@ -502,7 +502,7 @@ end
 func api_reconocer(inventario: String) -> Reconocidos
     var rs: [Reconocido] = []
     v = Reconocidos(rs, "")
-    r = cert_post(api_base + "/reconocer", inventario, "text/plain; charset=iso-8859-1", API_ESPERA_MS)
+    r = cert_consultar(api_base + "/reconocer", inventario, "text/plain; charset=iso-8859-1", API_ESPERA_MS)
     e = _api_error(r)
     if e != ""
         v.error = e
@@ -538,7 +538,7 @@ func api_avisar_descarga(id: Int, version: String)
     if id <= 0
         return
     end
-    r = cert_get(api_base + "/descargado/" + str_from_int(id, 10) + "?v=" + str_replace(version, " ", "%20"), 5000)
+    r = cert_get_una(api_base + "/descargado/" + str_from_int(id, 10) + "?v=" + str_replace(version, " ", "%20"), 5000)
 end
 
 # La captura principal, por el nombre firmado que da la ficha (sin él, la de un servidor de antes: por número)

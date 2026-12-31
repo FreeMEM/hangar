@@ -13,7 +13,6 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
@@ -21,6 +20,8 @@ DASH = Path(os.environ.get("DASH", Path.home() / "Projects" / "FreeMEMLang"))
 PUERTO = 47144
 sys.path.insert(0, str(DASH / "tools"))
 from emu_run import run_programs  # noqa: E402
+sys.path.insert(0, str(R / "tests" / "servers"))
+from arranca import arrancar  # noqa: E402
 
 
 def compilar(src, exe):
@@ -43,10 +44,7 @@ def main():
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
     registro = b / "registro"
     registro.write_text("")
-    servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
-                                cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                env=dict(os.environ, FALSO_REGISTRO=str(registro)))
-    time.sleep(1.5)
+    servidor = arrancar(PUERTO, FALSO_REGISTRO=str(registro))
     lote = b / "Lote"
     shutil.rmtree(lote, ignore_errors=True)
     try:
@@ -81,7 +79,7 @@ def main():
 
         res = run_programs([str(b / p) for p, _ in pasos], args=[a for _, a in pasos], timeout=1500,
                            system=os.environ.get("DASH_EMU_SYS_MUI") or os.environ.get("DASH_EMU_SYS"),
-                           extra_config="bsdsocket_library = 1\n", on_disk=en_disco)
+                           extra_config="bsdsocket_library = 1\nuae_cycle_exact = false\n", on_disk=en_disco)
     finally:
         servidor.terminate()
     salidas = [(r.output or "", r.rc) for r in res]

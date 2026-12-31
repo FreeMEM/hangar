@@ -1,0 +1,4 @@
+# Tres segundos: para que otro proceso de la prueba haga lo suyo (tests/punta15.py)
+Main
+    time_delay(150)
+end

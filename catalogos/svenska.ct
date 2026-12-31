@@ -2426,3 +2426,24 @@ För att låsa eller låsa upp: höger knapp, Lås eller lås upp det valda
 MSG_1911
 Samma namn i ett annat paket, installeras inte: 
 ; Con el mismo nombre en otro paquete, no se instala: 
+MSG_1912
+: ja\n
+; : sí\n
+MSG_1913
+ tillhör 
+;  es de 
+MSG_1914
+ till 
+;  a la 
+MSG_1915
+: från 
+; : de 
+MSG_1916
+ till 
+;  a 
+MSG_1917
+en 
+; un 
+MSG_1918
+. Kanske i bruk (starta om och försök igen): 
+; . Puede estar en uso (reinicia y prueba otra vez): 

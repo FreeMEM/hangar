@@ -2426,3 +2426,24 @@ Para o reter ou soltar: botão direito, Reter ou soltar o selecionado
 MSG_1911
 Mesmo nome noutro pacote, não se instala: 
 ; Con el mismo nombre en otro paquete, no se instala: 
+MSG_1912
+: sim\n
+; : sí\n
+MSG_1913
+ é de 
+;  es de 
+MSG_1914
+ para a 
+;  a la 
+MSG_1915
+: de 
+; : de 
+MSG_1916
+ para 
+;  a 
+MSG_1917
+um 
+; un 
+MSG_1918
+. Pode estar em uso (reinicie e tente de novo): 
+; . Puede estar en uso (reinicia y prueba otra vez): 

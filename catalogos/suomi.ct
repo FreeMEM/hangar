@@ -2426,3 +2426,24 @@ Lukitse tai vapauta: oikea painike, Lukitse tai vapauta valittu
 MSG_1911
 Sama nimi toisessa paketissa, ei asenneta: 
 ; Con el mismo nombre en otro paquete, no se instala: 
+MSG_1912
+: kyllä\n
+; : sí\n
+MSG_1913
+ kuuluu: 
+;  es de 
+MSG_1914
+ -> 
+;  a la 
+MSG_1915
+: 
+; : de 
+MSG_1916
+ -> 
+;  a 
+MSG_1917
+prosessori 
+; un 
+MSG_1918
+. Ehkä käytössä (käynnistä uudelleen ja yritä uudestaan): 
+; . Puede estar en uso (reinicia y prueba otra vez): 

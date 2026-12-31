@@ -1,0 +1,62 @@
+# Test: una consulta que llega cortada se repite una vez, una sola (src/certificados.dash), por el camino del Shell y por el
+# de la ventana, también cuando la red deja de traer datos sin cerrar; lo que cambia algo en el servidor no se repite nunca
+# emu-server: falso.py 47157
+# expect-out: ficha: 200 [] entera, pedida 2
+# expect-out: siempre cortada: [cut body] pedida 2
+# expect-out: sin repetir: [cut body] pedida 1
+# expect-out: contador de descargas: pedida 1
+# expect-out: ventana, cortada: 200 [] entera, pedida 2
+# expect-out: ventana, callada: 200 [] entera, pedida 2
+# expect-out: ventana, siempre cortada: [cut body] pedida 2
+# expect-out: valoracion: 43 [] pedida 2
+# expect-out: preguntar con POST: 1 [] pedida 2
+# expect-out: POST que cambia algo: [cut body] pedida 1
+# expect-out: no hay servidor, sin repetir: true
+import "../src/comunidad.dash"
+
+const S = "http://127.0.0.1:47157"
+
+func cuantas(que: String) -> String
+    return ", pedida " + http_get(S + "/cuantas/" + que, 5000).cuerpo
+end
+
+func entera(r: Respuesta) -> String
+    t = str_from_int(r.estado, 10) + " [" + r.error + "]"
+    if r.error == "" and str_starts(r.cuerpo, "FICHA") and r.cuerpo.length == Int(r.cabeceras["content-length"])
+        t = t + " entera"
+    end
+    return t
+end
+
+Main
+    f = "/amiga/v1/ficha/4050?"
+    # (cada caso, con su ruta: el servidor corta la primera vez que ve cada una)
+    r = cert_get(S + "/corta1" + f + "a", 5000)
+    Print "ficha: " + entera(r) + cuantas("ficha/4050?a")
+    r = cert_get(S + "/corta9" + f + "b", 5000)
+    Print "siempre cortada: [" + r.error + "]" + cuantas("ficha/4050?b")[1:]
+    r = cert_get_una(S + "/corta1" + f + "c", 5000)
+    Print "sin repetir: [" + r.error + "]" + cuantas("ficha/4050?c")[1:]
+    api_base = S + "/corta9/amiga/v1"
+    api_avisar_descarga(4050, "1.5")
+    Print "contador de descargas:" + cuantas("descargado/4050")[1:]
+    # como con la ventana abierta (sin que llegue a salir la de la espera)
+    esp_principal = 1
+    r = cert_get(S + "/corta1" + f + "d", 700)
+    Print "ventana, cortada: " + entera(r) + cuantas("ficha/4050?d")
+    r = cert_get(S + "/calla1" + f + "e", 700)
+    Print "ventana, callada: " + entera(r) + cuantas("ficha/4050?e")
+    r = cert_get(S + "/corta9" + f + "f", 700)
+    Print "ventana, siempre cortada: [" + r.error + "]" + cuantas("ficha/4050?f")[1:]
+    esp_principal = 0
+    api_base = S + "/corta1/amiga/v1"
+    v = api_valoracion(4050)
+    Print "valoracion: " + v.media10 + " [" + v.error + "]" + cuantas("valoracion/4050")[1:]
+    vs = api_versiones("TuneFinder\t1.0\n")
+    Print "preguntar con POST: " + vs.lista.length + " [" + vs.error + "]" + cuantas("versiones")[1:]
+    r = cert_post(S + "/corta1/amiga/v1/reconocer", "TuneFinder\t100\t\t\n", "text/plain", 5000)
+    Print "POST que cambia algo: [" + r.error + "]" + cuantas("reconocer")[1:]
+    # ahí no escucha nadie: no se repite (cert_cortada: no llegó nada)
+    r = cert_get("http://127.0.0.1:47158/amiga/v1/ficha/1", 700)
+    Print "no hay servidor, sin repetir: " + (r.error != "" and not cert_cortada(r))
+end

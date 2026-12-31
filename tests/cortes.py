@@ -18,7 +18,6 @@ huérfanos y deshacerlo. Necesita $DASH (con sha256 y ed25519_verify) y el entor
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
@@ -29,6 +28,7 @@ PUERTO = {"": 47131, "instalar": 47153, "quitar": 47154, "actualizar": 47155}[PA
 sys.path.insert(0, str(DASH / "tools"))
 from emu_run import run_programs  # noqa: E402
 sys.path.insert(0, str(R / "tests" / "servers"))
+from arranca import arrancar  # noqa: E402
 
 
 def compilar(src, exe):
@@ -51,9 +51,7 @@ def main():
     from cryptography.hazmat.primitives import serialization
     publica = Ed25519PrivateKey.from_private_bytes(bytes([3]) * 32).public_key().public_bytes(
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
-    servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
-                                cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1.5)
+    servidor = arrancar(PUERTO)
     N = int(os.environ.get("CORTES", "16")) if PARTE in ("", "instalar") else 0
     pasos = []
     for n in range(1, N + 1):

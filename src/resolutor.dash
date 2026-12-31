@@ -364,9 +364,11 @@ func _lib_maquina(nombre: String) -> String
         if str_starts(nombre, "fonts:")
             return ""
         end
-        v = library_version(nombre)
+        lib = nombre
+        v = library_version(lib)
         if v < 0 and (str_ends(nombre, ".mcc") or str_ends(nombre, ".mcp"))
-            v = library_version("mui/" + nombre)
+            lib = "mui/" + nombre
+            v = library_version(lib)
         end
         # un device o un datatype no se abre con OpenLibrary: su $VER: en el disco
         if v < 0
@@ -387,7 +389,12 @@ func _lib_maquina(nombre: String) -> String
         if v < 0
             return ""
         end
-        return str_from_int(v, 10)
+        # con su revisión: hay paquetes que piden "amisslmaster.library 6.2", y "6" a secas no llega
+        r = library_revision(lib)
+        if r < 0
+            r = 0
+        end
+        return str_from_int(v, 10) + "." + str_from_int(r, 10)
     end
     for l in _maq.libs
         p = str_find(l, " ")

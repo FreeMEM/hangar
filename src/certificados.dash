@@ -4,6 +4,8 @@
 # por certificado: "huella servidor fecha") y se repite la petición. Al arrancar, cert_cargar los vuelve a aceptar.
 #
 #   r = cert_get(url, espera_ms)            # http_get que pregunta y repite
+#   r = cert_get_una(url, espera_ms)        # lo mismo para lo que cambia algo en el servidor: si se corta, no se repite
+#   r = cert_consultar(url, cuerpo, tipo, espera_ms)   # un POST que solo pregunta (cert_post: uno que cambia algo)
 #   if cert_repetir(c.respuesta)            # tras una carga sin esperar: true, aceptado (hay que repetirla)
 #
 # Con cert_ventana a 0 (desde el Shell o ARexx) no se acepta nada: se dice el motivo, los datos y que se acepta desde
@@ -262,8 +264,35 @@ func cert_repetir(r: Respuesta) -> Bool
     return true
 end
 
+# Si la última respuesta de cert_esperar se quedó a medias: empezó a llegar y se acabó la espera
+var _cert_a_medias: Bool = false
+
+# Si la respuesta empezó a llegar y no acabó (el servidor cerró antes de tiempo, o la red dejó de traer datos)
+func cert_cortada(r: Respuesta) -> Bool
+    return r.error != "" and (r.error == tr(405, "cut body") or r.error == tr(404, "cut headers") or _cert_a_medias)
+end
+
+# Una consulta: si llega cortada, se repite una vez, una sola. Solo para
+# lo que no cambia nada en el servidor; si no contesta nada, no se repite (sería esperar el doble)
+func _cert_consulta(direccion: String, espera_ms: Int) -> Respuesta
+    r = _cert_get(direccion, espera_ms)
+    if cert_cortada(r)
+        r = _cert_get(direccion, espera_ms)
+    end
+    return r
+end
+
 # http_get que pregunta por un certificado que no se puede comprobar y repite si se acepta
 func cert_get(direccion: String, espera_ms: Int) -> Respuesta
+    r = _cert_consulta(direccion, espera_ms)
+    while cert_repetir(r)
+        r = _cert_consulta(direccion, espera_ms)
+    end
+    return r
+end
+
+# Lo mismo sin repetir lo cortado: para lo que cambia algo (el contador de descargas)
+func cert_get_una(direccion: String, espera_ms: Int) -> Respuesta
     r = _cert_get(direccion, espera_ms)
     while cert_repetir(r)
         r = _cert_get(direccion, espera_ms)
@@ -273,6 +302,7 @@ end
 
 # Como http_get (con sus redirecciones), sin dejar la ventana sin atender mientras espera (latido)
 func _cert_get(direccion: String, espera_ms: Int) -> Respuesta
+    _cert_a_medias = false
     if pv_ventana == 0 and esp_principal == 0
         return http_get(direccion, espera_ms)
     end
@@ -291,12 +321,26 @@ func cert_esperar(c: Carga) -> Respuesta
         time_delay(1)
     end
     espera_acabar()
+    # (c.total: -1 mientras no han llegado las cabeceras)
+    _cert_a_medias = c.total != -1 and c.respuesta.error == tr(407, "timed out")
     return c.respuesta
 end
 
 # Lo mismo con un POST (sin esperar por dentro)
 func cert_post(direccion: String, cuerpo: String, tipo: String, espera_ms: Int) -> Respuesta
     r = _cert_post(direccion, cuerpo, tipo, espera_ms)
+    while cert_repetir(r)
+        r = _cert_post(direccion, cuerpo, tipo, espera_ms)
+    end
+    return r
+end
+
+# Un POST que solo pregunta (la lista de lo instalado): si llega cortado, se repite una vez, como cert_get
+func cert_consultar(direccion: String, cuerpo: String, tipo: String, espera_ms: Int) -> Respuesta
+    r = _cert_post(direccion, cuerpo, tipo, espera_ms)
+    if cert_cortada(r)
+        r = _cert_post(direccion, cuerpo, tipo, espera_ms)
+    end
     while cert_repetir(r)
         r = _cert_post(direccion, cuerpo, tipo, espera_ms)
     end

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""INSTALA por el nombre del manifiesto cuando en el catálogo se llama de otra forma (Dash: "dash-lang"), desde el Shell,
+"""INSTALA por el nombre del manifiesto cuando en el catálogo se llama de otra forma (Dash: "dash-lang"), e INSTALA hangar
+(el de su autor, no la copia vieja de Aminet, que sale antes al buscar), desde el Shell,
 contra el servidor falso (tests/servers/falso.py), en un arranque del A1200 emulado:
 
     flock /run/user/1000/dash-emu-red.lock python3 tests/punta18.py
@@ -7,7 +8,6 @@ contra el servidor falso (tests/servers/falso.py), en un arranque del A1200 emul
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
@@ -16,6 +16,7 @@ PUERTO = 47148
 sys.path.insert(0, str(DASH / "tools"))
 from emu_run import run_programs  # noqa: E402
 sys.path.insert(0, str(R / "tests" / "servers"))
+from arranca import arrancar  # noqa: E402
 
 
 def compilar(src, exe):
@@ -37,14 +38,14 @@ def main():
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
     raiz = Ed25519PrivateKey.from_private_bytes(bytes([5]) * 32).public_key().public_bytes(
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
-    servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
-                                cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1.5)
+    # (FALSO_CORTA: cada consulta llega cortada la primera vez y Hangar la repite; las descargas, enteras)
+    servidor = arrancar(PUERTO, FALSO_HANGAR="2", FALSO_CORTA="1")
     pasos = [
         ("Hangar", "INSTALA CORTO SI DESTINO=RAM:V/"),
         ("Hangar", "LISTA"),
         ("Hangar", "INSTALA nohay SI DESTINO=RAM:V/"),
         ("Hangar", "INSTALA ../ficha/7041 SI DESTINO=RAM:V/"),
+        ("Hangar", "INSTALA hangar SI DESTINO=RAM:V/"),
     ]
 
     def en_disco(hd):
@@ -58,7 +59,7 @@ def main():
 
     try:
         res = run_programs([str(b / p) for p, _ in pasos], args=[a for _, a in pasos], timeout=1500,
-                           extra_config="bsdsocket_library = 1\n", on_disk=en_disco)
+                           extra_config="bsdsocket_library = 1\nuae_cycle_exact = false\n", on_disk=en_disco)
     finally:
         servidor.terminate()
     salidas = [(r.output or "", r.rc) for r in res]
@@ -69,6 +70,7 @@ def main():
         (1, 0, ["Corto 1.0"]),
         (2, 10, ["No hay ningún paquete que se llame nohay"]),
         (3, 10, ["No hay ningún paquete que se llame ../ficha/7041"]),
+        (4, 0, ["angar 99.0 instalado en RAM:V/"]),
     ]
     fallos = 0
     for i, rc, textos in esperado:

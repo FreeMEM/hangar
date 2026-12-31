@@ -9,13 +9,14 @@ cierra. Se cierra solo (autoclose). Con --capturas, una captura cada 3 s, para m
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from punta5 import R, compilar, run_programs  # noqa: E402
 
 PUERTO = 47137
+sys.path.insert(0, str(R / "tests" / "servers"))
+from arranca import arrancar  # noqa: E402
 
 
 def main():
@@ -30,10 +31,7 @@ def main():
     from cryptography.hazmat.primitives import serialization
     publica = Ed25519PrivateKey.from_private_bytes(bytes([3]) * 32).public_key().public_bytes(
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
-    servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
-                                cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                env=dict(os.environ, FALSO_LENTO="2"))
-    time.sleep(2)
+    servidor = arrancar(PUERTO, FALSO_LENTO="2")
 
     def en_disco(hd):
         ss = hd / "S" / "Startup-Sequence"

@@ -18,7 +18,6 @@ ACTUALIZA no mira ni pone nada del sistema.
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
@@ -27,6 +26,7 @@ PUERTO = 47151
 sys.path.insert(0, str(DASH / "tools"))
 from emu_run import run_programs, MACHINES  # noqa: E402
 sys.path.insert(0, str(R / "tests" / "servers"))
+from arranca import arrancar  # noqa: E402
 
 
 def compilar(src, exe):
@@ -49,9 +49,7 @@ def main():
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
     raiz = Ed25519PrivateKey.from_private_bytes(bytes([5]) * 32).public_key().public_bytes(
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
-    servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
-                                cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1.5)
+    servidor = arrancar(PUERTO)
     pasos = [
         ("Hangar", "RETEN LIBS:c6retenida.library"),
         ("Hangar", "ACTUALIZA SI"),
@@ -93,7 +91,7 @@ def main():
             opciones = dict(kickstart=os.environ["DASH_KICKSTART_32"], disk=os.environ["DASH_EMU_DISK_COFFIN"])
         else:
             sys.exit(f"HANGAR_MAQUINA={maquina}: 31, 32 o coffin")
-        extra = (MACHINES["coffin"]["config"] if coffin else "") + "bsdsocket_library = 1\n"
+        extra = (MACHINES["coffin"]["config"] if coffin else "uae_cycle_exact = false\n") + "bsdsocket_library = 1\n"
         res = run_programs([str(b / p) for p, _ in pasos], args=[a for _, a in pasos], timeout=1500,
                            extra_config=extra, on_disk=en_disco, **opciones)
     finally:
@@ -104,9 +102,8 @@ def main():
     esperado = [
         (0, 0, ["LIBS:c6retenida.library retenido: no se toca"]),
         (1, 0, ["c6nueva", "LIBS:c6prueba.library 2.1 -> 2.5",
-                "Del sistema operativo, no se toca: LIBS:asl.library",
-                "Con el mismo nombre en otro paquete, no se instala: LIBS:c6otra.library 1.0 -> 3.0 (C6Prog)",
-                "no se instala: LIBS:c6muda.library 1.0 -> 4.0 (C6Prog)"]),
+                "Del sistema operativo, no se toca: asl.library\n",
+                "Con el mismo nombre en otro paquete, no se instala: "]),
         (2, None, ["c6prueba=2.5 c6retenida=1.0 retenidos=1"]),
         (3, 0, ["LIBS:c6retenida.library ya se puede actualizar"]),
         (4, None, ["retenidos=0"]),
@@ -121,6 +118,11 @@ def main():
     if "LIBS:" in salidas[5][0] or "c6ret" in salidas[5][0]:
         print("FALLO paso 5: mira el sistema en AmigaOS 4")
         fallos += 1
+    # lo que solo se dice, cada nombre una vez
+    for t in ("c6otra.library 3.0", "c6muda.library 4.0", "asl.library"):
+        if salidas[1][0].count(t) != 1:
+            print(f"FALLO paso 1: {t} sale {salidas[1][0].count(t)} veces")
+            fallos += 1
     # c6prog tampoco: solo lleva la c6otra.library dentro
     if "c6prog" in salidas[1][0]:
         print("FALLO paso 1: c6prog entró en el plan")

@@ -15,7 +15,6 @@ import re
 import shutil
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
@@ -25,6 +24,8 @@ sys.path.insert(0, str(DASH / "tools"))
 from emu_run import run_programs  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: E402
 from cryptography.hazmat.primitives import serialization  # noqa: E402
+sys.path.insert(0, str(R / "tests" / "servers"))
+from arranca import arrancar  # noqa: E402
 
 
 def compilar(src, exe):
@@ -72,9 +73,7 @@ def main():
     b.mkdir(parents=True, exist_ok=True)
     compilar(R / "src" / "hangar.dash", b / "Hangar")
     compilar(sola(b / "sola"), b / "HangarSolo")
-    servidor = subprocess.Popen([sys.executable, str(R / "tests" / "servers" / "falso.py"), str(PUERTO)],
-                                cwd=R / "tests" / "servers", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1.5)
+    servidor = arrancar(PUERTO)
     pasos = [
         ("Hangar", "INSTALA sinficha SI DESTINO=RAM:P/"),
         ("Hangar", "ADOPTA sinficha SI DESTINO=RAM:P/"),

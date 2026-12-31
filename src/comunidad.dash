@@ -63,6 +63,9 @@ func _com_pedir(metodo: String, ruta: String, cuerpo: String) -> Respuesta
     url = api_base + ruta
     extra = _com_cabeceras()
     r = _com_una(url, metodo, cuerpo, extra)
+    if metodo == "GET" and cert_cortada(r)
+        r = _com_una(url, metodo, cuerpo, extra)      # solo preguntar: una vez más, como cert_get
+    end
     while cert_repetir(r)
         r = _com_una(url, metodo, cuerpo, extra)
     end

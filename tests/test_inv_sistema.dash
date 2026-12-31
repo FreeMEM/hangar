@@ -10,6 +10,7 @@
 # expect-out: asl si version 40+ libs si
 # expect-out: raiz no repetidos si
 # expect-out: solo_identidad 1.0
+# expect-out: rotas 3.4 3.4 3.4 3.4 3.4 3.4 3.4 3.4
 # expect-out: pisar vieja[la que hay es igual o más nueva (38.1436)] nueva[] igual[ya es ese mismo fichero] otra_mayor[la que hay es más nueva (39.3)] sin_version[no se sabe la versión de la nueva] sin_revision[no se sabe si es más nueva que la que hay (38)] nada[] variante_igual[] variante_vieja[la que hay es más nueva (39.3)]
 # expect-out: retenido[retenido: no se toca] 1 suelto[] 0
 # expect-out: servicio si
@@ -142,6 +143,18 @@ Main
     buffer_free(bh)
     vi = sistema_version_de("RAM:IS/vprueba.library")
     Print "solo_identidad " + str_from_int(vi[0], 10) + "." + str_from_int(vi[1], 10)
+    # rotas: la cabecera de un ejecutable y detrás tamaños que no caben o negativos. Se leen por su $VER:; las dos
+    # primeras dejaban a Hangar dando vueltas sin fin
+    t = "rotas"
+    t = t + rota([1011, -1, -1, -1])
+    t = t + rota([1011, 0, 1, 0, 0, 0, 1004, -2, -2, -2])
+    t = t + rota([1011, 1819894386, 1634887023])
+    t = t + rota([1011, 0, 1, 0, 1000, 0])
+    t = t + rota([1011, 0, 1, -2147483647, 2147483647, 0])
+    t = t + rota([1011, 0, 1, 0, 0, 0, 1001, 1073741823, 1001, 536870911])
+    t = t + rota([1011, 0, 1, 0, 0, 0, 1020, -1, -1, -1])
+    t = t + rota([1011, 0, 1, 0, 0, 0, 1009, -3, 1009, 2147483647])
+    Print t
     # C2: solo una claramente más nueva pisa a la que hay
     libreria("RAM:IS/r1248", 38, "reqtools 38.1248 (1.5.94)")
     libreria("RAM:IS/r1436", 38, "reqtools 38.1436 (13.2.95)")
@@ -169,6 +182,28 @@ Main
     fa = FicheroSis("MUI:", "Libs/MUI/NList.mcc", "", 1234, -1, 20, 128, "", -1, true)
     fb = FicheroSis("LIBS:", "tapada.library", "", 10, 255, 1, -1, "", -1, false)
     Print "servicio " + si_no(sistema_para_servicio([fa, fb]) == "nlist.mcc\t1234\tffffffff\t20.128\n")
+end
+
+# La versión de un fichero que empieza por esos números y acaba en su $VER:
+func rota(longs: [Int]) -> String
+    ver = "$VER: rota.library 3.4 (1.1.25)"
+    n = 4 * longs.length
+    b = buffer_alloc(n + ver.length + 1)
+    i = 0
+    for x in longs
+        buffer_set_long(b, 4 * i, x)
+        i = i + 1
+    end
+    i = 0
+    while i < ver.length
+        buffer_set_byte(b, n + i, str_code(ver, i))
+        i = i + 1
+    end
+    buffer_set_byte(b, n + i, 0)
+    file_save("RAM:IS/rota.library", b, n + ver.length + 1)
+    buffer_free(b)
+    v = sistema_version_de("RAM:IS/rota.library")
+    return " " + str_from_int(v[0], 10) + "." + str_from_int(v[1], 10)
 end
 
 # Una librería con su RomTag (versión) y su cadena de identidad
