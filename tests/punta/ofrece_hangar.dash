@@ -1,0 +1,10 @@
+# Un Hangar de mentira (tests/ofrece.py): apunta con qué orden lo han abierto
+Main
+    s = "abierto"
+    if arg_count() > 0
+        for k in (0..arg_count() - 1)
+            s = s + " " + arg(k)
+        end
+    end
+    file_write_text("RAM:orden", s)
+end

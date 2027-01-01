@@ -1,0 +1,90 @@
+# Lo que mueve tests/ofrece.py: por cada caso, un servidor distinto; al acabar dice qué ha quedado en el disco.
+#   ofrece_banco PROGRAMA caso caso ...
+
+func ver(cajon: String, sangria: String) -> String
+    var ns: [String] = []
+    var ds: [Bool] = []
+    s = ""
+    n = dir_read(cajon)
+    if n < 1
+        return ""
+    end
+    for i in (0..n - 1)
+        ns.push(dir_entry_name(i))
+        ds.push(dir_entry_is_dir(i))
+    end
+    for i in (0..n - 1)
+        s = s + " " + sangria + ns[i]
+        if ds[i]
+            c = cajon + "/" + ns[i]
+            if str_ends(cajon, ":")
+                c = cajon + ns[i]
+            end
+            s = s + ver(c, sangria + ns[i] + "/")
+        end
+    end
+    return s
+end
+
+Main
+    servidor = env_get("banco")
+    for k in (1..arg_count() - 1)
+        caso = arg(k)
+        d = "DH0:" + arg(0) + "_" + caso
+        dir_create(d)
+        env_set("DashOfrece", "", false)
+        env_set("Hangar/servidor", servidor + "/" + caso + "/amiga/v1", false)
+        file_delete("RAM:orden")
+        gesto = "MARCA"
+        if caso == "cancela"
+            gesto = "CANCELA"
+        end
+        # (SITIOS de tests/ofrece.py: qué hay instalado ya)
+        if caso == "nohay" or caso == "base" or caso == "asignado" or caso == "soloforja" or caso == "poca" or str_starts(caso, "chip")
+            gesto = "NO"
+        end
+        p = ""
+        if caso == "poca"
+            p = "si"
+        end
+        env_set("poca", p, false)
+        env_set("Hangar/cajon", "", false)
+        if caso == "base"
+            dir_create("RAM:H")
+            dir_create("RAM:H/Base")
+            file_write_text("RAM:H/Hangar", "x")
+            file_write_text("RAM:H/Base/dash.pkg", "x")
+            env_set("Hangar/cajon", "RAM:H", false)
+        elif caso == "asignado"
+            dir_create("RAM:D")
+            file_write_text("RAM:D/dash", "x")
+            run_command("C:Assign DASH: RAM:D")
+        elif caso == "poca"
+            run_command("C:Assign DASH:")
+        elif caso == "soloforja"
+            dir_create("RAM:E")             # el sistema de estas pruebas no tiene ENVARC:
+            run_command("C:Assign ENVARC: RAM:E")
+            dir_create("ENVARC:Forja")
+            file_write_text("ENVARC:Forja/dashc", "PROGDIR:dashc")
+            if not file_exists("ENVARC:Forja/dashc")
+                Print "FALLO del banco: no se pudo escribir ENVARC:Forja/dashc"
+            end
+        end
+        env_set("Chipnotik.donde", "", false)
+        if str_starts(caso, "chip")
+            dir_create("RAM:M")
+            file_write_text("RAM:M/Chipnotik", "x")
+            if caso == "chipborrado"
+                file_delete("RAM:M/Chipnotik")
+            end
+            env_set("Chipnotik.donde", "RAM:M", false)
+        end
+        rc = run_command("DH0:" + arg(0) + " trasfondo " + d + " " + gesto)
+        time_delay(100)
+        o = "-"
+        if file_exists("RAM:orden")
+            o = str_trim(file_read_text("RAM:orden"))
+        end
+        Print "FIN " + arg(0) + " " + caso + " disco:[" + str_trim(ver(d, "")) + "] orden:[" + o + "] ofrecido:[" + env_get("DashOfrece") + "] rc=#{rc}"
+    end
+end

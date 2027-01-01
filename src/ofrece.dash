@@ -1,0 +1,655 @@
+# Ofrece: la ventana que un Instalar nuestro abre al final, para ofrecer el resto de programas.
+#
+#   Ofrece trasfondo SYS:Utilities     (el programa que se acaba de instalar y el cajón donde se puso)
+#
+# Con Hangar instalado, le pasa lo marcado (Hangar OFRECE a b) y él pregunta e instala. Sin Hangar, lo baja: ficha
+# firmada, SHA-256 del .lha y a su cajón. Por http, sin AmiSSL: lo que vale es la firma. No deja nada a medias: se
+# descomprime en un cajón temporal y solo se le pone su nombre si todo ha ido bien.
+#
+# No usa tr(): el programa que lo lleva no trae catálogo de Hangar. Los textos, abajo, en los idiomas de Hangar.
+
+import "../lib/tachyon/http.dash"
+import "lha.dash"
+
+const ID_INSTALAR = 1
+const ID_NO = 2
+const ID_CASILLA = 10
+
+const HANGAR_ID = 617598             # su ficha en el catálogo
+const HANGAR_MINIMA = 32             # la primera con la orden OFRECE: 0.32
+const ESPERA_MS = 20000
+const OFRECIDO = "DashOfrece"        # ENVARC: lo que ya se ofreció y no se quiso
+
+var base: String = "http://hangar.freemem.space/amiga/v1"
+var clave: String = "660fcdaa0ff7edd1f562293c337645d5754172f2e273cc03bb5b6fe7770f6a11"
+var clave_id: String = "91f3b1d66448ffdb"
+
+struct Programa
+    paquete: String
+    nombre: String
+    hace: [String]
+    senal: String       # un fichero que, si está, dice que ya está instalado
+end
+
+# --- Los textos: es, en, fr, de, sv, fi, pt (los que no son es ni en no los ha revisado un nativo) ---
+
+var idi: Int = 1
+
+func t(ls: [String]) -> String
+    return ls[idi]
+end
+
+func idioma_de(l: String) -> Int
+    l = str_lower(l)
+    if str_starts(l, "espa") or l == "spanish"
+        return 0
+    elif str_starts(l, "fran") or l == "french"
+        return 2
+    elif l == "deutsch" or l == "german"
+        return 3
+    elif l == "svenska" or l == "swedish"
+        return 4
+    elif l == "suomi" or l == "finnish"
+        return 5
+    elif str_starts(l, "portugu")
+        return 6
+    end
+    return 1
+end
+
+func lista() -> [Programa]
+    var r: [Programa] = []
+    r.push(Programa("hangar", "Hangar", ["Instala programas y los pone al día", "Installs programs and keeps them updated",
+        "Installe des programmes et les met à jour", "Installiert Programme und hält sie aktuell",
+        "Installerar program och håller dem uppdaterade", "Asentaa ohjelmia ja pitää ne ajan tasalla",
+        "Instala programas e mantém-nos atualizados"], ""))
+    r.push(Programa("tachyon", "Tachyon", ["Navegador web, con JavaScript y HTTPS", "Web browser, with JavaScript and HTTPS",
+        "Navigateur web, avec JavaScript et HTTPS", "Webbrowser mit JavaScript und HTTPS",
+        "Webbläsare med JavaScript och HTTPS", "Verkkoselain, jossa JavaScript ja HTTPS",
+        "Navegador web, com JavaScript e HTTPS"], ""))
+    r.push(Programa("trasfondo", "Trasfondo", ["Monitor en el fondo del Workbench", "System monitor on the Workbench",
+        "Moniteur système sur le Workbench", "Systemmonitor auf der Workbench", "Systemmonitor på Workbench",
+        "Järjestelmän seuranta Workbenchissä", "Monitor do sistema no Workbench"], "SYS:Prefs/TrasfondoPrefs"))
+    r.push(Programa("forja", "Forja", ["Para programar en el propio Amiga", "Write programs on the Amiga itself",
+        "Pour programmer sur l'Amiga même", "Programmieren direkt auf dem Amiga", "Programmera direkt på din Amiga",
+        "Ohjelmointiin suoraan Amigalla", "Para programar no próprio Amiga"], "ENVARC:Forja/dashc"))
+    # (la frase dice que tarda: son 8 MB, y en un 68020 lento, un cuarto de hora largo)
+    r.push(Programa("dash-lang", "Dash", ["Lenguaje de programación, con Forja. Tarda en instalarse",
+        "Programming language, with Forja. Slow to install", "Langage de programmation, avec Forja. Long à installer",
+        "Programmiersprache, mit Forja. Installation dauert länger", "Programspråk, med Forja. Tar tid att installera",
+        "Ohjelmointikieli, mukana Forja. Asennus kestää", "Linguagem de programação, com Forja. Demora a instalar"], ""))
+    r.push(Programa("chipnotik", "Chipnotik", ["Música de chip y módulos, de tu disco o de la web",
+        "Chip music and modules, from disk or the web", "Chiptunes et modules, du disque ou du web",
+        "Chipmusik und Module, von Festplatte oder Web", "Chipmusik och moduler, från disk eller webb",
+        "Chip-musiikkia ja moduuleja, myös verkosta", "Música de chip e módulos, do seu disco ou da web"], ""))
+    return r
+end
+
+# Tachyon guarda todo en su cajón: su Instalar apunta cuál en ENVARC:Tachyon.cajon (como Trasfondo.cajon). Si el cajón
+# se movió o se borró, cuenta como no instalado. Chipnotik, igual, en ENVARC:Chipnotik.donde (su Chipnotik.cajon es otra
+# cosa: dónde guarda la música de la web)
+func instalado(p: Programa) -> Bool
+    if en_la_base(p.paquete) or en_la_base(str_lower(p.nombre))
+        return true
+    end
+    if p.paquete == "tachyon"
+        return en_cajon(env_get("Tachyon.cajon"), "Tachyon") != ""
+    elif p.paquete == "chipnotik"
+        return en_cajon(env_get("Chipnotik.donde"), "Chipnotik") != ""
+    elif p.paquete == "dash-lang"
+        return hay_dash()
+    elif p.paquete == "forja" and hay_dash()
+        return true         # Dash la lleva dentro
+    end
+    return p.senal != "" and file_exists(p.senal)
+end
+
+# Lo que esta máquina no puede instalar no se ofrece: Tachyon pide FPU (su Requires en Hangar). El 68020 que pide también
+# lo necesita ya este programa
+func puede(p: Programa) -> Bool
+    return p.paquete != "tachyon" or fpu_model() != 0
+end
+
+# Dash, puesto por Hangar (que lo apunta como "dash") o con su Instalar, que deja puesto DASH:
+func hay_dash() -> Bool
+    return en_la_base("dash") or en_la_base("dash-lang") or en_cajon("DASH:", "dash") != ""
+end
+
+# Lo que instaló Hangar lo dice su base (después de buscar_hangar)
+func en_la_base(nombre: String) -> Bool
+    if hangar == ""
+        return false
+    end
+    return file_exists(hangar[:hangar.length - 6] + "Base/" + nombre + ".pkg")     # "…/Hangar" sin el programa
+end
+
+# "cajón/fichero" si existe; "" si no, o si su disco no está puesto (mirarlo sin más pediría "inserte el volumen")
+func en_cajon(cajon: String, fichero: String) -> String
+    cajon = str_trim(cajon)
+    if cajon == "" or path_free_kb(cajon) < 0
+        return ""
+    end
+    f = junta(cajon, fichero)
+    if file_exists(f)
+        return f
+    end
+    return ""
+end
+
+func junta(cajon: String, x: String) -> String
+    if cajon == "" or str_ends(cajon, ":") or str_ends(cajon, "/")
+        return cajon + x
+    end
+    return cajon + "/" + x
+end
+
+# --- Hangar: dónde está ---
+
+var hangar: String = ""           # su programa, con la ruta; "" si no está
+var hangar_antiguo: Bool = false  # de antes de la orden OFRECE
+
+func buscar_hangar(donde: String)
+    hangar = en_cajon(env_get("Hangar/cajon"), "Hangar")
+    hangar_antiguo = false
+    if hangar != ""
+        return
+    end
+    for c in [env_get("Hangar/destino"), donde, "SYS:Utilities", "SYS:", "SYS:Tools", "SYS:Programs", "Work:", "Work:Utilities"]
+        if c != ""
+            hangar = en_cajon(junta(str_trim(c), "Hangar"), "Hangar")
+            if hangar != ""
+                hangar_antiguo = true
+                return
+            end
+        end
+    end
+end
+
+# --- Bajar Hangar ---
+
+# Un campo de la ficha ("sha256 TAB valor"), solo del bloque de campos: lo de después de la línea vacía es texto libre
+func campo(ficha: String, nombre: String) -> String
+    for l in str_split(ficha, "\n")
+        if str_trim(l) == ""
+            return ""
+        end
+        if str_starts(l, nombre + "\t")
+            return str_trim(l[nombre.length + 1:])
+        end
+    end
+    return ""
+end
+
+# 0.32.0 o más
+func version_vale(v: String) -> Bool
+    ps = str_split(v, ".")
+    if ps.length < 2
+        return false
+    end
+    return str_to_int(ps[0], 10) > 0 or str_to_int(ps[1], 10) >= HANGAR_MINIMA
+end
+
+func esperar(c: Carga) -> Respuesta
+    while not http_avanzar(c)
+        total = http_total(c)
+        if total > 0
+            pv_parte(http_recibidos(c), total)
+        end
+        latido()
+        if pv_cancelado
+            http_cancelar(c)
+            return c.respuesta
+        end
+        time_delay(1)
+    end
+    return c.respuesta
+end
+
+func red_mal() -> String
+    return t(["No se pudo bajar. ¿Hay conexión a internet?", "The download failed. Is there an internet connection?",
+        "Le téléchargement a échoué. Y a-t-il une connexion internet ?",
+        "Der Download ist fehlgeschlagen. Besteht eine Internetverbindung?",
+        "Hämtningen misslyckades. Finns det en internetanslutning?", "Lataus epäonnistui. Onko verkkoyhteys kunnossa?",
+        "A transferência falhou. Há ligação à internet?"])
+end
+
+func no_cuadra() -> String
+    return t(["Lo que ha llegado no es lo que Hangar firmó.\nNo se ha instalado nada.",
+        "What arrived is not what Hangar signed.\nNothing was installed.",
+        "Les données reçues ne sont pas celles signées par Hangar.\nRien n'a été installé.",
+        "Die empfangenen Daten sind nicht die von Hangar signierten.\nEs wurde nichts installiert.",
+        "Det som kom är inte det som Hangar signerade.\nInget har installerats.",
+        "Saapuneet tiedot eivät ole Hangarin allekirjoittamia.\nMitään ei asennettu.",
+        "O que chegou não é o que o Hangar assinou.\nNada foi instalado."])
+end
+
+func disco_mal() -> String
+    return t(["No se pudo escribir en ", "Could not write to ", "Impossible d'écrire dans ", "Schreiben nicht möglich in ",
+        "Det gick inte att skriva till ", "Ei voitu kirjoittaa kohteeseen ", "Não foi possível escrever em "])
+end
+
+func sha_fichero(ruta: String) -> String
+    fd = file_open(ruta, 1005)
+    if fd == 0
+        return ""
+    end
+    b = buffer_alloc(32768)
+    if b == nil
+        file_close(fd)
+        return ""
+    end
+    s = sha256_new()
+    n = file_read(fd, b, 32768)
+    while n > 0
+        sha256_add(s, b, n)
+        latido()
+        n = file_read(fd, b, 32768)
+    end
+    buffer_free(b)
+    file_close(fd)
+    return sha256_hex(s)
+end
+
+# Borra un cajón nuestro y lo de dentro
+func borrar(cajon: String)
+    var cs: [String] = []
+    var fs: [String] = []
+    n = dir_read(cajon)
+    if n > 0
+        for i in (0..n - 1)
+            if dir_entry_is_dir(i)
+                cs.push(junta(cajon, dir_entry_name(i)))
+            else
+                fs.push(junta(cajon, dir_entry_name(i)))
+            end
+        end
+    end
+    for f in fs
+        file_delete(f)
+    end
+    for c in cs
+        borrar(c)
+    end
+    file_delete(cajon)
+end
+
+# Baja Hangar y lo deja en "donde"/Hangar: "" si fue bien; si no, por qué. "-" si se canceló
+func bajar_hangar(donde: String) -> String
+    destino = junta(donde, "Hangar")
+    if file_exists(destino) or file_exists(destino + ".info")
+        return disco_mal() + destino        # algo que no es Hangar se llama así: no se toca
+    end
+    pv_paso(t(["Buscando Hangar...", "Looking for Hangar...", "Recherche de Hangar...", "Hangar wird gesucht...",
+        "Söker Hangar...", "Haetaan Hangaria...", "À procura do Hangar..."]))
+    r = esperar(http_empezar(base + "/ficha/" + str_from_int(HANGAR_ID, 10), ESPERA_MS))
+    if pv_cancelado
+        return "-"
+    end
+    if r.error != "" or r.estado != 200
+        return red_mal()
+    end
+    # la firma cubre toda la ficha: quién es, su versión, de dónde se baja y su SHA-256
+    pv_paso(t(["Comprobando la firma...", "Checking the signature...", "Vérification de la signature...",
+        "Die Signatur wird geprüft...", "Kontrollerar signaturen...", "Tarkistetaan allekirjoitus...",
+        "A verificar a assinatura..."]))
+    f = r.cabeceras["x-hangar-firma"]
+    if f == nil
+        return no_cuadra()
+    end
+    e = str_find(f, " ")
+    if e <= 0 or f[:e] != clave_id or not ed25519_verify_text(clave, str_trim(f[e + 1:]), r.cuerpo)
+        return no_cuadra()
+    end
+    # una ficha buena, pero de otro programa o de un Hangar viejo, tampoco vale
+    if campo(r.cuerpo, "id") != str_from_int(HANGAR_ID, 10) or campo(r.cuerpo, "pkg") != "hangar"
+        return no_cuadra()
+    end
+    if not version_vale(campo(r.cuerpo, "version"))
+        return no_cuadra()
+    end
+    sha = str_lower(campo(r.cuerpo, "sha256"))
+    tamano = str_to_int(campo(r.cuerpo, "tamano_fichero"), 10)
+    url = campo(r.cuerpo, "descarga")
+    if sha.length != 64 or tamano <= 0 or url == ""
+        return no_cuadra()
+    end
+    # el .lha, lo que sale de él (unas dos veces y media) y un margen
+    # (RAM: dice siempre que está llena: con ella, lo que diga al escribir)
+    if path_free_kb(donde) < tamano / 1024 * 4 + 200 and not str_starts(str_lower(donde), "ram:")
+        return t(["No hay sitio en ", "There is not enough room in ", "Pas assez de place dans ", "Nicht genug Platz in ",
+            "Det finns inte plats i ", "Tila ei riitä: ", "Não há espaço em "]) + donde
+    end
+    tmp = junta(donde, "Hangar.nuevo")
+    borrar(tmp)
+    if not dir_create(tmp)
+        return disco_mal() + donde
+    end
+    err = _bajar_en(tmp, url, sha, tamano)
+    if err == ""
+        # a su sitio: el cajón entero de una vez, y su icono
+        if not file_rename(junta(tmp, "Hangar"), destino)
+            err = disco_mal() + destino
+        else
+            file_rename(junta(tmp, "Hangar.info"), destino + ".info")
+        end
+    end
+    borrar(tmp)
+    return err
+end
+
+func _bajar_en(tmp: String, url: String, sha: String, tamano: Int) -> String
+    lha = junta(tmp, "Hangar.lha")
+    pv_paso(t(["Bajando Hangar...", "Downloading Hangar...", "Téléchargement de Hangar...", "Hangar wird geladen...",
+        "Hämtar Hangar...", "Ladataan Hangaria...", "A transferir o Hangar..."]))
+    c = http_empezar_a_fichero(url, lha, ESPERA_MS)
+    http_volcar(c)
+    r = esperar(c)
+    if pv_cancelado
+        return "-"
+    end
+    if r.error != "" or r.estado != 200
+        return red_mal()
+    end
+    pv_paso(t(["Comprobando lo que ha llegado...", "Checking what arrived...", "Vérification des données reçues...",
+        "Die empfangenen Daten werden geprüft...", "Kontrollerar det som kom...", "Tarkistetaan saapuneet tiedot...",
+        "A verificar o que chegou..."]))
+    if file_size(lha) != tamano or sha_fichero(lha) != sha
+        return no_cuadra()
+    end
+    pv_paso(t(["Instalando Hangar...", "Installing Hangar...", "Installation de Hangar...", "Hangar wird installiert...",
+        "Installerar Hangar...", "Asennetaan Hangaria...", "A instalar o Hangar..."]))
+    e = lha_extraer(lha, tmp)
+    if pv_cancelado
+        return "-"
+    end
+    if e != "" or not file_exists(junta(tmp, "Hangar/Hangar"))
+        return disco_mal() + tmp
+    end
+    return ""
+end
+
+# --- Las ventanas ---
+
+func aviso(texto: String)
+    w = mui_window_begin(titulo(), 0)
+        mui_text(texto)
+        mui_hgroup_begin()
+            mui_space()
+            b = mui_button(t(["_Vale", "_OK", "_OK", "_OK", "_OK", "_OK", "_OK"]))
+            mui_space()
+        mui_group_end()
+    mui_window_end()
+    mui_on_press(b, ID_NO)
+    mui_on_close(w, ID_NO)
+    if mui_window_open(w)
+        ev = mui_wait_event()
+        while ev != -1 and ev != ID_NO
+            ev = mui_wait_event()
+        end
+    end
+    mui_window_dispose(w)
+end
+
+func titulo() -> String
+    return t(["Más programas", "More programs", "Autres programmes", "Weitere Programme", "Fler program", "Lisää ohjelmia",
+        "Mais programas"])
+end
+
+func web() -> String
+    return "\n\ec\ebhttp://hangar.freemem.space\en"
+end
+
+# La ventana con las casillas. Lo marcado, en "quiere"; false si no quiere nada (Ahora no, o la cerró)
+var quiere: [String] = []
+
+# Lo que arrastra marcar o quitar la casilla k. Sin Hangar no hay los demás: marcar uno marca Hangar, y quitar Hangar los
+# quita. Dash lleva Forja dentro: marcar uno quita el otro
+func arrastra(ps: [Programa], casillas: [Int], k: Int)
+    con_hangar = ps[0].paquete == "hangar"
+    puesta = mui_get_value(casillas[k]) == 1
+    if puesta and k > 0 and con_hangar
+        mui_set_value(casillas[0], 1)
+    elif not puesta and k == 0 and con_hangar
+        for c in casillas
+            mui_set_value(c, 0)
+        end
+    end
+    otro = ""
+    if ps[k].paquete == "dash-lang"
+        otro = "forja"
+    elif ps[k].paquete == "forja"
+        otro = "dash-lang"
+    end
+    if puesta and otro != ""
+        for i in (0..ps.length - 1)
+            if ps[i].paquete == otro
+                mui_set_value(casillas[i], 0)
+            end
+        end
+    end
+end
+
+func preguntar_cuales(ps: [Programa]) -> Bool
+    var casillas: [Int] = []
+    con_hangar = ps[0].paquete == "hangar"
+    w = mui_window_begin(titulo(), 0)
+        mui_text(t(["La instalación ha terminado. ¿Quieres algo más?",
+            "The installation is finished. Would you like anything else?",
+            "L'installation est terminée. Voulez-vous autre chose ?",
+            "Die Installation ist fertig. Möchten Sie noch etwas?",
+            "Installationen är klar. Vill du ha något mer?", "Asennus on valmis. Haluatko jotain muuta?",
+            "A instalação terminou. Quer mais alguma coisa?"]))
+        # (de línea y no de título del recuadro: en una pantalla de 256 puntos de alto, MUI corta el título por la mitad)
+        mui_text(t(["Gratis, de los mismos autores:", "Free, from the same authors:", "Gratuits, des mêmes auteurs :",
+            "Kostenlos, von denselben Autoren:", "Gratis, från samma upphovsmän:", "Ilmaisia, samoilta tekijöiltä:",
+            "Grátis, dos mesmos autores:"]))
+        mui_frame_begin("", false)
+            mui_columns_begin(2)
+                for p in ps
+                    casillas.push(mui_checkbox(false))
+                    mui_text("\eb" + p.nombre + "\en  " + t(p.hace))
+                end
+            mui_group_end()
+        mui_group_end()
+        if con_hangar
+            mui_text(t(["Hangar baja e instala los demás: por eso va con ellos.\nOcupa 1 MB y se quita como cualquier programa.",
+                "Hangar downloads and installs the others.\nIt takes 1 MB and can be removed like any program.",
+                "Hangar télécharge et installe les autres.\nIl prend 1 Mo et se supprime comme tout programme.",
+                "Hangar lädt und installiert die anderen.\nEs belegt 1 MB und lässt sich wie jedes Programm entfernen.",
+                "Hangar hämtar och installerar de andra.\nDet tar 1 MB och tas bort som vilket program som helst.",
+                "Hangar lataa ja asentaa muut.\nSe vie 1 Mt ja poistetaan kuten mikä tahansa ohjelma.",
+                "O Hangar transfere e instala os outros.\nOcupa 1 MB e remove-se como qualquer programa."]))
+        else
+            mui_text(t(["Los instala Hangar, que ya tienes.", "Hangar, which you already have, installs them.",
+                "Hangar, que vous avez déjà, les installe.", "Hangar, das Sie schon haben, installiert sie.",
+                "Hangar, som du redan har, installerar dem.", "Hangar, joka sinulla jo on, asentaa ne.",
+                "O Hangar, que já tem, instala-os."]))
+        end
+        mui_hgroup_begin()
+            b1 = mui_button(t(["_Instalar lo marcado", "_Install selected", "_Installer la sélection", "Auswahl _installieren",
+                "_Installera valda", "_Asenna valitut", "_Instalar os marcados"]))
+            b2 = mui_button(t(["_Ahora no", "_Not now", "_Pas maintenant", "_Nicht jetzt", "I_nte nu", "_Ei nyt",
+                "_Agora não"]))
+        mui_group_end()
+    mui_window_end()
+    mui_on_press(b1, ID_INSTALAR)
+    mui_on_press(b2, ID_NO)
+    mui_on_close(w, ID_NO)
+    mui_set_enabled(b1, false)           # con algo marcado
+    for k in (0..casillas.length - 1)
+        mui_on_change(casillas[k], ID_CASILLA + k)
+    end
+    if not mui_window_open(w)
+        mui_window_dispose(w)
+        return false
+    end
+    ev = mui_wait_event()
+    while ev != -1 and ev != ID_NO and ev != ID_INSTALAR
+        if ev >= ID_CASILLA
+            arrastra(ps, casillas, ev - ID_CASILLA)
+            alguna = false
+            for c in casillas
+                if mui_get_value(c) == 1
+                    alguna = true
+                end
+            end
+            mui_set_enabled(b1, alguna)
+        end
+        ev = mui_wait_event()
+    end
+    if ev == ID_INSTALAR
+        for k in (0..casillas.length - 1)
+            if mui_get_value(casillas[k]) == 1
+                quiere.push(ps[k].paquete)
+            end
+        end
+    end
+    mui_window_dispose(w)
+    return quiere.length > 0
+end
+
+# Baja Hangar con su ventana de progreso. true si ya está en "hangar"
+func traer_hangar(donde: String) -> Bool
+    w = mui_window_begin("Hangar", 0)
+        tx = mui_text(" ")
+        det = mui_text(" ")
+        barra = mui_gauge(100)
+        mui_hgroup_begin()
+            mui_space()
+            b = mui_button(t(["_Cancelar", "_Cancel", "_Annuler", "_Abbrechen", "_Avbryt", "_Peruuta", "_Cancelar"]))
+            mui_space()
+        mui_group_end()
+    mui_window_end()
+    mui_on_press(b, ID_PV_CANCELAR)
+    mui_on_close(w, ID_PV_CANCELAR)
+    mui_window_size(w, 60, 0)
+    if not mui_window_open(w)
+        mui_window_dispose(w)
+        return false
+    end
+    pv_adoptar(w, tx, det, barra, b, t(["Cancelando...", "Cancelling...", "Annulation...", "Wird abgebrochen...",
+        "Avbryter...", "Peruutetaan...", "A cancelar..."]))
+    e = bajar_hangar(donde)
+    pv_cerrar()
+    if e == ""
+        hangar = junta(donde, "Hangar/Hangar")
+        return true
+    end
+    if e != "-"
+        aviso(e + web())
+    end
+    return false
+end
+
+# Apunta lo que no quiso, para no volver a ofrecerlo
+func apuntar(ps: [Programa])
+    v = str_trim(env_get(OFRECIDO))
+    ya = str_split(v, " ")
+    for p in ps
+        if not (p.paquete in quiere) and not (p.paquete in ya)
+            v = str_trim(v + " " + p.paquete)
+        end
+    end
+    env_set(OFRECIDO, v, true)
+end
+
+func hacer(ps: [Programa], donde: String)
+    seguir = preguntar_cuales(ps)
+    apuntar(ps)                 # lo marcado no: si algo falla, se podrá volver a ofrecer
+    if not seguir
+        return
+    end
+    nuevo = false
+    if hangar == ""
+        if not traer_hangar(donde)
+            return
+        end
+        nuevo = true
+    end
+    orden = ""
+    for q in quiere
+        if q != "hangar"
+            orden = orden + " " + q
+        end
+    end
+    if hangar_antiguo
+        aviso(t(["Tu Hangar es de antes de esto. Se abre ahora:\nactualízalo y busca en él lo que querías.",
+            "Your Hangar is older than this. It opens now:\nupdate it and look there for what you wanted.",
+            "Votre Hangar est trop ancien. Il s'ouvre maintenant :\nmettez-le à jour et cherchez-y ce que vous vouliez.",
+            "Ihr Hangar ist zu alt dafür. Es wird jetzt geöffnet:\naktualisieren Sie es und suchen Sie dort.",
+            "Din Hangar är för gammal. Den öppnas nu:\nuppdatera den och sök där.",
+            "Hangarisi on liian vanha. Se avataan nyt:\npäivitä se ja etsi ohjelmat sieltä.",
+            "O seu Hangar é demasiado antigo. Abre-se agora:\natualize-o e procure lá o que queria."]))
+        orden = ""
+    elif nuevo and orden == ""
+        aviso(t(["Hangar está en ", "Hangar is in ", "Hangar se trouve dans ", "Hangar liegt in ", "Hangar finns i ",
+            "Hangar on kohteessa ", "O Hangar está em "]) + junta(donde, "Hangar"))
+        return
+    end
+    if orden != ""
+        orden = " OFRECE" + orden
+    end
+    if not run_program("\"" + hangar + "\"" + orden)
+        aviso(t(["No se pudo abrir ", "Could not open ", "Impossible d'ouvrir ", "Öffnen nicht möglich: ",
+            "Det gick inte att öppna ", "Ei voitu avata: ", "Não foi possível abrir "]) + hangar)
+    end
+end
+
+Main
+    if arg_count() < 2
+        return
+    end
+    # lo ha lanzado un Installer que lleva Hangar: él ya pregunta por lo que necesita
+    if file_exists("T:hangar_installer")
+        return
+    end
+    # en AmigaOS 4 y MorphOS todavía no: falta probarlo allí de punta a punta. La versión 50 de exec o más, sin ser AROS
+    if library_version("exec.library") >= 50 and library_version("aros.library") < 0
+        return
+    end
+    recien = str_lower(arg(0))
+    donde = arg(1)
+    if path_free_kb(donde) < 0
+        return
+    end
+    # otro servidor y otra clave, para las pruebas (los mismos nombres que Hangar)
+    b = env_get("Hangar/servidor")
+    if b != ""
+        base = b
+    end
+    k = str_trim(env_get("Hangar/clave"))
+    e = str_find(k, " ")
+    if e > 0
+        clave_id = k[:e]
+        clave = str_trim(k[e + 1:])
+    end
+    http_agente = "Ofrece/1 (AmigaOS)"
+    idi = idioma_de(locale_language())
+    buscar_hangar(donde)
+    ya = str_split(env_get(OFRECIDO), " ")
+    var ps: [Programa] = []
+    nuevos = 0
+    for p in lista()
+        if p.paquete != recien
+            if p.paquete == "hangar"
+                if hangar == ""
+                    ps.push(p)                 # sale aunque ya se ofreciera: sin él no hay los demás
+                    if not (p.paquete in ya)
+                        nuevos = nuevos + 1
+                    end
+                end
+            elif not (p.paquete in ya) and puede(p) and not instalado(p)
+                ps.push(p)
+                nuevos = nuevos + 1
+            end
+        end
+    end
+    if nuevos == 0
+        return
+    end
+    if mui_app_begin("Ofrece", "OFRECE") == 0
+        return
+    end
+    hacer(ps, donde)
+    mui_app_end()
+end

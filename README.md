@@ -33,7 +33,11 @@ Con [Dash](https://github.com/FreeMEM/dash) y su compilador de C para 68k (`m68k
 DASH=~/dash
 $DASH/dash --gcc --cpu 68020 src/hangar.dash -o build/Hangar   # el programa
 DASH=$DASH sh tools/paquete.sh                                 # build/Hangar.lha, como se reparte
+$DASH/dash --gcc --cpu 68020 src/ofrece.dash -o build/Ofrece   # Ofrece
 ```
+
+**Ofrece** es un programa pequeño y aparte: la ventana que abre el `Instalar` de otro programa nuestro al acabar, para
+ofrecer los demás. No instala nada sin que se marque. Si hace falta Hangar, lo baja y comprueba su firma y su SHA-256.
 
 ## Pruebas
 
@@ -47,6 +51,7 @@ python3 tests/run.py       # las de cada pieza
 python3 tests/punta.py     # instalar, quitar, deshacer y reparar, de punta a punta
 python3 tests/punta2.py    # el formato 2: planes, firmas, versiones, sitios de descarga
 python3 tests/cortes.py    # se corta en cada paso de una instalación y todo vuelve a como estaba
+python3 tests/ofrece.py    # Ofrece: fichas y descargas falsas, sin red, y cancelar
 ```
 
 `tests/coffin/` es un banco para probar la ventana en Amiberry.
@@ -75,5 +80,9 @@ Installer and records what it copies; scans the disk to recognise what you insta
 a program's drawer; holds, rolls back, verifies and repairs. It unpacks `.lha` files itself.
 
 It needs AmigaOS 3.0 or later, a 68020 or better, MUI 3.8 or 5 and a TCP/IP stack (`bsdsocket.library`).
+
+`src/ofrece.dash` is a small separate program, Ofrece: the window our other programs' installers open at the end to
+offer the rest. Nothing is installed unless you tick it. If Hangar is needed, it downloads it and checks its signature
+and SHA-256.
 
 Build and test: see the commands above. Licence: GPL-3.0-or-later; `lib/tachyon/` is MIT.
